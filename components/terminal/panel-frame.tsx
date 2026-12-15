@@ -23,7 +23,7 @@ interface PanelFrameProps {
 function hasOpenOverlay(): boolean {
   return (
     document.getElementById("term-suggestions") !== null ||
-    document.querySelector("[data-term-drawer-open]") !== null ||
+    document.querySelector("[data-term-drawer-open], dialog[open]") !== null ||
     document.querySelector(
       "[data-radix-popper-content-wrapper] [data-state='open'], [role='dialog'][data-state='open'], [role='alertdialog'][data-state='open']",
     ) !== null

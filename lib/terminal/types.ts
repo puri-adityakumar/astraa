@@ -16,7 +16,7 @@ export type OutputBlock =
   | { type: "code"; code: string; language?: string }
   | { type: "error"; text: string }
   | { type: "secret"; secret: string }
-  | { type: "list"; items: string[] };
+  | { type: "list"; items: string[]; runnable?: boolean };
 
 /**
  * What the UI must execute for a built-in. /help needs no action (its result

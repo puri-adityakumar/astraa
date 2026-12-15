@@ -16,26 +16,26 @@ export const FLAVOUR_LEGACY = "legacy";
 
 export type Flavour = typeof FLAVOUR_TERMINAL | typeof FLAVOUR_LEGACY;
 
-export type TermTheme =
-  | "auto"
-  | "mocha"
-  | "dracula"
-  | "tokyo-night"
-  | "latte"
-  | "solarized-light"
-  | "rose-pine-dawn";
-
-export const TERM_THEME_AUTO: TermTheme = "auto";
-
-export const TERM_THEMES: readonly TermTheme[] = [
+export const TERM_THEMES = [
   "auto",
+  "supabase",
+  "vercel",
+  "firecrawl",
+  "foldout",
+  "cobalt",
+  "paper",
   "mocha",
   "dracula",
   "tokyo-night",
   "latte",
   "solarized-light",
   "rose-pine-dawn",
-];
+] as const;
+
+export type TermTheme = (typeof TERM_THEMES)[number];
+
+export const TERM_THEME_AUTO: TermTheme = "auto";
+export const DEFAULT_TERM_THEME: TermTheme = "firecrawl";
 
 /** One year, per the architecture's cookie table. */
 export const FLAVOUR_COOKIE_MAX_AGE = 31536000;

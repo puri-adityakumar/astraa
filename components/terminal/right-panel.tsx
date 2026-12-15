@@ -9,7 +9,7 @@ import { gameRows } from "@/lib/terminal/game-rows";
 import { toolCommands } from "@/lib/terminal/rows";
 import { getCommands } from "@/lib/terminal/registry";
 import { cn } from "@/lib/utils";
-import { SiteIcons } from "./left-rail";
+import { SiteIcons, WebSwitch } from "./left-rail";
 import { SponsorSlot } from "./sponsor-slot";
 import { ToolRow } from "./tool-row";
 import { toolShortName } from "./tool-names";
@@ -26,8 +26,11 @@ interface RightPanelProps {
  *  lg (where three columns would squeeze the terminal) it is a modal drawer. */
 export function RightPanel({ open, onClose, triggerRef, onRun }: RightPanelProps) {
   const commands = toolCommands(getCommands());
+  const shortcuts = getCommands().filter((command) =>
+    ["help", "config", "clear"].includes(command.name),
+  );
   const gameEntries = gameRows(games);
-  const drawerRef = useRef<HTMLElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   const runRow = (input: string) => {
@@ -83,14 +86,14 @@ export function RightPanel({ open, onClose, triggerRef, onRun }: RightPanelProps
           aria-label="Close tools menu"
           tabIndex={-1}
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-term-bg opacity-80 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/60 lg:hidden"
         />
       )}
-      <aside
+      <div
         ref={drawerRef}
         id="term-tools-panel"
         aria-label="Tools and games"
-        role={open ? "dialog" : undefined}
+        role={open ? "dialog" : "complementary"}
         aria-modal={open ? true : undefined}
         data-term-drawer-open={open ? "" : undefined}
         className={cn(
@@ -102,7 +105,7 @@ export function RightPanel({ open, onClose, triggerRef, onRun }: RightPanelProps
       >
         <div
           className={cn(
-            "flex shrink-0 items-center justify-between px-4 py-2",
+            "flex h-14 shrink-0 items-center justify-between pl-4 pr-3",
             "border-b border-term-surface2 lg:hidden",
           )}
         >
@@ -157,6 +160,26 @@ export function RightPanel({ open, onClose, triggerRef, onRun }: RightPanelProps
               ))}
             </ul>
           </section>
+          <section aria-labelledby="term-shortcuts-heading" className="mt-6">
+            <h2
+              id="term-shortcuts-heading"
+              className="mb-2 flex justify-between px-3 font-mono text-xs text-term-muted"
+            >
+              Commands <span>{shortcuts.length}</span>
+            </h2>
+            <ul className="space-y-0.5">
+              {shortcuts.map((command) => (
+                <li key={command.name}>
+                  <ToolRow
+                    command={command}
+                    displayName={command.name[0]?.toUpperCase() + command.name.slice(1)}
+                    compact
+                    onRun={runRow}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
           <section aria-labelledby="term-games-heading" className="mt-6">
             <h2
               id="term-games-heading"
@@ -197,12 +220,15 @@ export function RightPanel({ open, onClose, triggerRef, onRun }: RightPanelProps
               ))}
             </ul>
           </section>
+          <div className="mt-6 px-2 md:hidden">
+            <SponsorSlot compact />
+          </div>
         </nav>
-        <div className="shrink-0 space-y-3 border-t border-term-surface2 px-4 py-3 md:hidden">
-          <SponsorSlot compact />
-          <SiteIcons onNavigate={onClose} />
+        <div className="shrink-0 border-t border-term-surface2 px-4 py-2 md:hidden">
+          <WebSwitch />
+          <SiteIcons onNavigate={onClose} onHelp={() => runRow("/help")} />
         </div>
-      </aside>
+      </div>
     </>
   );
 }

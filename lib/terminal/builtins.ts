@@ -14,7 +14,7 @@ import {
 import { SCHEMES } from "./themes";
 import type { CommandContext, CommandResult, OutputBlock, TerminalCommand } from "./types";
 
-/** The 7-option scheme list (6 schemes + auto) with the active one marked. */
+/** The scheme list with the active preference marked. */
 export function buildThemeList(active: TermTheme): OutputBlock {
   const entries = [
     ...SCHEMES.map((scheme) => ({
@@ -75,14 +75,17 @@ const clearCommand: TerminalCommand = {
 const themeCommand: TerminalCommand = {
   name: "theme",
   aliases: [],
-  summary: "Change the colour scheme",
-  usage: ["/theme", "/theme <name>"],
+  summary: "Preview flavours or switch with /theme paper",
+  usage: ["/theme", "/theme <name>", "/theme firecrawl", "/theme list", "/theme auto"],
   category: BUILTIN_CATEGORY,
   slug: null,
   status: "live",
   run(args: string, ctx: CommandContext): CommandResult {
     const requested = args.trim().toLowerCase();
     if (requested === "") {
+      return { type: "builtin", action: { kind: "config" } };
+    }
+    if (requested === "list") {
       return { type: "answer", output: [buildThemeList(ctx.theme)] };
     }
     if (!isTermTheme(requested)) {
@@ -91,7 +94,9 @@ const themeCommand: TerminalCommand = {
         output: [
           {
             type: "error",
-            text: `Unknown theme "${requested}". Valid schemes: ${TERM_THEMES.join(", ")}.`,
+            text:
+              `Unknown theme "${requested}". Try /theme paper or /theme to preview. ` +
+              `Valid schemes: ${TERM_THEMES.join(", ")}.`,
           },
         ],
       };
@@ -107,7 +112,7 @@ const themeCommand: TerminalCommand = {
 const legacyCommand: TerminalCommand = {
   name: "legacy",
   aliases: [],
-  summary: "Switch to the legacy interface",
+  summary: "Switch to Web",
   usage: ["/legacy"],
   category: BUILTIN_CATEGORY,
   slug: null,
@@ -121,7 +126,7 @@ const configCommand: TerminalCommand = {
   name: "config",
   aliases: ["settings"],
   summary: "Change theme and interface settings",
-  usage: ["/config", "/config theme <name>", "/config interface legacy"],
+  usage: ["/config", "/config theme <name>", "/config interface web", "/config interface legacy"],
   category: BUILTIN_CATEGORY,
   slug: null,
   status: "live",
@@ -145,7 +150,8 @@ const configCommand: TerminalCommand = {
             {
               type: "error",
               text:
-                "Use /config, /config theme <name>, /config interface legacy or /config legacy.",
+                "Use /config, /config theme <name> or /config interface web. " +
+                "/config interface legacy and /config legacy also work.",
             },
           ],
         };

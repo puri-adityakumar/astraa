@@ -6,8 +6,22 @@
  */
 
 [data-flavour="terminal"] {
+  --term-rim: color-mix(in srgb, var(--term-surface2), var(--term-fg) 13%);
   background-color: var(--term-bg);
   color: var(--term-fg);
+}
+
+[data-flavour="terminal"] ::selection {
+  background: var(--term-accent);
+  color: var(--term-on-accent);
+}
+
+[data-flavour="terminal"] :is(input, textarea) {
+  caret-color: var(--term-accent);
+}
+
+[data-flavour="terminal"] [data-term-panel] :is(input, textarea, select, [role="combobox"]).bg-background {
+  background-color: var(--term-field);
 }
 
 /* Visible keyboard focus for every control in the terminal (rows, tabs,
@@ -31,6 +45,10 @@
   outline-offset: -2px;
 }
 
+[data-flavour="terminal"] [role="tab"]:focus-visible {
+  outline-offset: -3px;
+}
+
 /* Reduced motion inside the terminal: exact zeros, stronger than the global
    0.01ms fallback in globals.css. */
 @media (prefers-reduced-motion: reduce) {
@@ -51,16 +69,195 @@
    as one continuous surface, like the reference terminal). */
 [data-flavour="terminal"] main {
   scrollbar-width: none;
+  overscroll-behavior: contain;
 }
 
 [data-flavour="terminal"] #term-suggestions {
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: var(--term-surface2) transparent;
+  scrollbar-color: var(--term-control) transparent;
+  max-height: min(16rem, 55dvh, 100dvh - 6rem - env(safe-area-inset-bottom));
 }
 
-[data-flavour="terminal"] aside nav {
+[data-flavour="terminal"] #term-suggestions[aria-labelledby] {
+  max-height: min(24rem, 65dvh, 100dvh - 6rem - env(safe-area-inset-bottom));
+}
+
+[data-flavour="terminal"] #term-suggestions [role="option"]:is(:hover, [aria-selected="true"]) {
+  background: var(--term-soft);
+  box-shadow: inset 2px 0 var(--term-accent);
+}
+
+[data-flavour="terminal"] #term-tools-panel nav {
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: var(--term-surface2) transparent;
+  scrollbar-color: var(--term-rim) transparent;
+}
+
+[data-flavour="terminal"] .term-chip {
+  background: var(--term-tone);
+  border-color: var(--term-chip-line);
+  color: var(--term-chip);
+}
+
+[data-flavour="terminal"] :is(a, button):is(:hover, :focus-visible) > .term-chip {
+  background: var(--term-accent);
+  border-color: var(--term-accent);
+  color: var(--term-on-accent);
+}
+
+[data-flavour="terminal"] .term-trigger {
+  width: 100%;
+  padding: 0 12px;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 20px;
+  background: var(--term-card);
+  border-color: var(--term-rim);
+}
+
+[data-flavour="terminal"] .term-trigger:is(:hover, [aria-expanded="true"]) {
+  background: var(--term-low);
+  border-color: var(--term-accent);
+}
+
+[data-flavour="terminal"] .term-trigger[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+
+[data-flavour="terminal"] .term-swatches {
+  display: inline-flex;
+  flex: none;
+  padding-inline: 1px;
+}
+
+[data-flavour="terminal"] .term-swatches > span {
+  width: 16px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #80808088;
+  box-shadow: 0 0 0 1px var(--term-card);
+}
+
+[data-flavour="terminal"] .term-swatches > span + span {
+  margin-left: -4px;
+}
+
+[data-flavour="terminal"] #term-picker {
+  width: min(290px, 100vw - 24px);
+  max-height: calc(100dvh - 16px);
+  border: 1px solid var(--term-rim);
+  border-radius: 12px;
+  padding: 0;
+  background: var(--term-card);
+  color: var(--term-fg);
+  box-shadow: 0 14px 35px #0004, 0 2px 6px #0002;
+}
+
+[data-flavour="terminal"] #term-picker[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-flavour="terminal"] #term-picker::backdrop {
+  background: #0001;
+}
+
+[data-flavour="terminal"] #term-picker.term-settings {
+  width: min(36rem, 100vw - 24px);
+  margin: auto;
+}
+
+[data-flavour="terminal"] #term-picker.term-flavours {
+  inset: auto;
+  margin: 0;
+}
+
+[data-flavour="terminal"] #term-picker [role="listbox"] {
+  scrollbar-width: thin;
+  scrollbar-color: var(--term-control) transparent;
+}
+
+[data-flavour="terminal"] #term-picker [role="option"]:focus-visible {
+  outline-width: 1px;
+  outline-offset: -1px;
+}
+
+[data-flavour="terminal"] #term-picker .term-swatches > span {
+  width: 19px;
+}
+
+[data-flavour="terminal"] #term-picker .term-swatches > span + span {
+  margin-left: -5px;
+}
+
+@media (min-width: 768px) {
+  [data-flavour="terminal"] #term-picker.term-flavours {
+    width: clamp(200px, 50vw - 390px, 290px);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1299px) {
+  [data-flavour="terminal"] #term-picker-heading {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  [data-flavour="terminal"] #term-picker [role="option"] {
+    gap: 8px;
+    padding-inline: 6px;
+  }
+
+  [data-flavour="terminal"] #term-picker-hints {
+    padding-inline: 0;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 767px) {
+  [data-flavour="terminal"] .term-trigger {
+    width: auto;
+    max-width: calc(100% - 174px);
+    margin-left: auto;
+    padding: 0 10px;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  [data-flavour="terminal"] .term-trigger .term-swatches > span {
+    width: 12px;
+  }
+
+  [data-flavour="terminal"] .term-trigger svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (max-width: 359px) {
+  [data-flavour="terminal"] .term-trigger {
+    max-width: calc(100% - 154px);
+    padding-inline: 5px;
+    gap: 5px;
+  }
+
+  [data-flavour="terminal"] .term-trigger .term-swatches > span {
+    width: 11px;
+  }
+}
+
+@media (max-height: 425px) {
+  [data-flavour="terminal"] #term-picker-hints {
+    padding-block: 6px;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 540px) {
+  [data-flavour="terminal"] .term-sponsor-callout {
+    height: 44px;
+  }
+
+  [data-flavour="terminal"] .term-sponsor-callout svg {
+    display: none;
+  }
 }

@@ -34,9 +34,9 @@ export function ToolRow({
   const label =
     displayName ?? (command.slug !== null ? toolDisplayName(command.slug) : command.name);
   const className = cn(
-    "group flex min-h-touch items-center rounded-md py-2",
+    "group flex min-h-touch items-center rounded-lg py-2",
     "font-mono text-term-fg no-underline",
-    "hover:bg-term-surface2 focus-visible:bg-term-surface2",
+    "hover:bg-[var(--term-low)] focus-visible:bg-[var(--term-low)]",
     compact ? "gap-2 px-2 text-xs" : "gap-3 px-3 text-sm",
   );
   const content = (
@@ -45,10 +45,9 @@ export function ToolRow({
           every list starts at the same x regardless of chip text length. */}
       <span
         className={cn(
-          "inline-flex shrink-0 items-center justify-center rounded",
-          "border border-term-surface2 py-0.5 font-mono text-term-accent",
-          "transition-colors duration-200 group-hover:text-term-fg motion-reduce:transition-none",
-          compact ? "w-24 px-1.5 text-[11px]" : "w-24 px-1.5 text-xs",
+          "term-chip inline-flex w-24 shrink-0 items-center justify-center rounded",
+          "border py-0.5 font-mono text-xs",
+          compact && "text-[11px] leading-4",
         )}
       >
         {`/${command.name}`}

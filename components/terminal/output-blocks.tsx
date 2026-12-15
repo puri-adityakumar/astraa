@@ -86,11 +86,16 @@ function renderValue(value: string): ReactNode {
   );
 }
 
-function SingleBlock({ block }: { block: OutputBlock }) {
+type RunExample = (input: string) => void;
+
+function SingleBlock({ block, onRun }: { block: OutputBlock; onRun: RunExample }) {
   switch (block.type) {
     case "text":
       return (
-        <p className="whitespace-pre-wrap break-words font-mono text-sm leading-6 text-term-fg">
+        <p className={cn(
+          "whitespace-pre-wrap break-words font-mono text-sm leading-6 text-term-fg",
+          "only-of-type:text-[var(--term-result)]",
+        )}>
           {block.text}
         </p>
       );
@@ -125,6 +130,26 @@ function SingleBlock({ block }: { block: OutputBlock }) {
         </pre>
       );
     case "list":
+      if (block.runnable) {
+        return (
+          <ul className="space-y-0.5 font-mono text-sm">
+            {block.items.map((item) => (
+              <li key={item}>
+                <button
+                  type="button"
+                  onClick={() => onRun(item)}
+                  className={cn(
+                    "min-h-touch w-full rounded-md px-2 text-left [overflow-wrap:anywhere]",
+                    "text-[var(--term-strong)] hover:bg-[var(--term-low)]",
+                  )}
+                >
+                  {item}
+                </button>
+              </li>
+            ))}
+          </ul>
+        );
+      }
       return (
         <ul
           className={cn(
@@ -143,11 +168,14 @@ function SingleBlock({ block }: { block: OutputBlock }) {
 }
 
 /** Renders a command result's output blocks in the scrollback. */
-export function OutputBlocks({ blocks }: { blocks: readonly OutputBlock[] }) {
+export function OutputBlocks({ blocks, onRun }: {
+  blocks: readonly OutputBlock[];
+  onRun: RunExample;
+}) {
   return (
     <div className="space-y-2">
       {blocks.map((block, index) => (
-        <SingleBlock key={index} block={block} />
+        <SingleBlock key={index} block={block} onRun={onRun} />
       ))}
     </div>
   );

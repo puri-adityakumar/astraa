@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { GeistPixelSquare } from "geist/font/pixel";
-import { TERM_THEME_COOKIE_NAME, parseTermTheme } from "@/lib/terminal/cookies";
+import {
+  DEFAULT_TERM_THEME,
+  TERM_THEME_COOKIE_NAME,
+  parseTermTheme,
+} from "@/lib/terminal/cookies";
 import { schemeCss } from "@/lib/terminal/theme-css";
 import { TerminalThemeProvider } from "@/components/terminal/terminal-theme";
 import "./terminal.css";
@@ -18,7 +22,8 @@ export default async function TerminalLayout({
   children: ReactNode;
 }) {
   const cookieStore = await cookies();
-  const theme = parseTermTheme(cookieStore.get(TERM_THEME_COOKIE_NAME)?.value);
+  const saved = cookieStore.get(TERM_THEME_COOKIE_NAME)?.value;
+  const theme = parseTermTheme(saved ?? DEFAULT_TERM_THEME);
 
   return (
     <div

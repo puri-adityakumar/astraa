@@ -50,10 +50,12 @@ describe("/config", () => {
     expect(await config?.run(`ThEmE \t ${name.toUpperCase()} `, ctx)).toEqual(
       await theme?.run(name, ctx),
     );
+    expect(await config?.run(name, ctx)).toEqual(await theme?.run(name, ctx));
   });
 
   it("lists themes when the theme subcommand has no value", async () => {
     expect(await config?.run("theme", ctx)).toEqual(await theme?.run("", ctx));
+    expect(await config?.run("theme list", ctx)).toEqual(await theme?.run("list", ctx));
   });
 
   it.each(["unknown", "mocha latte"])("reuses theme errors for %j", async (name) => {
@@ -62,12 +64,15 @@ describe("/config", () => {
     expect(expectAnswer(result)[0]?.type).toBe("error");
   });
 
-  it.each(["legacy", " InTerFace \t LEGACY "])("switches interface for %j", async (args) => {
-    expect(await config?.run(args, ctx)).toEqual({
-      type: "builtin",
-      action: { kind: "legacy" },
-    });
-  });
+  it.each(["legacy", " InTerFace \t LEGACY ", "web", "interface web"])(
+    "switches interface for %j",
+    async (args) => {
+      expect(await config?.run(args, ctx)).toEqual({
+        type: "builtin",
+        action: { kind: "legacy" },
+      });
+    },
+  );
 
   it.each(["unknown", "interface", "interface terminal", "legacy extra"])(
     "provides valid subcommands for unsupported input %j",
@@ -97,13 +102,24 @@ describe("/legacy", () => {
 });
 
 describe("/theme", () => {
+  it("opens the flavour picker without changing the active theme", async () => {
+    const theme = BUILTIN_COMMANDS.find((c) => c.name === "theme");
+    expect(await theme?.run("", ctx)).toEqual({ type: "builtin", action: { kind: "config" } });
+  });
+
   it("lists all 7 options with the active one marked", async () => {
     const theme = BUILTIN_COMMANDS.find((c) => c.name === "theme");
-    const output = expectAnswer(await theme?.run("", ctx));
+    const output = expectAnswer(await theme?.run("list", ctx));
     const block = output[0];
     expect(block?.type).toBe("kv");
     if (block?.type !== "kv") return;
     expect(block.entries.map((e) => e.key.replace(" — active", ""))).toEqual([
+      "supabase",
+      "vercel",
+      "firecrawl",
+      "foldout",
+      "cobalt",
+      "paper",
       "mocha",
       "dracula",
       "tokyo-night",
@@ -120,7 +136,7 @@ describe("/theme", () => {
   it("marks auto as following the system setting", async () => {
     const theme = BUILTIN_COMMANDS.find((c) => c.name === "theme");
     const output = expectAnswer(
-      await theme?.run("", { theme: "auto", commands: BUILTIN_COMMANDS }),
+      await theme?.run("list", { theme: "auto", commands: BUILTIN_COMMANDS }),
     );
     const block = output[0];
     if (block?.type !== "kv") return;
@@ -144,6 +160,7 @@ describe("/theme", () => {
     expect(block?.type).toBe("error");
     if (block?.type !== "error") return;
     expect(block.text).toContain('Unknown theme "nonsense"');
+    expect(block.text).toContain("/theme paper");
     for (const name of TERM_THEMES) {
       expect(block.text).toContain(name);
     }

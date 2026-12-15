@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
-  appendHistoryEntry,
   initialHistoryNav,
   recallNext,
   recallPrevious,
@@ -15,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { TERM_COLUMN } from "./column";
 
 interface PromptBarProps {
+  history: readonly string[];
   /** Runs a submitted input line through the command registry. */
   onSubmit: (input: string) => void;
   /**
@@ -31,10 +31,9 @@ interface PromptBarProps {
  * list, and empty-input no-op. State is component-local — nothing here
  * persists across reloads.
  */
-export function PromptBar({ onSubmit, autoFocus = true }: PromptBarProps) {
+export function PromptBar({ onSubmit, history, autoFocus = true }: PromptBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
-  const [history, setHistory] = useState<string[]>([]);
   const [nav, setNav] = useState<HistoryNav>(initialHistoryNav);
   const [listDismissed, setListDismissed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -53,7 +52,7 @@ export function PromptBar({ onSubmit, autoFocus = true }: PromptBarProps) {
 
   // Suggestions cover the command name only: input starts with "/" and has
   // no whitespace yet. Anything else (args, plain text) closes the list.
-  const trimmed = value.trim();
+  const trimmed = value.trimStart();
   const token =
     trimmed.startsWith("/") && !/\s/.test(trimmed) ? trimmed.slice(1) : null;
   const suggestions = useMemo(
@@ -61,7 +60,7 @@ export function PromptBar({ onSubmit, autoFocus = true }: PromptBarProps) {
     [token],
   );
   const listOpen = token !== null && !listDismissed && suggestions.length > 0;
-  const shortcutsOpen = value === "?";
+  const shortcutsOpen = value === "?" && !listDismissed;
 
   const acceptSuggestion = (name: string) => {
     setValue(`/${name}`);
@@ -71,29 +70,35 @@ export function PromptBar({ onSubmit, autoFocus = true }: PromptBarProps) {
   };
 
   const submit = () => {
+    if (listOpen && activeIndex >= 0) {
+      const selected = suggestions[activeIndex];
+      if (selected) acceptSuggestion(selected.name);
+      return;
+    }
     const input = value.trim();
     if (input === "" || input === "?") return;
     onSubmit(input);
     setValue("");
-    setHistory((previous) => appendHistoryEntry(previous, input));
     setNav(initialHistoryNav);
     setListDismissed(false);
     setActiveIndex(-1);
   };
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
     if (shortcutsOpen && (event.key === "Escape" || event.key === "Backspace")) {
       event.preventDefault();
       setValue("");
       return;
     }
+    if (shortcutsOpen && (event.key === "PageUp" || event.key === "PageDown")) {
+      event.preventDefault();
+      const popup = document.getElementById("term-suggestions");
+      if (popup) popup.scrollBy(0, popup.clientHeight * (event.key === "PageUp" ? -1 : 1));
+      return;
+    }
     if (event.key === "Enter") {
       event.preventDefault();
-      if (listOpen && activeIndex >= 0) {
-        const selected = suggestions[activeIndex];
-        if (selected) acceptSuggestion(selected.name);
-        return;
-      }
       submit();
       return;
     }
@@ -150,21 +155,38 @@ export function PromptBar({ onSubmit, autoFocus = true }: PromptBarProps) {
   };
 
   return (
-    <div className="shrink-0 bg-term-bg [padding-bottom:env(safe-area-inset-bottom)]">
+    <section
+      aria-label="Command prompt"
+      className="shrink-0 bg-term-bg [padding-bottom:env(safe-area-inset-bottom)]"
+    >
       <div className={cn(TERM_COLUMN, "py-2")}>
         <div className="relative font-mono text-sm">
           <div
             className={cn(
-              "flex items-center gap-3 rounded-xl border border-term-surface2 px-3",
+              "flex items-center gap-1 rounded-xl border border-[var(--term-control)] px-3",
+              "bg-[var(--term-field)]",
               "focus-within:border-term-accent",
             )}
           >
             <label htmlFor="term-prompt" className="sr-only">
               Terminal command
             </label>
-            <span aria-hidden="true" className="select-none text-xl text-term-accent">
+            <button
+              type="button"
+              title="Run command"
+              aria-label="Run command"
+              className={cn(
+                "relative -mx-3 flex min-h-touch min-w-touch items-center pl-3",
+                "text-xl text-term-accent",
+              )}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                inputRef.current?.focus();
+                submit();
+              }}
+            >
               ›
-            </span>
+            </button>
             <input
               ref={inputRef}
               id="term-prompt"
@@ -181,9 +203,18 @@ export function PromptBar({ onSubmit, autoFocus = true }: PromptBarProps) {
               }
               autoComplete="off"
               autoCapitalize="off"
+              autoCorrect="off"
+              enterKeyHint="go"
               spellCheck={false}
               placeholder="Type a command…"
               value={value}
+              onBlur={() => {
+                setListDismissed(true);
+                setActiveIndex(-1);
+              }}
+              onFocus={() => {
+                if (value === "?") setListDismissed(false);
+              }}
               onChange={(event) => {
                 setValue(event.target.value);
                 setListDismissed(false);
@@ -202,8 +233,8 @@ export function PromptBar({ onSubmit, autoFocus = true }: PromptBarProps) {
               role="listbox"
               aria-label="Command suggestions"
               className={cn(
-                "absolute bottom-full left-0 right-0 z-10 mb-2 max-h-64 overflow-y-auto py-1",
-                "rounded-xl border border-term-surface2 bg-term-surface shadow-lg",
+                "absolute bottom-full left-0 right-0 z-10 mb-2 overflow-y-auto py-1",
+                "rounded-xl border border-term-surface2 bg-[var(--term-card)] shadow-lg",
               )}
             >
               {suggestions.map((command, index) => (
@@ -214,18 +245,13 @@ export function PromptBar({ onSubmit, autoFocus = true }: PromptBarProps) {
                   aria-selected={index === activeIndex}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => acceptSuggestion(command.name)}
-                  className={cn(
-                    "flex min-h-touch cursor-pointer items-center gap-3 px-3 py-2 text-sm",
-                    index === activeIndex
-                      ? "bg-term-surface2 text-term-fg"
-                      : "text-term-muted hover:bg-term-surface2",
-                  )}
+                  className="flex min-h-touch cursor-pointer items-center gap-3 px-3 py-2 text-sm"
                 >
                   <span aria-hidden="true" className="w-2 shrink-0 text-term-accent">
                     {index === activeIndex ? "›" : ""}
                   </span>
                   <span className="flex w-32 shrink-0 items-baseline gap-2 overflow-hidden">
-                    <span className="shrink-0 text-term-accent">/{command.name}</span>
+                    <span className="shrink-0 text-[var(--term-strong)]">/{command.name}</span>
                     {command.aliases.length > 0 && (
                       <span className="hidden truncate text-xs text-term-muted sm:inline">
                         {command.aliases.map((alias) => `/${alias}`).join(", ")}
@@ -242,8 +268,8 @@ export function PromptBar({ onSubmit, autoFocus = true }: PromptBarProps) {
               id="term-suggestions"
               aria-labelledby="term-shortcuts-title"
               className={cn(
-                "absolute bottom-full left-0 right-0 z-10 mb-2 max-h-[min(24rem,60dvh)]",
-                "overflow-y-auto rounded-xl border border-term-surface2 bg-term-surface p-4 shadow-lg",
+                "absolute bottom-full left-0 right-0 z-10 mb-2 overflow-y-auto",
+                "rounded-xl border border-term-surface2 bg-[var(--term-card)] p-4 shadow-lg",
               )}
             >
               <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -252,10 +278,10 @@ export function PromptBar({ onSubmit, autoFocus = true }: PromptBarProps) {
                 </h2>
                 <span className="text-xs text-term-muted">Esc to dismiss</span>
               </div>
-              <dl id="term-shortcuts" className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-2">
+            <dl id="term-shortcuts" className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-2 text-xs">
                 {TERMINAL_SHORTCUTS.map((shortcut) => (
                   <div key={shortcut.key} className="contents">
-                    <dt className="text-term-accent">{shortcut.key}</dt>
+                    <dt className="text-[var(--term-strong)]">{shortcut.key}</dt>
                     <dd className="text-term-muted">{shortcut.description}</dd>
                   </div>
                 ))}
@@ -274,6 +300,6 @@ export function PromptBar({ onSubmit, autoFocus = true }: PromptBarProps) {
           {shortcutsOpen ? "Keyboard shortcuts open. Press Escape or Backspace to dismiss." : ""}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

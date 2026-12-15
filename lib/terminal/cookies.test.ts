@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_TERM_THEME,
   FLAVOUR_COOKIE_MAX_AGE,
   FLAVOUR_COOKIE_NAME,
   FLAVOUR_LEGACY,
   FLAVOUR_TERMINAL,
   TERM_THEME_COOKIE_MAX_AGE,
   TERM_THEME_COOKIE_NAME,
+  TERM_THEMES,
   VISITED_COOKIE_MAX_AGE,
   VISITED_COOKIE_NAME,
   isTermTheme,
@@ -51,6 +53,14 @@ describe("parseFlavour", () => {
 });
 
 describe("parseTermTheme", () => {
+  it("uses Firecrawl for a new session and round-trips all saved preferences", () => {
+    expect(DEFAULT_TERM_THEME).toBe("firecrawl");
+    for (const theme of TERM_THEMES) {
+      const cookie = serializeTermThemeCookie(theme);
+      expect(parseTermTheme(cookie.split(";")[0]?.split("=")[1])).toBe(theme);
+    }
+  });
+
   it.each([undefined, null, ""])("defaults to auto for %s", (value) => {
     expect(parseTermTheme(value)).toBe("auto");
   });

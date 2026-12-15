@@ -3,7 +3,9 @@ import { OutputBlocks } from "./output-blocks";
 
 export type { ScrollbackEntry } from "@/lib/terminal/scrollback";
 
-function Entry({ entry }: { entry: ScrollbackEntry }) {
+type RunExample = (input: string) => void;
+
+function Entry({ entry, onRun }: { entry: ScrollbackEntry; onRun: RunExample }) {
   return (
     <li className="space-y-2">
       <p className="flex gap-3 font-mono text-sm leading-6">
@@ -16,12 +18,12 @@ function Entry({ entry }: { entry: ScrollbackEntry }) {
         <div className="flex gap-3">
           <span
             aria-hidden="true"
-            className="w-3 shrink-0 font-mono text-sm leading-6 text-term-muted"
+            className="w-3 shrink-0 font-mono text-sm leading-6 text-[var(--term-strong)]"
           >
             ⎿
           </span>
           <div className="min-w-0 flex-1">
-            <OutputBlocks blocks={entry.output} />
+            <OutputBlocks blocks={entry.output} onRun={onRun} />
           </div>
         </div>
       )}
@@ -35,11 +37,14 @@ function Entry({ entry }: { entry: ScrollbackEntry }) {
  * replaces the home view while non-empty; the shell scrolls the column to
  * keep the newest entry visible.
  */
-export function Scrollback({ entries }: { entries: readonly ScrollbackEntry[] }) {
+export function Scrollback({ entries, onRun }: {
+  entries: readonly ScrollbackEntry[];
+  onRun: RunExample;
+}) {
   return (
     <ul className="space-y-6">
       {entries.map((entry) => (
-        <Entry key={entry.id} entry={entry} />
+        <Entry key={entry.id} entry={entry} onRun={onRun} />
       ))}
     </ul>
   );
