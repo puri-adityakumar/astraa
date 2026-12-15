@@ -43,7 +43,7 @@ export function ViewTabs() {
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <Icon className="h-3.5 w-3.5" aria-hidden />
+            <Icon className="hidden h-3.5 w-3.5 xs:inline" aria-hidden />
             <span className="hidden sm:inline">{label}</span>
             <span className="sm:hidden">{short}</span>
           </button>
