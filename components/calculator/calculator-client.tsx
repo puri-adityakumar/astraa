@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Copy, RotateCcw } from "lucide-react";
 import { formatFiniteResult } from "@/lib/calculator/calculator-utils";
 import {
@@ -30,6 +30,7 @@ const EXAMPLE = "(2+3)*4";
 
 export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
   const compact = variant === "panel";
+  const calculator = useRef<HTMLDivElement>(null);
   const [state, setState] = useState(initialKeypad);
   const value = preview(state);
   const { toast } = useToast();
@@ -53,14 +54,19 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
   }
 
   useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
+    const root = calculator.current;
+    if (!root) return;
+    const frame = root.closest(compact ? "[data-term-panel]" : "main");
+
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const { target, key } = event;
-      if (target instanceof HTMLElement) {
-        if (target.isContentEditable || target.closest("input, textarea, select")) return;
-        if (key === "Enter" && target.closest("button, a, summary, [role=button]")) return;
-      }
+      if (!(target instanceof HTMLElement)) return;
+      const pageTarget = !compact && target === document.body;
+      if (!pageTarget && target !== frame && !root.contains(target)) return;
+      if (target.isContentEditable || target.closest("input, textarea, select")) return;
+      if (key === "Enter" && target.closest("button, a, summary, [role=button]")) return;
       const shortcut = keypadShortcut(key);
       if (shortcut) {
         press(shortcut);
@@ -74,7 +80,7 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
         return;
       }
       event.preventDefault();
-    }
+    };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [compact, press]);
@@ -84,7 +90,7 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
   );
 
   const keypad = (
-    <div className="w-full max-w-3xl">
+    <div ref={calculator} className="w-full max-w-3xl">
       <Card className="overflow-hidden rounded-xl">
         <CalculatorDisplay
           state={state}
