@@ -20,22 +20,23 @@ export function switchToTerminalFlavour(): void {
   }
 }
 
-/**
- * The legacy navigation's "Try terminal" control, styled like the other
- * ghost nav buttons. Rendered in the landing navigation (desktop and mobile
- * menu) and the floating navbar.
- */
-export function TryTerminalButton({ className }: { className?: string }) {
+interface TryTerminalButtonProps {
+  className?: string;
+  compact?: boolean;
+}
+
+export function TryTerminalButton({ className, compact = false }: TryTerminalButtonProps) {
   return (
     <Button
       type="button"
       variant="ghost"
-      size="sm"
+      size={compact ? "icon" : "sm"}
       onClick={switchToTerminalFlavour}
       className={className}
+      title="Switch to Terminal"
     >
       <Terminal className="h-4 w-4" aria-hidden="true" />
-      Try terminal
+      <span className={compact ? "sr-only" : undefined}>Switch to Terminal</span>
     </Button>
   );
 }

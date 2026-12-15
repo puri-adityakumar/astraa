@@ -1,9 +1,16 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useRouter } from "next/navigation"
-import { AnimatePresence } from "framer-motion"
-import { Button } from "@/components/ui/button"
+import * as VisuallyHidden from "@radix-ui/react-visually-hidden";
+import { ArrowRight, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { useSearchModifier } from "@/hooks/use-search-modifier";
+import { games } from "@/lib/games";
+import { useTools } from "@/lib/tools-context";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   CommandDialog,
   CommandEmpty,
@@ -11,180 +18,149 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "@/components/ui/command"
-import { Search, ArrowRight } from "lucide-react"
-import { useTools } from "@/lib/tools-context"
-import { games } from "@/lib/games"
-import { Badge } from "@/components/ui/badge"
-import { DialogTitle } from "@/components/ui/dialog"
-import * as VisuallyHidden from "@radix-ui/react-visually-hidden"
+} from "@/components/ui/command";
+import { DialogTitle } from "@/components/ui/dialog";
+import type { Tool } from "@/lib/tools";
 
-const subscribeMounted = () => () => {};
-const getMountedSnapshot = () => true;
-const getServerMountedSnapshot = () => false;
+export interface SearchTriggerProps {
+  onSearch: (launcher: HTMLElement) => void;
+}
 
-export function CommandMenu() {
-  const router = useRouter()
-  const [open, setOpen] = React.useState(false)
-  const mounted = React.useSyncExternalStore(
-    subscribeMounted,
-    getMountedSnapshot,
-    getServerMountedSnapshot,
-  );
-  const [search, setSearch] = React.useState("")
-  const { categories } = useTools()
-
-  const handleOpenChange = React.useCallback((nextOpen: boolean) => {
-    setOpen(nextOpen);
-    if (!nextOpen) setSearch("");
-  }, []);
-
-  React.useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      // Cmd/Ctrl + K to open command menu
-      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault()
-        handleOpenChange(!open);
-      }
-      // Escape to close
-      if (e.key === "Escape") {
-        handleOpenChange(false);
-      }
-      // Cmd/Ctrl + / for quick search focus
-      if (e.key === "/" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault()
-        setOpen(true)
-      }
-    }
-    document.addEventListener("keydown", down)
-    return () => document.removeEventListener("keydown", down)
-  }, [open, handleOpenChange])
-
-  const runCommand = React.useCallback((command: () => unknown) => {
-    setOpen(false)
-    setSearch("");
-    command()
-  }, [])
+export function SearchButton({
+  onSearch,
+  floating = false,
+}: SearchTriggerProps & { floating?: boolean }) {
+  const modifier = useSearchModifier();
 
   return (
-    <>
-      <Button
-        variant="ghost"
-        className="relative h-9 w-full justify-start rounded-full text-xs text-muted-foreground sm:pr-12 md:w-40 lg:w-56 xl:w-64 transition-all duration-200 hover:bg-transparent hover:text-foreground border-2 border-neutral-400/50 dark:border-neutral-600/50 px-4"
-        onClick={() => setOpen(true)}
-        aria-label="Open command menu"
-      >
-        <Search className="mr-2 h-3.5 w-3.5 shrink-0" />
-        <span className="text-xs">Search...</span>
-        <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 hidden h-5 select-none items-center gap-1 rounded border bg-muted/50 px-1.5 font-mono text-[10px] opacity-100 sm:flex">
-          <span>⌘</span><span>K</span>
-        </kbd>
-      </Button>
-      <AnimatePresence>
-        {mounted && open && (
-          <CommandDialog open={open} onOpenChange={handleOpenChange}>
-            <VisuallyHidden.Root>
-              <DialogTitle>Search tools and games</DialogTitle>
-            </VisuallyHidden.Root>
-            <CommandInput
-              placeholder="Type to search tools and games..."
-              value={search}
-              onValueChange={setSearch}
-              aria-label="Search input"
-            />
-            <CommandList>
-              <CommandEmpty>
-                <div className="break-words px-4 py-6 text-center text-sm text-muted-foreground">
-                  No results found for &quot;{search}&quot;
-                </div>
-              </CommandEmpty>
-
-              {/* Synchronized with explore page - Tools categories */}
-              {categories.map((category) => (
-                <CommandGroup key={category.name} heading={category.name}>
-                  {category.items.map((tool) => (
-                    <CommandItem
-                      key={tool.path}
-                      value={`${tool.name} ${tool.description}`}
-                      onSelect={() => runCommand(() => router.push(tool.path))}
-                      className="flex items-center justify-between gap-2 cursor-pointer group"
-                      {...(tool.comingSoon && { disabled: true })}
-                    >
-                      <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <tool.icon className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary transition-colors" />
-                        <span className="truncate">{tool.name}</span>
-                        {tool.wip && (
-                          <Badge variant="secondary" className="text-xs shrink-0">
-                            WIP
-                          </Badge>
-                        )}
-                        {tool.comingSoon && (
-                          <Badge variant="outline" className="text-xs shrink-0">
-                            Coming Soon
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs text-muted-foreground hidden sm:inline truncate max-w-[200px]">
-                          {tool.description}
-                        </span>
-                        <ArrowRight className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </div>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              ))}
-
-              {/* Synchronized with explore page - Games section */}
-              <CommandGroup heading="Games">
-                {games.map((game) => (
-                  <CommandItem
-                    key={game.path}
-                    value={`${game.name} ${game.description}`}
-                    onSelect={() => runCommand(() => router.push(game.path))}
-                    className="flex items-center justify-between gap-2 cursor-pointer group"
-                    {...(game.comingSoon && { disabled: true })}
-                  >
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <game.icon className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary transition-colors" />
-                      <span className="truncate">{game.name}</span>
-                      {game.comingSoon && (
-                        <Badge variant="outline" className="text-xs shrink-0">
-                          Coming Soon
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-xs text-muted-foreground hidden sm:inline truncate max-w-[200px]">
-                        {game.description}
-                      </span>
-                      <ArrowRight className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </div>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-
-            {/* Keyboard shortcuts hint */}
-            <div className="border-t px-3 py-2 text-xs text-muted-foreground flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <span className="flex items-center gap-1">
-                  <kbd className="px-1.5 py-0.5 text-[10px] font-semibold border rounded">↑↓</kbd>
-                  Navigate
-                </span>
-                <span className="flex items-center gap-1">
-                  <kbd className="px-1.5 py-0.5 text-[10px] font-semibold border rounded">↵</kbd>
-                  Select
-                </span>
-                <span className="flex items-center gap-1">
-                  <kbd className="px-1.5 py-0.5 text-[10px] font-semibold border rounded">Esc</kbd>
-                  Close
-                </span>
-              </div>
-            </div>
-          </CommandDialog>
+    <Button
+      type="button"
+      variant="ghost"
+      data-web-search
+      aria-label="Search tools and games"
+      aria-haspopup="dialog"
+      aria-keyshortcuts="Control+k Meta+k Control+/ Meta+/"
+      onClick={(event) => onSearch(event.currentTarget)}
+      className={cn(
+        "min-h-touch gap-4 rounded-full text-muted-foreground",
+        floating
+          ? "w-11 px-0 sm:w-full sm:max-w-xs sm:justify-start sm:px-4"
+          : "w-full justify-start border-2 bg-card/[0.65] px-4 hover:border-primary",
+      )}
+    >
+      <Search aria-hidden="true" />
+      <span className={floating ? "hidden text-sm sm:inline" : "text-xs"}>Search...</span>
+      <kbd
+        className={cn(
+          "ml-auto hidden h-5 items-center rounded border bg-muted px-1.5",
+          "font-mono text-[10px] sm:flex",
         )}
-      </AnimatePresence>
-    </>
-  )
+        aria-hidden="true"
+      >
+        {modifier} K
+      </kbd>
+    </Button>
+  );
+}
+
+interface CommandMenuProps {
+  launcher: HTMLElement;
+  onClose: () => void;
+}
+
+export function CommandMenu({ launcher, onClose }: CommandMenuProps) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const { categories } = useTools();
+  const groups = [...categories, { name: "Games", items: games }];
+
+  const select = (item: Tool) => {
+    if (item.comingSoon) return;
+    onClose();
+    router.push(item.path);
+  };
+
+  const restoreFocus = (event: Event) => {
+    event.preventDefault();
+    if (launcher !== document.body && launcher.isConnected && launcher.getClientRects().length) {
+      launcher.focus({ preventScroll: true });
+      return;
+    }
+    const buttons = document.querySelectorAll<HTMLElement>("[data-web-search], [data-open-menu]");
+    Array.from(buttons).find((button) => button.getClientRects().length)?.focus();
+  };
+
+  return (
+    <CommandDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      onCloseAutoFocus={restoreFocus}
+      label="Search tools and games"
+    >
+      <VisuallyHidden.Root asChild>
+        <DialogTitle>Search tools and games</DialogTitle>
+      </VisuallyHidden.Root>
+      <CommandInput
+        className="min-w-0 text-base"
+        aria-label="Search tools and games"
+        placeholder="Search tools and games..."
+        value={query}
+        onValueChange={setQuery}
+      />
+      <CommandList className="min-h-0 overscroll-contain scroll-auto">
+        <CommandEmpty>
+          <p role="status" className="px-4 text-muted-foreground [overflow-wrap:anywhere]">
+            No results found for &quot;{query}&quot;
+          </p>
+        </CommandEmpty>
+        {groups.map(({ name, items }) => (
+          <CommandGroup key={name} heading={name}>
+            {items.map((item: Tool) => (
+              <CommandItem
+                key={item.path}
+                value={`${item.name} ${item.description}`}
+                onSelect={() => select(item)}
+                disabled={Boolean(item.comingSoon)}
+                className={cn(
+                  "group min-h-touch cursor-pointer gap-3 rounded-md",
+                  "data-[disabled=true]:opacity-100",
+                )}
+              >
+                <item.icon className="shrink-0" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">{item.name}</div>
+                  <p
+                    className={cn(
+                      "text-xs text-muted-foreground",
+                      "group-data-[selected=true]:text-accent-foreground",
+                    )}
+                  >
+                    {item.description}
+                  </p>
+                </div>
+                {item.wip && <Badge variant="secondary">WIP</Badge>}
+                {item.comingSoon ? (
+                  <Badge variant="secondary">Coming Soon</Badge>
+                ) : (
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="shrink-0 opacity-0 group-data-[selected=true]:opacity-100"
+                  />
+                )}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        ))}
+      </CommandList>
+      <div
+        className="flex shrink-0 flex-wrap gap-x-4 border-t px-4 py-2 text-xs text-muted-foreground"
+      >
+        <span><kbd>↑↓</kbd> Navigate</span>
+        <span><kbd>↵</kbd> Select</span>
+        <span><kbd>Esc</kbd> Close</span>
+      </div>
+    </CommandDialog>
+  );
 }
