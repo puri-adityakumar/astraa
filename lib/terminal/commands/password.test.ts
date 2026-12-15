@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { passwordCommand } from "./password";
 import type { CommandContext, CommandResult } from "../types";
 
 const ctx: CommandContext = { theme: "auto", commands: [passwordCommand] };
 
 const SYMBOLS = "!@#$%^&*()_+-=[]{}|;:,.<>?";
+const CORRECTION = "Use a whole-number length from 8 to 128, e.g. /password 24. Opening Password…";
 
 function expectSecret(result: CommandResult): string {
   if (result.type !== "answer") {
@@ -75,20 +76,42 @@ describe("password command", () => {
   });
 
   it("falls back below the lower bound", async () => {
-    expect(await expectFallback("7")).toBe('I don\'t understand "7". Opening Password…');
+    expect(await expectFallback("7")).toBe(CORRECTION);
   });
 
   it("falls back above the upper bound", async () => {
-    expect(await expectFallback("129")).toBe('I don\'t understand "129". Opening Password…');
-    expect(await expectFallback("999")).toBe('I don\'t understand "999". Opening Password…');
+    expect(await expectFallback("129")).toBe(CORRECTION);
+    expect(await expectFallback("999")).toBe(CORRECTION);
   });
 
-  it("falls back on non-numeric lengths", async () => {
-    expect(await expectFallback("abc")).toBe('I don\'t understand "abc". Opening Password…');
+  it("falls back on non-numeric lengths without repeating the argument", async () => {
+    expect(await expectFallback("invalid-sample-input")).toBe(CORRECTION);
   });
 
   it("falls back on non-integer lengths", async () => {
-    expect(await expectFallback("24.5")).toBe('I don\'t understand "24.5". Opening Password…');
+    expect(await expectFallback("24.5")).toBe(CORRECTION);
+  });
+
+  it("advertises an explicit panel entry that does not generate an inline result", async () => {
+    expect(passwordCommand.usage).toContain("/password open");
+    expect(await passwordCommand.run(" open ", ctx)).toEqual({
+      type: "open",
+      slug: "password",
+    });
+  });
+
+  it("guides users to retry in the panel if secure generation throws", async () => {
+    const random = vi.spyOn(crypto, "getRandomValues").mockImplementationOnce(() => {
+      throw new Error("Fixture: secure random unavailable");
+    });
+    try {
+      expect(await expectFallback("24")).toBe(
+        "Couldn't generate a password. Opening Password so you can try again…",
+      );
+      expect(expectSecret(await passwordCommand.run("24", ctx)).length).toBe(24);
+    } finally {
+      random.mockRestore();
+    }
   });
 
   it("is registered with the /pw and /pass aliases", () => {

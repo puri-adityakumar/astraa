@@ -7,7 +7,7 @@ interface PasswordOptions {
 
 export type PasswordResult =
     | { success: true; password: string }
-    | { success: false; error: string }
+    | { success: false; error: string; reason?: "wordlist-load-failed" };
 
 export const MAX_MEMORABLE_WORDS = 15;
 
@@ -100,8 +100,18 @@ export async function generateMemorablePassword(
 ): Promise<PasswordResult> {
     const safeCount = Math.max(2, Math.min(count, MAX_MEMORABLE_WORDS));
 
+    let niceware: typeof import("niceware").default;
     try {
-        const { default: niceware } = await import("niceware");
+        ({ default: niceware } = await import("niceware"));
+    } catch {
+        return {
+            success: false,
+            error: "Couldn't load the word list.",
+            reason: "wordlist-load-failed",
+        };
+    }
+
+    try {
         const bytes = crypto.getRandomValues(new Uint8Array(safeCount * 2));
         const words = niceware.bytesToPassphrase(bytes);
 

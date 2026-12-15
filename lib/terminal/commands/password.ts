@@ -1,4 +1,5 @@
 import { generatePassword } from "@/lib/password/password-utils";
+import type { PasswordResult } from "@/lib/password/password-utils";
 import type { CommandContext, CommandResult, OutputBlock, TerminalCommand } from "../types";
 
 const DEFAULT_LENGTH = 16;
@@ -12,51 +13,42 @@ const ALL_CHAR_TYPES = {
   symbols: true,
 } as const;
 
-function fallbackMessage(args: string): string {
-  return `I don't understand "${args}". Opening Password…`;
-}
-
-/**
- * /password (aliases /pw, /pass): the bare command answers a 16-character
- * password (every character type enabled) as a secret block plus the length
- * hint — the exception to the bare-opens-panel rule. "/password <length>"
- * answers with a password of that length; the terminal enforces 8–128 (the
- * lib itself only demands length ≥ character-type count). Anything else —
- * out-of-range, non-integer or non-numeric lengths — falls back with the
- * "I don't understand" message and opens the panel. The generated secret
- * lives only in the secret block; the command result is never stored in
- * history with its arguments.
- */
 export const passwordCommand: TerminalCommand = {
   name: "password",
   aliases: ["pw", "pass"],
-  summary: "Generate a strong password inline",
-  usage: ["/password", "/password 24"],
+  summary: "Generate a masked password inline, or open the generator for more options",
+  usage: ["/password", "/password 24", "/password open"],
   category: "Utilities",
   slug: "password",
   status: "live",
   run(args: string, _ctx: CommandContext): CommandResult {
     const input = args.trim();
+    if (input.toLowerCase() === "open") return { type: "open", slug: "password" };
+
     const bare = input === "";
-    let length: number;
-    if (bare) {
-      length = DEFAULT_LENGTH;
-    } else {
-      const parsed = Number(input);
-      if (
-        !Number.isInteger(parsed) ||
-        parsed < MIN_LENGTH ||
-        parsed > MAX_LENGTH
-      ) {
-        return { type: "fallback", slug: "password", message: fallbackMessage(input) };
-      }
-      length = parsed;
+    const length = bare ? DEFAULT_LENGTH : Number(input);
+    if (!Number.isInteger(length) || length < MIN_LENGTH || length > MAX_LENGTH) {
+      return {
+        type: "fallback",
+        slug: "password",
+        message: "Use a whole-number length from 8 to 128, e.g. /password 24. Opening Password…",
+      };
     }
 
-    const result = generatePassword(length, ALL_CHAR_TYPES);
-    if (!result.success) {
-      return { type: "fallback", slug: "password", message: fallbackMessage(input) };
+    let result: PasswordResult;
+    try {
+      result = generatePassword(length, ALL_CHAR_TYPES);
+    } catch {
+      result = { success: false, error: "Couldn't generate a password." };
     }
+    if (!result.success) {
+      return {
+        type: "fallback",
+        slug: "password",
+        message: `${result.error} Opening Password so you can try again…`,
+      };
+    }
+
     const output: OutputBlock[] = [{ type: "secret", secret: result.password }];
     if (bare) output.push({ type: "text", text: HINT });
     return { type: "answer", output };

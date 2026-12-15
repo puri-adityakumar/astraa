@@ -93,6 +93,22 @@ describe("generateMemorablePassword", () => {
       expect(result.password.split("-").every((word) => word === word.toLowerCase())).toBe(true);
     }
   });
+  it("returns a safe failure and can generate 15 words on retry", async () => {
+    const random = vi.spyOn(crypto, "getRandomValues").mockImplementationOnce(() => {
+      throw new Error("Fixture: secure random unavailable");
+    });
+    try {
+      const failure = await generateMemorablePassword(15, false);
+      expect(failure.success ? null : failure).toEqual({
+        success: false,
+        error: "Failed to generate memorable password",
+      });
+      const retry = await generateMemorablePassword(15, false);
+      expect(retry.success && retry.password.split("-").length).toBe(15);
+    } finally {
+      random.mockRestore();
+    }
+  });
   it("clamps the word count to the supported 2-15 range", async () => {
     const low = await generateMemorablePassword(1, false);
     expect(low.success).toBe(true);
