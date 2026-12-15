@@ -2,9 +2,10 @@
 
 import { Compass, Github, Home, Menu, Wrench } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { restoreWebFocus } from "@/lib/web/navigation-focus";
 import { SearchButton, type SearchTriggerProps } from "@/components/command-menu";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -26,10 +27,13 @@ const MOBILE_LINKS = [
 ];
 
 function MobileMenu({ onSearch }: SearchTriggerProps) {
+  const trigger = useRef<HTMLButtonElement>(null);
+
   return (
     <Dialog>
       <DialogTrigger asChild>
         <Button
+          ref={trigger}
           variant="ghost"
           size="icon"
           className="lg:hidden"
@@ -42,6 +46,10 @@ function MobileMenu({ onSearch }: SearchTriggerProps) {
       <DialogContent
         data-web-menu
         aria-describedby={undefined}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (trigger.current) restoreWebFocus(trigger.current);
+        }}
         className={cn(
           "w-[calc(100%-2rem)] max-w-sm gap-2 rounded-lg bg-card p-4",
           "max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain",

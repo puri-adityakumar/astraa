@@ -9,6 +9,7 @@ import { useSearchModifier } from "@/hooks/use-search-modifier";
 import { games } from "@/lib/games";
 import { useTools } from "@/lib/tools-context";
 import { cn } from "@/lib/utils";
+import { restoreWebFocus } from "@/lib/web/navigation-focus";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -80,23 +81,16 @@ export function CommandMenu({ launcher, onClose }: CommandMenuProps) {
     router.push(item.path);
   };
 
-  const restoreFocus = (event: Event) => {
-    event.preventDefault();
-    if (launcher !== document.body && launcher.isConnected && launcher.getClientRects().length) {
-      launcher.focus({ preventScroll: true });
-      return;
-    }
-    const buttons = document.querySelectorAll<HTMLElement>("[data-web-search], [data-open-menu]");
-    Array.from(buttons).find((button) => button.getClientRects().length)?.focus();
-  };
-
   return (
     <CommandDialog
       open
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      onCloseAutoFocus={restoreFocus}
+      onCloseAutoFocus={(event) => {
+        event.preventDefault();
+        restoreWebFocus(launcher);
+      }}
       label="Search tools and games"
     >
       <VisuallyHidden.Root asChild>

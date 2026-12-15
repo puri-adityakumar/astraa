@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useState, useEffect, useMemo } from "react"
 import { Github, Twitter, Send } from "lucide-react"
 import { cn } from "@/lib/utils";
+import { focusDirectory } from "@/lib/web/navigation-focus";
 import { Logo } from "@/components/logo"
 import { AvatarCircles } from "@/components/ui/avatar-circles"
 
@@ -111,8 +112,20 @@ export function Footer() {
                 "md:justify-end md:gap-x-6 [&_a]:inline-flex [&_a]:items-center",
               )}
             >
-              <Link href="/explore" className="hover:text-primary">Explore</Link>
-              <Link href="/tools" className="hover:text-primary">Tools</Link>
+              <Link
+                href="/explore"
+                onNavigate={() => focusDirectory("/explore")}
+                className="hover:text-primary"
+              >
+                Explore
+              </Link>
+              <Link
+                href="/tools"
+                onNavigate={() => focusDirectory("/tools")}
+                className="hover:text-primary"
+              >
+                Tools
+              </Link>
               <Link
                 href="https://astraa.notion.site/roadmap"
                 target="_blank"

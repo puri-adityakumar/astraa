@@ -8,8 +8,20 @@ import { games } from "@/lib/games";
 import { HeroSection } from "@/components/home/hero-section";
 import { ContentGrid } from "@/components/content-grid";
 import { SearchButton } from "@/components/command-menu";
+import { ExploreClient } from "@/components/explore/explore-client";
+import { ToolsClient } from "@/components/tools/tools-client";
 
 describe("Web discovery", () => {
+  it.each([ExploreClient, ToolsClient])(
+    "gives the %s route scroll target clearance for the floating bar",
+    (Directory) => {
+      const html = renderToStaticMarkup(createElement(Directory));
+      const root = html.match(/^<div [^>]*>/)?.[0];
+      expect(root).toContain("scroll-mt-24");
+      expect(root).not.toContain("tabindex");
+    },
+  );
+
   it("renders Explore as one interactive link without a nested button", () => {
     const home = renderToStaticMarkup(createElement(HeroSection));
     const links = home.match(/<a [^>]*href="\/explore"[^>]*>.*?<\/a>/g);
