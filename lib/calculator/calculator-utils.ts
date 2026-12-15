@@ -20,6 +20,7 @@ export const scientificFunctions = {
   ln: Math.log,
   sqrt: Math.sqrt,
   abs: Math.abs,
+  inv: (n: number) => 1 / n,
   fact: (n: number) => {
     if (n < 0 || !Number.isInteger(n)) return NaN;
     if (n > 170) return Infinity;
@@ -37,50 +38,97 @@ export const scientificFunctions = {
  * rejects them instead of printing a raw sentinel.
  */
 export function formatFiniteResult(value: number): string | null {
-  return Number.isFinite(value) ? value.toString() : null;
+  if (!Number.isFinite(value)) return null;
+  const text = value.toString();
+  if (Number.isInteger(value) && !text.includes("e")) return text;
+  const rounded = Number(value.toPrecision(15));
+  return Math.abs(rounded - value) <= Math.abs(value) * Number.EPSILON &&
+    rounded.toString().length < text.length - 2
+    ? rounded.toString()
+    : text;
 }
 
-const WHITESPACE_RE = /\s+/g;
-const TOKEN_RE = /(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[()+\-*/^%]/g;
+export type AngleMode = "RAD" | "DEG";
 
-export function evaluateExpression(expression: string): number {
-  // Remove whitespace and validate
-  expression = expression.replace(WHITESPACE_RE, "");
+function applyFunction(name: keyof typeof scientificFunctions, n: number, mode: AngleMode): number {
+  if (!Number.isFinite(n)) return NaN;
+  if (name !== "sin" && name !== "cos" && name !== "tan") {
+    return scientificFunctions[name](n);
+  }
+
+  const halfTurn = mode === "DEG" ? 180 : Math.PI;
+  const angle = n % (2 * halfTurn);
+  if (Math.abs(angle % halfTurn) === halfTurn / 2) {
+    if (name === "tan") return NaN;
+    if (name === "cos") return 0;
+  }
+  if (angle % halfTurn === 0 && name !== "cos") return 0;
+  const result = scientificFunctions[name](mode === "DEG" ? angle * (Math.PI / 180) : n);
+  return name === "tan" && Math.abs(angle % (halfTurn / 2)) === halfTurn / 4
+    ? Math.sign(result)
+    : result;
+}
+
+const TOKEN_RE = /(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-z]+|[π√()!+\-*/^%]/g;
+
+export function calculatorTokens(expression: string): RegExpExecArray[] | null {
+  const normalized = expression.replaceAll("×", "*").replaceAll("÷", "/").replaceAll("−", "-");
+  const matches = Array.from(normalized.matchAll(TOKEN_RE));
+  return matches.map((match) => match[0]).join("") === normalized.replace(/\s+/g, "")
+    ? matches
+    : null;
+}
+
+export function evaluateExpression(expression: string, mode: AngleMode = "RAD"): number {
+  expression = expression.trim();
   if (!expression) return 0;
 
-  const tokens = expression.match(TOKEN_RE) ?? [];
-  if (tokens.join("") !== expression) return NaN;
+  const tokens = calculatorTokens(expression)?.map((match) => match[0]) ?? [];
   let index = 0;
 
-  function parseOperand(): number {
+  function parseOperand(depth: number): number {
     const token = tokens[index++];
     let value: number;
     if (token === "+" || token === "-") {
       // Exponents bind more tightly than a leading sign: -2^2 = -(2^2).
-      value = parseBinary(3) * (token === "-" ? -1 : 1);
+      value = parseBinary(3, depth + 1) * (token === "-" ? -1 : 1);
     } else if (token === "(") {
-      value = parseBinary(1);
+      value = parseBinary(1, depth + 1);
       if (tokens[index++] !== ")") return NaN;
-    } else if (token && !["%", ")", "*", "/", "^"].includes(token)) {
+    } else if (token === "π" || token === "pi") {
+      value = Math.PI;
+    } else if (token === "e") {
+      value = Math.E;
+    } else if (token === "√" || (token && Object.hasOwn(scientificFunctions, token))) {
+      if (tokens[index++] !== "(") return NaN;
+      const argument = parseBinary(1, depth + 1);
+      if (tokens[index++] !== ")") return NaN;
+      const name = token === "√" ? "sqrt" : token as keyof typeof scientificFunctions;
+      value = applyFunction(name, argument, mode);
+    } else if (token && /^[\d.]/.test(token)) {
       value = Number(token);
     } else {
       return NaN;
     }
-    while (tokens[index] === "%") {
-      value /= 100;
-      index++;
+    while (tokens[index] === "%" || tokens[index] === "!") {
+      value = tokens[index++] === "%" ? value / 100 : scientificFunctions.fact(value);
     }
     return value;
   }
 
-  function parseBinary(minPrecedence: number): number {
-    let value = parseOperand();
+  function parseBinary(minPrecedence: number, depth = 0): number {
+    if (depth > 256) return NaN;
+    let value = parseOperand(depth);
     while (index < tokens.length) {
       const token = tokens[index] ?? "";
       const operation = operations[token];
-      if (!operation || operation.precedence < minPrecedence) break;
+      if (!Object.hasOwn(operations, token) || !operation || operation.precedence < minPrecedence) {
+        break;
+      }
       index++;
-      value = operation.execute(value, parseBinary(operation.precedence + 1));
+      const right = parseBinary(operation.precedence + 1, depth + 1);
+      if (!Number.isFinite(value) || !Number.isFinite(right)) return NaN;
+      value = operation.execute(value, right);
     }
     return value;
   }

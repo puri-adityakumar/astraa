@@ -45,6 +45,26 @@ describe("calculator command", () => {
     expect(await answerText("0.1+0.2")).toBe("= 0.3");
   });
 
+  it.each([
+    ["sqrt(81)+sin(pi/2)", "10"],
+    ["√(25%)", "0.5"],
+    ["2×π", String(2 * Math.PI)],
+    ["2*e", String(2 * Math.E)],
+    ["5!÷inv(2)", "240"],
+    ["1234567890123+1", "1234567890124"],
+    ["1e200*1e50", "1e+250"],
+  ])("answers %s without opening a panel", async (input, output) => {
+    expect(await answerText(input)).toBe(`= ${output}`);
+  });
+
+  it("offers a complete expression when the right operand is missing", async () => {
+    expect(await calculatorCommand.run("2+", ctx)).toMatchObject({
+      type: "fallback",
+      slug: "calculator",
+      message: expect.stringContaining("/calc (2+3)*4"),
+    });
+  });
+
   it("falls back when the result is Infinity", async () => {
     expect(await calculatorCommand.run("5/0", ctx)).toEqual({
       type: "fallback",
