@@ -94,7 +94,7 @@ export function CommandMenu() {
             />
             <CommandList>
               <CommandEmpty>
-                <div className="py-6 text-center text-sm text-muted-foreground">
+                <div className="break-words px-4 py-6 text-center text-sm text-muted-foreground">
                   No results found for &quot;{search}&quot;
                 </div>
               </CommandEmpty>
