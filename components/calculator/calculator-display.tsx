@@ -57,19 +57,7 @@ export function CalculatorDisplay({
         rows={1}
         placeholder={compact ? "Type an expression" : "Enter expression"}
         value={state.expression}
-        onChange={(event) => {
-          const text = event.currentTarget.value;
-          const appended = text.slice(state.expression.length);
-          if (
-            state.phase === "result" &&
-            text.startsWith(state.expression) &&
-            /^[0-9.+\-*/^()%]$/.test(appended)
-          ) {
-            onPress(appended);
-          } else {
-            onEdit(text);
-          }
-        }}
+        onChange={(event) => onEdit(event.currentTarget.value)}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey) {
             return;

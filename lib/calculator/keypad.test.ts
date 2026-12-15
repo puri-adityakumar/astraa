@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { evaluateExpression } from "./calculator-utils";
-import { initialKeypad, pressKey, preview } from "./keypad";
+import { evaluateExpression, formatFiniteResult } from "./calculator-utils";
+import { editExpression, initialKeypad, pressKey, preview } from "./keypad";
 
 function enter(keys: string) {
   return keys.split(" ").reduce(pressKey, initialKeypad);
@@ -52,6 +52,41 @@ describe("calculator input", () => {
     expect(preview(enter("2 + 3 = 2"))).toBe("2");
   });
 
+  it("applies a typed factorial to the committed answer, not its final operand", () => {
+    const result = enter("2 + 3 =");
+    const edited = editExpression(result, "2+3!");
+    expect(edited).toEqual(pressKey(result, "x!"));
+    expect(preview(pressKey(edited, "="))).toBe("120");
+    expect(preview(editExpression(result, "2+3%"))).toBe("0.05");
+    expect(preview(editExpression(result, "2!+3"))).toBe("5");
+    expect(preview(editExpression(initialKeypad, "2+3!"))).toBe("8");
+  });
+
+  it.each(["89.99999999999999", "90.00000000000001", "-89.99999999999999"])(
+    "keeps the saved and pasted angle %s on the same side of the pole",
+    (literal) => {
+      const degrees = pressKey(initialKeypad, "DEG");
+      const result = pressKey(editExpression(degrees, literal), "=");
+      const text = preview(result);
+      expect(text).toBe(literal);
+      expect(formatFiniteResult(result.answer)).toBe(literal);
+      const direct = preview(pressKey(result, "tan"));
+      const pasted = preview(pressKey(editExpression(degrees, text ?? ""), "tan"));
+      expect(direct).toBe(String(Math.tan(Number(literal) * (Math.PI / 180))));
+      expect(pasted).toBe(direct);
+    },
+  );
+
+  it("keeps decimal arithmetic consistent with saved and copied numbers", () => {
+    const sum = enter("0 . 1 + 0 . 2 =");
+    expect(sum.answer).toBe(0.3);
+    expect(preview(sum)).toBe(String(sum.answer));
+    expect(evaluateExpression("0.3-0.1")).toBe(0.2);
+    expect(evaluateExpression("0.1*0.2")).toBe(0.02);
+    expect(evaluateExpression("90-1e-14")).toBe(89.99999999999999);
+    expect(evaluateExpression("1e200*1e50")).toBe(1e250);
+  });
+
   it("preserves the angle selection on clear and error recovery", () => {
     expect(preview(enter("DEG 9 0 tan"))).toBeNull();
     expect(preview(enter("DEG 9 0 tan C 4 5 tan"))).toBe("1");
@@ -80,7 +115,18 @@ describe("scientific expressions", () => {
 
   it("recognizes exact poles in radians", () => {
     expect(evaluateExpression("tan(pi/2)")).toBeNaN();
+    expect(preview(enter("RAD ( 1 1 π ÷ 2 ) tan ="))).toBeNull();
     expect(evaluateExpression("sin(π/2)")).toBe(1);
+  });
+
+  it.each([-99, -13, -11, 11, 13, 99])("rejects only the pole at %sπ/2", (multiple) => {
+    const pole = multiple * Math.PI / 2;
+    expect(evaluateExpression(`tan(${multiple}*pi/2)`)).toBeNaN();
+    const step = 2 ** (Math.floor(Math.log2(Math.abs(pole))) - 52);
+    for (const offset of [-0.000001, -step, step, 0.000001]) {
+      const neighbor = pole + offset;
+      expect(evaluateExpression(`tan(${neighbor})`)).toBe(Math.tan(neighbor));
+    }
   });
 
   it.each(["1 2", "2e", "1e+", "pi2", "sqrt()", "cos(0", "constructor(1)", "sqrt(-1)^0"])(

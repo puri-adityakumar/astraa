@@ -78,6 +78,19 @@ export function preview(state: KeypadState): string | null {
   return formatFiniteResult(evaluateExpression(state.expression, state.angle));
 }
 
+export function keypadShortcut(character: string): string | null {
+  if (character === "!") return "x!";
+  return /^[0-9.+\-*/^()%]$/.test(character) ? character : null;
+}
+
+export function editExpression(state: KeypadState, expression: string): KeypadState {
+  if (state.phase === "result" && expression.startsWith(state.expression)) {
+    const key = keypadShortcut(expression.slice(state.expression.length));
+    if (key) return pressKey(state, key);
+  }
+  return { ...state, expression, phase: "entry" };
+}
+
 export function pressKey(state: KeypadState, key: string): KeypadState {
   if (key === "RAD" || key === "DEG") {
     if (state.angle === key) return state;

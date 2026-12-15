@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Copy, RotateCcw } from "lucide-react";
 import { formatFiniteResult } from "@/lib/calculator/calculator-utils";
 import {
+  editExpression,
   initialKeypad,
+  keypadShortcut,
   NUMERIC_KEYS,
   pressKey,
   preview,
@@ -37,7 +39,7 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
   }, []);
 
   function edit(expression: string) {
-    setState((current) => ({ ...current, expression, phase: "entry" }));
+    setState((current) => editExpression(current, expression));
   }
 
   async function copy() {
@@ -59,9 +61,10 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
         if (target.isContentEditable || target.closest("input, textarea, select")) return;
         if (key === "Enter" && target.closest("button, a, summary, [role=button]")) return;
       }
-      if (/^[0-9.+\-*/^()%!=]$/.test(key)) {
-        press(key === "!" ? "x!" : key);
-      } else if (key === "Enter") {
+      const shortcut = keypadShortcut(key);
+      if (shortcut) {
+        press(shortcut);
+      } else if (key === "Enter" || key === "=") {
         press("=");
       } else if (key === "Backspace") {
         press("⌫");

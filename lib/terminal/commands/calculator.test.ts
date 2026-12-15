@@ -53,8 +53,19 @@ describe("calculator command", () => {
     ["5!÷inv(2)", "240"],
     ["1234567890123+1", "1234567890124"],
     ["1e200*1e50", "1e+250"],
+    ["89.99999999999999", "89.99999999999999"],
+    ["90.00000000000001", "90.00000000000001"],
+    ["90-1e-14", "89.99999999999999"],
   ])("answers %s without opening a panel", async (input, output) => {
     expect(await answerText(input)).toBe(`= ${output}`);
+  });
+
+  it("rejects the odd half-pi pole but answers on either side", async () => {
+    expect((await calculatorCommand.run("tan(11*pi/2)", ctx)).type).toBe("fallback");
+    for (const sign of ["+", "-"]) {
+      const text = await answerText(`tan(11*pi/2${sign}0.000001)`);
+      expect(Number.isFinite(Number(text.slice(2)))).toBe(true);
+    }
   });
 
   it("offers a complete expression when the right operand is missing", async () => {

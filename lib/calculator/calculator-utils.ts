@@ -4,10 +4,31 @@ export type Operation = {
   execute: (a: number, b: number) => number
 }
 
+function decimalParts(value: number): [number, number] {
+  const [mantissa = "", exponent] = value.toExponential().split("e");
+  const digits = mantissa.replace(".", "");
+  return [Number(digits), Number(exponent) - (mantissa.split(".")[1]?.length ?? 0)];
+}
+
+function decimalOperation(a: number, b: number, op: "+" | "-" | "*"): number {
+  const execute = (x: number, y: number) => op === "+" ? x + y : op === "-" ? x - y : x * y;
+  const native = execute(a, b);
+  if (Number.isSafeInteger(a) && Number.isSafeInteger(b)) return native;
+
+  const [left, x] = decimalParts(a);
+  const [right, y] = decimalParts(b);
+  const exponent = op === "*" ? x + y : Math.min(x, y);
+  const first = op === "*" ? left : left * 10 ** (x - exponent);
+  const second = op === "*" ? right : right * 10 ** (y - exponent);
+  if (!Number.isSafeInteger(first) || !Number.isSafeInteger(second)) return native;
+  const result = execute(first, second);
+  return Number.isSafeInteger(result) ? Number(`${result}e${exponent}`) : native;
+}
+
 export const operations: { [key: string]: Operation } = {
-  '+': { symbol: '+', precedence: 1, execute: (a, b) => a + b },
-  '-': { symbol: '-', precedence: 1, execute: (a, b) => a - b },
-  '*': { symbol: '×', precedence: 2, execute: (a, b) => a * b },
+  "+": { symbol: "+", precedence: 1, execute: (a, b) => decimalOperation(a, b, "+") },
+  "-": { symbol: "-", precedence: 1, execute: (a, b) => decimalOperation(a, b, "-") },
+  "*": { symbol: "×", precedence: 2, execute: (a, b) => decimalOperation(a, b, "*") },
   '/': { symbol: '÷', precedence: 2, execute: (a, b) => a / b },
   '^': { symbol: '^', precedence: 3, execute: (a, b) => Math.pow(a, b) }
 }
@@ -38,14 +59,7 @@ export const scientificFunctions = {
  * rejects them instead of printing a raw sentinel.
  */
 export function formatFiniteResult(value: number): string | null {
-  if (!Number.isFinite(value)) return null;
-  const text = value.toString();
-  if (Number.isInteger(value) && !text.includes("e")) return text;
-  const rounded = Number(value.toPrecision(15));
-  return Math.abs(rounded - value) <= Math.abs(value) * Number.EPSILON &&
-    rounded.toString().length < text.length - 2
-    ? rounded.toString()
-    : text;
+  return Number.isFinite(value) ? String(value) : null;
 }
 
 export type AngleMode = "RAD" | "DEG";
@@ -58,7 +72,12 @@ function applyFunction(name: keyof typeof scientificFunctions, n: number, mode: 
 
   const halfTurn = mode === "DEG" ? 180 : Math.PI;
   const angle = n % (2 * halfTurn);
-  if (Math.abs(angle % halfTurn) === halfTurn / 2) {
+  const quarterTurn = halfTurn / 2;
+  const turns = Math.round(n / quarterTurn);
+  const isPole = mode === "DEG"
+    ? Math.abs(angle % halfTurn) === quarterTurn
+    : Math.abs(turns % 2) === 1 && turns * quarterTurn === n;
+  if (isPole) {
     if (name === "tan") return NaN;
     if (name === "cos") return 0;
   }
