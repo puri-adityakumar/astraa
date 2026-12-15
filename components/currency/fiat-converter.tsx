@@ -32,13 +32,14 @@ export function FiatConverter({
 
   // Terminal panels adapt the amount/selector row to the measured host width
   // (wrap when 220px of amount + 280px selector + gap no longer fit); the page
-  // keeps its viewport breakpoints.
+  // wraps the same way from md, where the 240px nav rail narrows the card and a
+  // basis-0 amount would collapse next to the fixed-width selector.
   const rowClass = variant === "panel"
     ? "flex flex-wrap gap-4"
-    : "flex flex-col sm:flex-row gap-4"
+    : "flex flex-col sm:flex-row md:flex-wrap gap-4"
   const amountWrapClass = variant === "panel"
     ? "flex-1 basis-[220px]"
-    : "flex-1"
+    : "flex-1 md:basis-[220px]"
   const selectorWrapClass = variant === "panel"
     ? "w-[280px] max-w-full"
     : "w-full sm:w-[280px]"
