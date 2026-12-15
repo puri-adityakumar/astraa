@@ -18,7 +18,7 @@ export const CalculatorDisplay = memo(function CalculatorDisplay({
 
   return (
     <div className="space-y-2 p-4 bg-muted/50 rounded-lg font-mono">
-      <div className="text-sm text-muted-foreground h-6 text-right">
+      <div className="text-sm text-muted-foreground min-h-6 break-all text-right">
         {expression || "\u00A0"}
       </div>
       <div
