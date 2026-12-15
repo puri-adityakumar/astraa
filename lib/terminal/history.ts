@@ -44,15 +44,15 @@ const BARE_HISTORY_COMMANDS = new Set(["password", "pw", "pass"]);
 
 /** The history entry for a submitted line: /password is stored without args. */
 export function historyEntryFor(input: string): string {
-  const trimmed = input.trim();
-  const parsed = parseInput(trimmed);
+  const parsed = parseInput(input);
   if (
     parsed.kind === "command" &&
     BARE_HISTORY_COMMANDS.has(parsed.name.toLowerCase())
   ) {
     return "/password";
   }
-  return trimmed;
+  if (parsed.kind === "command") return parsed.raw;
+  return parsed.kind === "text" ? parsed.text : "";
 }
 
 export function appendHistoryEntry(history: readonly string[], input: string): string[] {

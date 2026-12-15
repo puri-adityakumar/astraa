@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { historyEntryFor } from "@/lib/terminal/history";
 import {
   closestCommand,
   closestCommandIn,
@@ -238,6 +239,24 @@ describe("runInput", () => {
       expect(seenCtx?.commands).toBe(getCommands());
     } finally {
       undo();
+    }
+  });
+
+  it.each(["regex", "RE"])("dispatches and recalls the /%s suffix verbatim", async (name) => {
+    const command = resolveCommand(name);
+    expect(command?.name).toBe("regex");
+    if (!command) throw new Error(`Missing command ${name}`);
+    const run = vi.spyOn(command, "run").mockResolvedValue({ type: "answer", output: [] });
+    try {
+      const raw = `  /${name} \t /X $/ X \t\u00a0`;
+      expect(await runInput(raw, "mocha")).toEqual({ type: "answer", output: [] });
+      expect(await runInput(historyEntryFor(raw), "mocha")).toEqual({
+        type: "answer",
+        output: [],
+      });
+      expect(run.mock.calls.map(([args]) => args)).toEqual(["/X $/ X \t\u00a0", "/X $/ X \t\u00a0"]);
+    } finally {
+      run.mockRestore();
     }
   });
 

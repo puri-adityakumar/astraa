@@ -52,6 +52,25 @@ describe("parseInput", () => {
     });
   });
 
+  it.each(["regex", "Re"])("preserves the /%s subject suffix, not command separators", (name) => {
+    const raw = `/${name}\t  /X $/g  X \t\u00a0`;
+    expect(parseInput(`  ${raw}`)).toEqual({
+      kind: "command",
+      name,
+      args: "/X $/g  X \t\u00a0",
+      raw,
+    });
+  });
+
+  it.each(["regex", "re"])("keeps whitespace-only arguments bare for /%s", (name) => {
+    expect(parseInput(`/${name} \t `)).toEqual({
+      kind: "command",
+      name,
+      args: "",
+      raw: `/${name}`,
+    });
+  });
+
   it("splits on the first whitespace of any kind", () => {
     expect(parseInput("/hash\tabc def")).toEqual({
       kind: "command",

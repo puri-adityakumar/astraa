@@ -8,6 +8,7 @@ import {
   recallPrevious,
   type HistoryNav,
 } from "@/lib/terminal/history";
+import { parseInput } from "@/lib/terminal/parse";
 import { suggest } from "@/lib/terminal/registry";
 import { TERMINAL_SHORTCUTS } from "@/lib/terminal/shortcuts";
 import { cn } from "@/lib/utils";
@@ -75,9 +76,9 @@ export function PromptBar({ onSubmit, history, autoFocus = true }: PromptBarProp
       if (selected) acceptSuggestion(selected.name);
       return;
     }
-    const input = value.trim();
-    if (input === "" || input === "?") return;
-    onSubmit(input);
+    const parsed = parseInput(value);
+    if (parsed.kind === "empty" || (parsed.kind === "text" && parsed.text === "?")) return;
+    onSubmit(parsed.kind === "command" ? parsed.raw : parsed.text);
     setValue("");
     setNav(initialHistoryNav);
     setListDismissed(false);
