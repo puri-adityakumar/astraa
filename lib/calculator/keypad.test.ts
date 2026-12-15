@@ -57,6 +57,9 @@ describe("calculator input", () => {
     expect(preview(enter("DEG 9 0 tan C 4 5 tan"))).toBe("1");
     expect(preview(enter("DEG 1 ÷ 0 = ⌫ 9 0 sin"))).toBe("1");
     expect(preview(enter("DEG 9 0 sin = RAD"))).toBe("1");
+    expect(preview(enter("DEG 9 0 sin RAD ="))).toBe("1");
+    expect(enter("DEG 9 0 sin RAD").expression).toBe("1");
+    expect(preview(enter("DEG 9 0 tan RAD"))).toBe(String(Math.tan(90)));
     expect(preview(enter("RAD 0 sin"))).toBe("0");
   });
 

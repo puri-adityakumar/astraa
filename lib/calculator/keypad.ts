@@ -63,9 +63,13 @@ function wrapOperand(expression: string, key: string): string | null {
   if (offset === undefined) return null;
   const prefix = expression.slice(0, offset);
   const operand = expression.slice(offset);
+  if (key === "x!") {
+    const base = /^[+-]/.test(operand) ? `(${operand})` : operand;
+    return `${prefix}${base}!`;
+  }
   const name = key === "1/x" ? "inv" : key;
-  const wrapped = key === "x!" ? `(${operand})!` : `${name}(${operand})`;
-  return prefix + wrapped;
+  const grouped = operand.startsWith("(") && operand.endsWith(")");
+  return prefix + name + (grouped ? operand : `(${operand})`);
 }
 
 export function preview(state: KeypadState): string | null {
@@ -75,12 +79,18 @@ export function preview(state: KeypadState): string | null {
 }
 
 export function pressKey(state: KeypadState, key: string): KeypadState {
-  if (key === "RAD" || key === "DEG") return { ...state, angle: key };
+  if (key === "RAD" || key === "DEG") {
+    if (state.angle === key) return state;
+    if (state.phase === "unary" || state.phase === "result") {
+      return { ...state, expression: String(state.answer), angle: key, phase: "result" };
+    }
+    return { ...state, angle: key, phase: "entry" };
+  }
   if (key === "C" || (key === "⌫" && state.phase === "error")) {
     return { ...initialKeypad, angle: state.angle };
   }
   if (key === "=") {
-    if (state.phase === "result" || state.phase === "error") return state;
+    if (state.phase === "result" || state.phase === "error") return { ...state };
     const answer = evaluateExpression(state.expression, state.angle);
     return Number.isFinite(answer)
       ? { ...state, answer, phase: "result" }
