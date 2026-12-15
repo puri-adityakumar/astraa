@@ -30,7 +30,7 @@ export type JsonEditorState = {
 };
 
 type Actions = {
-  setText: (text: string) => void;
+  setText: (text: string, source?: "file") => void;
   setView: (view: View) => void;
   setIndent: (indent: IndentOption) => void;
   setSortKeys: (on: boolean) => void;
@@ -47,7 +47,15 @@ type Actions = {
   reset: () => void;
 };
 
-export type JsonEditorStore = JsonEditorState & Actions;
+export type JsonEditorStore = JsonEditorState & Actions & { treeRevision: number };
+
+function replaceText(state: JsonEditorStore, text: string) {
+  return {
+    text,
+    treeRevision: state.parsedAt > 0 ? state.treeRevision + 1 : state.treeRevision,
+    ...(text !== state.text && { parsedAt: 0, diagnostics: [] }),
+  };
+}
 
 const initialState: JsonEditorState = {
   schemaVersion: 1,
@@ -76,8 +84,10 @@ export const useJsonEditor = create<JsonEditorStore>()(
   persist(
     (set, get) => ({
       ...initialState,
-      setText: (text) => {
-        if (text !== get().text) set({ text, parsedAt: 0, diagnostics: [] });
+      treeRevision: 0,
+      setText: (text, source) => {
+        const state = get();
+        if (text !== state.text || source === "file") set(replaceText(state, text));
       },
       setView: (view) => set({ view }),
       setIndent: (indent) => set({ indent }),
@@ -118,11 +128,7 @@ export const useJsonEditor = create<JsonEditorStore>()(
         try {
           const value: JsonValue = JSON.parse(text);
           const sorted = serialize(value, { indent, sortKeys: true });
-          set({
-            text: sorted,
-            sortKeys: true,
-            ...(sorted !== text && { parsedAt: 0, diagnostics: [] }),
-          });
+          set({ ...replaceText(get(), sorted), sortKeys: true });
           return true;
         } catch {
           return false;
@@ -138,6 +144,7 @@ export const useJsonEditor = create<JsonEditorStore>()(
         const { text, parsedAt, parsedValue, diagnostics } = get();
         set({
           ...initialState,
+          treeRevision: get().treeRevision + 1,
           ...(text === initialState.text && { parsedAt, parsedValue, diagnostics }),
         });
       },

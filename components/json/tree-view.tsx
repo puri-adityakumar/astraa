@@ -12,6 +12,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 export function TreeView() {
   const parsedValue = useJsonEditor((s) => s.parsedValue);
   const parsing = useJsonEditor((s) => s.parsedAt === 0);
+  const treeRevision = useJsonEditor((s) => s.treeRevision);
   const expanded = useJsonEditor((s) => s.expanded);
   const togglePath = useJsonEditor((s) => s.togglePath);
   const applyPatchAt = useJsonEditor((s) => s.applyPatchAt);
@@ -67,7 +68,7 @@ export function TreeView() {
               }}
             >
               <TreeRowComponent
-                key={row.path}
+                key={`${treeRevision}:${row.path}`}
                 row={row}
                 onToggle={togglePath}
                 onCopyPath={async (p) => {

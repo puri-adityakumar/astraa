@@ -159,7 +159,7 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
         }
         try {
           const content = await readFileAsText(file);
-          setText(content);
+          setText(content, "file");
           setLastMessage(`loaded ${file.name}`);
         } catch (e) {
           logError(e, { context: "json-editor/upload" });

@@ -84,6 +84,40 @@ describe("useJsonEditor", () => {
     expect(JSON.parse(useJsonEditor.getState().text)).toEqual({ x: 3 });
   });
 
+  it("invalidates open tree forms before parsing a replacement at the same path", () => {
+    const store = useJsonEditor.getState();
+    store.setText('{"x":1}');
+    store.setParseResult({ x: 1 }, []);
+    const oldRevision = useJsonEditor.getState().treeRevision;
+    const replacement = { x: { name: "new" }, keep: "newFile" };
+    store.setText(JSON.stringify(replacement), "file");
+    const pending = useJsonEditor.getState();
+    expect(pending.treeRevision).not.toBe(oldRevision);
+    expect(pending.parsedAt).toBe(0);
+    store.setParseResult(replacement, []);
+    expect(useJsonEditor.getState().treeRevision).toBe(pending.treeRevision);
+    store.applyPatchAt("x.name", "set", "edited");
+    store.applyPatchAt("fresh", "add", "yes");
+    expect(useJsonEditor.getState().treeRevision).toBe(pending.treeRevision);
+    expect(JSON.parse(useJsonEditor.getState().text)).toEqual({
+      x: { name: "edited" },
+      keep: "newFile",
+      fresh: "yes",
+    });
+  });
+
+  it("invalidates drafts on identical file imports but not CodeMirror echoes", () => {
+    const store = useJsonEditor.getState();
+    store.setText('{"x":1}');
+    store.setParseResult({ x: 1 }, []);
+    const { text, treeRevision } = useJsonEditor.getState();
+    store.setText(text);
+    expect(useJsonEditor.getState().treeRevision).toBe(treeRevision);
+    store.setText(text, "file");
+    expect(useJsonEditor.getState().treeRevision).not.toBe(treeRevision);
+    expect(useJsonEditor.getState().parsedAt).toBeGreaterThan(0);
+  });
+
   it("distinguishes an invalid sort from a successful no-op", () => {
     const store = useJsonEditor.getState();
     store.setText("{");
