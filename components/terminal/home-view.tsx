@@ -26,7 +26,7 @@ export function HomeView({ onRun }: HomeViewProps = {}) {
 
   return (
     <div id="term-home" className={cn(TERM_COLUMN, "flex flex-col py-6 sm:py-8")}>
-      <section className="rounded-xl border border-term-surface2 p-4 font-mono sm:p-5">
+      <section className="font-mono">
         <h2 className="flex items-center gap-3 text-base text-term-fg">
           <span aria-hidden="true" className="text-xl text-term-accent">✻</span>
           Welcome to astraa

@@ -59,6 +59,10 @@ const KEYBOARD_FOCUSABLE = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(", ");
 
+function alignTranscript(main: HTMLElement, target: HTMLElement, edge: "top" | "bottom"): void {
+  main.scrollTop += target.getBoundingClientRect()[edge] - main.getBoundingClientRect()[edge];
+}
+
 /**
  * The terminal shell: desktop identity and catalogue rails (or a tools drawer), a
  * scrolling main column with the home view, scrollback and the open tool
@@ -143,15 +147,19 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
     setBrowser(null);
     setCatalogueAfter(entries.at(-1)?.id ?? null);
     window.requestAnimationFrame(() => {
-      document.getElementById("term-home")?.scrollIntoView({ block: "start" });
+      const main = mainRef.current;
+      const home = main?.querySelector<HTMLElement>("#term-home");
+      if (main && home) alignTranscript(main, home, "top");
       document.getElementById("term-prompt")?.focus({ preventScroll: true });
     });
   };
 
   const returnToPanel = useCallback(() => {
-    const target = mainRef.current?.querySelector<HTMLElement>("[data-term-panel]");
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: "start" });
+    const main = mainRef.current;
+    const target = main?.querySelector<HTMLElement>("[data-term-panel]");
+    if (!main || !target) return;
+    target.focus({ preventScroll: true });
+    alignTranscript(main, target, "top");
   }, []);
 
   // Keep the newest output in view without pushing a freshly opened panel's
@@ -183,8 +191,7 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
       if (el) {
         const align = () => {
           if (!el.isConnected) return;
-          main.scrollTop +=
-            el.getBoundingClientRect().top - main.getBoundingClientRect().top;
+          alignTranscript(main, el, "top");
         };
         align();
         const observer = new ResizeObserver(align);
@@ -201,8 +208,8 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
       main.scrollTo({ top: 0 });
     } else if (action === "refocus") {
       returnToPanel();
-    } else if (action === "answer") {
-      transcriptRef.current?.scrollIntoView({ block: "end" });
+    } else if (action === "answer" && transcriptRef.current) {
+      alignTranscript(main, transcriptRef.current, "bottom");
     }
     return undefined;
   }, [entries, panel, browser, returnToPanel]);
@@ -390,75 +397,58 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
             <Menu aria-hidden="true" className="size-4" />
           </button>
         </header>
-        {/* One content column: scrollback and panels live in the scroll
-            region under the frame overlay; the prompt sits below it as a flex sibling
-            so it is always pinned to the bottom. main hides its scrollbar
-            (terminal.css) — a zero-space scrollbar means the column can
-            never shift under the prompt, which is what keeps every surface
-            on one grid. */}
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          {/* The frame sits outside the scroll container so its side borders
-              always span the visible height instead of scrolling away. */}
-          <div
-            aria-hidden="true"
-            className={cn(
-              "pointer-events-none absolute inset-y-0 left-1/2 w-full max-w-3xl",
-              "-translate-x-1/2 border-x border-term-surface2",
-            )}
-          />
-          {/* The transcript is the page's main landmark, and it is also a
-              keyboard stop whenever its content would otherwise be
-              unscrollable (see transcriptTabStop): Tab reaches it, and
-              PageUp/PageDown, arrows and Space scroll it natively.
-              role="region" would replace the main landmark, so the native
-              role keeps its own name instead. */}
-          <main
-            ref={mainRef}
-            aria-label="Transcript"
-            id="main-content"
-            tabIndex={transcriptTabStop ? 0 : -1}
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto"
-          >
-            <div className="min-h-0 flex-1">
-              {entries.length > 0 && (
-                <div ref={transcriptRef} className={cn(TERM_COLUMN, "py-8")}>
-                  <Scrollback entries={entries} onRun={runFromPrompt} />
-                  {(panel || browser) && (
-                    <button
-                      type="button"
-                      className="mt-2 min-h-touch font-mono text-xs text-[var(--term-strong)]"
-                      onClick={returnToPanel}
-                    >
-                      ↓ Return to panel
-                    </button>
-                  )}
-                </div>
-              )}
-              {browser !== null ? (
-                <BrowserPanel
-                  url={browser.url}
-                  canBack={browser.past.length > 0}
-                  canForward={browser.future.length > 0}
-                  onBack={browserBack}
-                  onForward={browserForward}
-                  onNavigate={openBrowser}
-                  onClose={closeBrowser}
-                />
-              ) : panel !== null ? (
-                <PanelHost
-                  slug={panel}
-                  onClose={close}
-                  example={recovery?.slug === panel ? recovery.example : null}
-                />
-              ) : entries.length === 0 || entries.at(-1)?.id === catalogueAfter ? (
-                <HomeView onRun={handleSubmit} />
-              ) : null}
-              <div aria-live="polite" aria-atomic="true" className="sr-only">
-                {liveText}
+        {/* The transcript is the page's main landmark, and it is also a
+            keyboard stop whenever its content would otherwise be
+            unscrollable (see transcriptTabStop): Tab reaches it, and
+            PageUp/PageDown, arrows and Space scroll it natively.
+            role="region" would replace the main landmark, so the native
+            role keeps its own name instead. */}
+        <main
+          ref={mainRef}
+          aria-label="Transcript"
+          id="main-content"
+          tabIndex={transcriptTabStop ? 0 : -1}
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+        >
+          <div className="min-h-0 flex-1">
+            {entries.length > 0 && (
+              <div ref={transcriptRef} className={cn(TERM_COLUMN, "py-8")}>
+                <Scrollback entries={entries} onRun={runFromPrompt} />
+                {(panel || browser) && (
+                  <button
+                    type="button"
+                    className="mt-2 min-h-touch font-mono text-xs text-[var(--term-strong)]"
+                    onClick={returnToPanel}
+                  >
+                    ↓ Return to panel
+                  </button>
+                )}
               </div>
+            )}
+            {browser !== null ? (
+              <BrowserPanel
+                url={browser.url}
+                canBack={browser.past.length > 0}
+                canForward={browser.future.length > 0}
+                onBack={browserBack}
+                onForward={browserForward}
+                onNavigate={openBrowser}
+                onClose={closeBrowser}
+              />
+            ) : panel !== null ? (
+              <PanelHost
+                slug={panel}
+                onClose={close}
+                example={recovery?.slug === panel ? recovery.example : null}
+              />
+            ) : entries.length === 0 || entries.at(-1)?.id === catalogueAfter ? (
+              <HomeView onRun={handleSubmit} />
+            ) : null}
+            <div aria-live="polite" aria-atomic="true" className="sr-only">
+              {liveText}
             </div>
-          </main>
-        </div>
+          </div>
+        </main>
         <PromptBar
           history={history}
           onSubmit={runFromPrompt}

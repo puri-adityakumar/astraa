@@ -69,7 +69,7 @@ export function PanelFrame({ title, panelKey, focusKey, onClose, children }: Pan
         className="pt-4 outline-none sm:pt-6"
       >
         <header
-          className="mb-5 flex min-h-touch items-center gap-3 border-b border-term-surface2 pb-3"
+          className="mb-4 flex min-h-touch items-center gap-3 border-b border-term-surface2 pb-2"
         >
           <span aria-hidden="true" className="font-mono text-lg text-term-accent">✻</span>
           <h2 className="min-w-0 break-words font-mono text-sm font-medium text-term-fg">

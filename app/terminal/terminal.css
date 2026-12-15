@@ -31,11 +31,26 @@
   outline-offset: 2px;
 }
 
-/* Exceptions: the panel section only receives programmatic focus on open, and
-   the always-focused prompt shows focus on its surrounding box (PromptBar). */
+/* The panel receives programmatic focus; the prompt uses its full-width rule. */
 [data-flavour="terminal"] [data-term-panel]:focus-visible,
 [data-flavour="terminal"] #term-prompt:focus-visible {
   outline: none;
+}
+
+[data-flavour="terminal"] .term-command-line:focus-within {
+  border-bottom-color: var(--term-accent);
+  box-shadow: inset 0 -1px var(--term-accent);
+}
+
+[data-flavour="terminal"] .term-command-line button:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (forced-colors: active) {
+  [data-flavour="terminal"] #term-prompt:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 /* The transcript spans the whole column, so its focus ring draws inside the
@@ -63,10 +78,7 @@
   }
 }
 
-/* The prompt sits below main as a flex sibling, so the column stays on one
-   grid only if main's scrollbar never takes layout space — hide it entirely
-   (wheel, touch and keyboard scrolling are unaffected; the terminal reads
-   as one continuous surface, like the reference terminal). */
+/* Main scrolls independently without changing its gutters relative to the prompt. */
 [data-flavour="terminal"] main {
   scrollbar-width: none;
   overscroll-behavior: contain;

@@ -161,13 +161,7 @@ export function PromptBar({ onSubmit, history, autoFocus = true }: PromptBarProp
     >
       <div className={cn(TERM_COLUMN, "py-2")}>
         <div className="relative font-mono text-sm">
-          <div
-            className={cn(
-              "flex items-center gap-1 rounded-xl border border-[var(--term-control)] px-3",
-              "bg-[var(--term-field)]",
-              "focus-within:border-term-accent",
-            )}
-          >
+          <div className="term-command-line flex items-center border-y border-term-surface2">
             <label htmlFor="term-prompt" className="sr-only">
               Terminal command
             </label>
@@ -176,8 +170,8 @@ export function PromptBar({ onSubmit, history, autoFocus = true }: PromptBarProp
               title="Run command"
               aria-label="Run command"
               className={cn(
-                "relative -mx-3 flex min-h-touch min-w-touch items-center pl-3",
-                "text-xl text-term-accent",
+                "-ml-4 flex min-h-touch w-11 min-w-touch shrink-0 items-center pl-4",
+                "text-xl text-term-accent sm:-ml-5 sm:pl-5",
               )}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
@@ -233,8 +227,8 @@ export function PromptBar({ onSubmit, history, autoFocus = true }: PromptBarProp
               role="listbox"
               aria-label="Command suggestions"
               className={cn(
-                "absolute bottom-full left-0 right-0 z-10 mb-2 overflow-y-auto py-1",
-                "rounded-xl border border-term-surface2 bg-[var(--term-card)] shadow-lg",
+                "absolute bottom-full inset-x-0 z-10 mb-1 overflow-y-auto py-1",
+                "rounded-md border border-term-surface2 bg-[var(--term-card)] shadow-md",
               )}
             >
               {suggestions.map((command, index) => (
@@ -268,8 +262,8 @@ export function PromptBar({ onSubmit, history, autoFocus = true }: PromptBarProp
               id="term-suggestions"
               aria-labelledby="term-shortcuts-title"
               className={cn(
-                "absolute bottom-full left-0 right-0 z-10 mb-2 overflow-y-auto",
-                "rounded-xl border border-term-surface2 bg-[var(--term-card)] p-4 shadow-lg",
+                "absolute bottom-full inset-x-0 z-10 mb-1 overflow-y-auto",
+                "rounded-md border border-term-surface2 bg-[var(--term-card)] p-4 shadow-md",
               )}
             >
               <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -291,7 +285,7 @@ export function PromptBar({ onSubmit, history, autoFocus = true }: PromptBarProp
         </div>
         <div
           id="term-prompt-hints"
-          className="mt-1 flex justify-between gap-4 px-1 font-mono text-xs leading-4 text-term-muted"
+          className="mt-1 flex justify-between gap-4 font-mono text-xs leading-4 text-term-muted"
         >
           <span>/ for commands · ? for shortcuts</span>
           <span className="hidden sm:inline">Enter to run</span>
