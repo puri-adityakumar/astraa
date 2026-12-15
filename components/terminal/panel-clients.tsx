@@ -1,7 +1,7 @@
 "use client";
 
-import type { ComponentType } from "react";
-import dynamic from "next/dynamic";
+import { useEffect, useState, type ComponentType } from "react";
+import { logError } from "@/lib/error-handler";
 import type { ToolSlug } from "@/lib/terminal/types";
 
 /** Props panel variants of tool clients accept. */
@@ -15,6 +15,7 @@ export function PanelLoading() {
   return (
     <p
       data-term-panel-loading
+      role="status"
       className="py-6 font-mono text-sm text-term-muted"
     >
       loading…
@@ -22,98 +23,125 @@ export function PanelLoading() {
   );
 }
 
-const CalculatorClient = dynamic(
+type PanelClient = ComponentType<PanelClientProps>;
+
+function loadPanel(load: () => Promise<PanelClient>): PanelClient {
+  let loaded: PanelClient | null = null;
+
+  return function AsyncPanel(props: PanelClientProps) {
+    const [Client, setClient] = useState<PanelClient | null>(() => loaded);
+    const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+      if (Client) return;
+      let active = true;
+      load().then(
+        (component) => {
+          loaded = component;
+          if (active) setClient(() => component);
+        },
+        (error: unknown) => {
+          if (!active) return;
+          logError(error, { context: "Terminal panel load" });
+          setFailed(true);
+        },
+      );
+      return () => {
+        active = false;
+      };
+    }, [Client]);
+
+    if (failed) {
+      return (
+        <p role="alert" className="py-6 font-mono text-sm text-term-red">
+          Could not load this tool. Check your connection and reload, or press Esc to close.
+        </p>
+      );
+    }
+    return Client ? <Client {...props} /> : <PanelLoading />;
+  };
+}
+
+const CalculatorClient = loadPanel(
   () =>
     import("@/components/calculator/calculator-client").then(
       (m) => m.CalculatorClient,
     ),
-  { ssr: false, loading: PanelLoading },
 );
 
-const UnitsClient = dynamic(
+const UnitsClient = loadPanel(
   () =>
     import("@/components/units/unit-converter").then(
       (m) => m.UnitConverterClient,
     ),
-  { ssr: false, loading: PanelLoading },
 );
 
-const Base64ClientPanel = dynamic(
+const Base64ClientPanel = loadPanel(
   () =>
     import("@/components/base64/base64-client").then((m) => m.Base64Client),
-  { ssr: false, loading: PanelLoading },
 );
 
-const HashClient = dynamic(
+const HashClient = loadPanel(
   () =>
     import("@/components/hash/hash-generator").then(
       (m) => m.HashGeneratorClient,
     ),
-  { ssr: false, loading: PanelLoading },
 );
 
-const RegexTesterPanel = dynamic(
+const RegexTesterPanel = loadPanel(
   () =>
     import("@/components/regex-tester/regex-tester-client").then(
       (m) => m.RegexTesterClient,
     ),
-  { ssr: false, loading: PanelLoading },
 );
 
-const JsonEditorPanel = dynamic(
+const JsonEditorPanel = loadPanel(
   () =>
     import("@/components/json/json-editor-client").then(
       (m) => m.JsonEditorClient,
     ),
-  { ssr: false, loading: PanelLoading },
 );
 
-const PasswordGeneratorPanel = dynamic(
+const PasswordGeneratorPanel = loadPanel(
   () =>
     import("@/components/password/password-generator").then(
       (m) => m.PasswordGeneratorClient,
     ),
-  { ssr: false, loading: PanelLoading },
 );
 
-const CurrencyConverterPanel = dynamic(
+const CurrencyConverterPanel = loadPanel(
   () =>
     import("@/components/currency/currency-converter").then(
       (m) => m.CurrencyConverterClient,
     ),
-  { ssr: false, loading: PanelLoading },
 );
 
-const LoremGeneratorPanel = dynamic(
+const LoremGeneratorPanel = loadPanel(
   () =>
     import("@/components/text/text-generator-client").then(
       (m) => m.TextGeneratorClient,
     ),
-  { ssr: false, loading: PanelLoading },
 );
 
-const ImageResizerPanel = dynamic(
+const ImageResizerPanel = loadPanel(
   () =>
     import("@/components/image/image-resizer").then(
       (m) => m.ImageResizerClient,
     ),
-  { ssr: false, loading: PanelLoading },
 );
 
-const MarkdownEditorPanel = dynamic(
+const MarkdownEditorPanel = loadPanel(
   () =>
     import("@/components/markdown/markdown-editor-client").then(
       (m) => m.MarkdownEditorClient,
     ),
-  { ssr: false, loading: PanelLoading },
 );
 
-const SnippetGeneratorPanel = dynamic(
+const SnippetGeneratorPanel = loadPanel(
   () =>
     import("@/components/snippet-generator/snippet-generator-client").then(
       (m) => m.SnippetGeneratorClient,
     ),
-  { ssr: false, loading: PanelLoading },
 );
 
 /**
