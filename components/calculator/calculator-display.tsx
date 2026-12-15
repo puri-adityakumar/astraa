@@ -42,8 +42,10 @@ export function CalculatorDisplay({
   return (
     <div
       className={cn(
-        "bg-muted/50 font-mono text-foreground",
-        compact ? "flex flex-wrap items-center gap-x-4 px-3 py-2" : "px-4 pb-3 pt-2",
+        "font-mono text-foreground",
+        compact
+          ? "flex flex-wrap items-center gap-x-4 rounded-md bg-muted px-3 py-2"
+          : "bg-muted/50 px-4 pb-3 pt-2",
       )}
     >
       <textarea

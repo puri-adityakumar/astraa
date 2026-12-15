@@ -27,6 +27,9 @@ interface CalculatorClientProps {
 }
 
 const EXAMPLE = "(2+3)*4";
+const PANEL_ACTION =
+  "text-muted-foreground hover:bg-[var(--term-low,hsl(var(--muted)))] " +
+  "hover:text-foreground focus-visible:ring-0";
 
 export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
   const compact = variant === "panel";
@@ -91,7 +94,10 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
 
   const keypad = (
     <div ref={calculator} className="w-full max-w-3xl">
-      <Card className="overflow-hidden rounded-xl">
+      <Card className={compact
+        ? "rounded-none border-0 bg-transparent shadow-none"
+        : "overflow-hidden rounded-xl"}
+      >
         <CalculatorDisplay
           state={state}
           value={value}
@@ -99,11 +105,13 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
           onEdit={edit}
           onPress={press}
         />
-        <div className={cn("flex items-center gap-2 border-b", compact ? "px-2 py-1" : "p-2")}>
+        <div
+          className={cn("flex items-center gap-2 border-b", compact ? "py-1" : "p-2")}
+        >
           <div
             role="group"
             aria-label="Angle unit"
-            className={cn("flex shrink-0 rounded-lg bg-muted", !compact && "p-1")}
+            className={cn("flex shrink-0", compact ? "gap-1" : "rounded-lg bg-muted p-1")}
           >
             {(["RAD", "DEG"] as const).map((mode) => (
               <button
@@ -114,7 +122,10 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
                 className={cn(
                   "rounded-md px-3 font-medium hover:underline",
                   compact ? "font-mono !text-sm" : "text-base sm:text-lg",
-                  state.angle === mode && ["bg-background shadow-sm", KEY_ACCENT],
+                  state.angle === mode && [
+                    compact ? "bg-muted" : "bg-background shadow-sm",
+                    KEY_ACCENT,
+                  ],
                 )}
               >
                 {mode}
@@ -124,22 +135,28 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
           <span
             className={cn(
               "ml-auto min-w-0 break-all text-right",
-              compact ? "font-mono text-sm" : "text-base font-semibold sm:text-xl",
+              compact
+                ? "pr-3 font-mono text-sm text-muted-foreground"
+                : "text-base font-semibold sm:text-xl",
             )}
           >
             Ans = {formatFiniteResult(state.answer)}
           </span>
         </div>
-        <div className="grid md:grid-cols-[1.2fr_1fr]">
+        <div className={cn("grid md:grid-cols-[1.2fr_1fr]", compact && "gap-3 pt-2")}>
           <div
             className={cn(
-              "grid content-start gap-1 border-b p-2 md:border-b-0 md:border-r",
-              compact ? "grid-cols-5 md:grid-cols-3" : "grid-cols-3",
+              "grid content-start gap-1",
+              compact
+                ? "grid-cols-5 md:grid-cols-3"
+                : "grid-cols-3 border-b p-2 md:border-b-0 md:border-r",
             )}
           >
             {SCIENTIFIC_KEYS.map(keyButton)}
           </div>
-          <div className="grid grid-cols-4 gap-1 p-2">{NUMERIC_KEYS.map(keyButton)}</div>
+          <div className={cn("grid grid-cols-4 gap-1", !compact && "p-2")}>
+            {NUMERIC_KEYS.map(keyButton)}
+          </div>
         </div>
       </Card>
       <div
@@ -150,15 +167,15 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
       >
         <Button
           variant={compact ? "ghost" : "outline"}
-          className={cn("px-3", compact && "font-mono")}
+          className={cn("px-3", compact && ["font-mono", PANEL_ACTION])}
           onClick={() => edit(EXAMPLE)}
         >
           {compact ? `Try /calc ${EXAMPLE}` : "Example"}
         </Button>
         <Button
-          variant="outline"
+          variant={compact ? "ghost" : "outline"}
           aria-label="Copy result"
-          className={cn("px-3", compact && "ml-auto")}
+          className={cn("px-3", compact && ["ml-auto", PANEL_ACTION])}
           onClick={copy}
           disabled={value === null}
         >
@@ -166,9 +183,9 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
           {!compact && "Copy"}
         </Button>
         <Button
-          variant="outline"
+          variant={compact ? "ghost" : "outline"}
           aria-label="Reset calculator"
-          className="px-3"
+          className={cn("px-3", compact && PANEL_ACTION)}
           onClick={() => setState(initialKeypad)}
         >
           <RotateCcw aria-hidden="true" />

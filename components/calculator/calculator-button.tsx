@@ -26,15 +26,25 @@ export const CalculatorButton = memo(function CalculatorButton({
       onClick={() => onPress(value)}
       aria-label={value === "⌫" ? "Backspace" : undefined}
       className={cn(
-        "h-full rounded-[8px] px-1 font-mono text-base font-medium sm:text-lg",
-        "focus-visible:ring-inset focus-visible:ring-foreground focus-visible:ring-offset-0",
-        compact ? "min-h-touch py-1 sm:text-base" : "min-h-14",
+        "h-full px-1 font-mono text-base font-medium sm:text-lg",
+        compact
+          ? "min-h-touch rounded-md py-1 focus-visible:ring-0 sm:text-base"
+          : [
+              "min-h-14 rounded-[8px]",
+              "focus-visible:ring-inset focus-visible:ring-foreground focus-visible:ring-offset-0",
+            ],
         value === "="
           ? "row-span-2 text-xl font-bold hover:bg-primary hover:underline"
           : [
-              "border-foreground/40 text-foreground hover:border-primary",
-              "hover:bg-muted hover:text-foreground",
-              operator && ["bg-muted/60 font-bold", KEY_ACCENT],
+              "text-foreground hover:border-primary hover:text-foreground",
+              compact
+                ? "border-border hover:bg-[var(--term-low,hsl(var(--muted)))]"
+                : "border-foreground/40 hover:bg-muted",
+              operator && [
+                compact ? "bg-[var(--term-low,hsl(var(--muted)))]" : "bg-muted/60",
+                "font-bold",
+                KEY_ACCENT,
+              ],
               value === "0" && "col-span-2",
             ],
       )}
