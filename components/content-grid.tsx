@@ -1,96 +1,91 @@
-"use client"
+"use client";
 
-import { motion } from "framer-motion"
-import { Card } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import Link from "next/link"
-import type { LucideIcon } from "lucide-react"
-import { staggerContainerFast, staggerItem } from "@/lib/animations/variants"
-import { useReducedMotion } from "@/lib/animations/hooks"
+import Link from "next/link";
 
-const container = staggerContainerFast
+import { useReducedMotion } from "@/lib/animations/hooks";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import type { Tool } from "@/lib/tools";
 
-const item = staggerItem
-
-export interface ContentItem {
-  name: string
-  description: string
-  path: string
-  icon: LucideIcon
-  wip?: boolean
-  comingSoon?: boolean
-  category?: string
+export interface ContentItem extends Tool {
+  category?: string;
 }
 
 interface ContentGridProps {
-  items: ContentItem[]
-  emptyMessage?: string
+  items: ContentItem[];
+  emptyMessage?: string;
 }
 
-export function ContentGrid({ items, emptyMessage = "No items found" }: ContentGridProps) {
-  const shouldReduce = useReducedMotion()
-
-  if (items.length === 0) {
-    return (
-      <div className="text-center py-12 px-4">
-        <p className="text-muted-foreground text-lg">{emptyMessage}</p>
-      </div>
-    )
+function Illustration({ item }: { item: ContentItem }) {
+  if (!item.path.startsWith("/tools/")) {
+    return <item.icon aria-hidden="true" className="size-7 text-primary sm:size-8" />;
   }
 
   return (
-    <motion.div
-      variants={shouldReduce ? {} : container}
-      initial="hidden"
-      animate="show"
-      className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 px-4"
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 72 64"
+      fill="none"
+      stroke="#152457"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="-ml-0.5 h-8 w-9 -translate-y-1.5 sm:h-9 sm:w-[42px]"
     >
-      {items.map((contentItem) => (
-        <motion.div 
-          key={contentItem.path} 
-          variants={shouldReduce ? {} : item}
-          whileHover={shouldReduce ? {} : { y: -8 }}
-          transition={{ type: "spring", stiffness: 300, damping: 20 }}
-        >
-          <Link href={contentItem.comingSoon ? "#" : contentItem.path}>
-            <Card className="p-5 sm:p-6 glass glass-hover group space-y-3 sm:space-y-4 h-full min-h-touch relative overflow-hidden">
-              {/* Hover gradient effect */}
-              {!shouldReduce && (
-                <motion.div
-                  className="absolute inset-0 bg-gradient-to-br from-primary/5 via-secondary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                />
-              )}
-              
-              <div className="relative z-10">
-                <div className="flex items-center justify-between">
-                  <motion.div
-                    whileHover={shouldReduce ? {} : { rotate: 360, scale: 1.1 }}
-                    transition={{ duration: 0.6 }}
-                  >
-                    <contentItem.icon className="h-7 w-7 sm:h-8 sm:w-8 text-primary group-hover:text-brand transition-colors" />
-                  </motion.div>
-                  <div className="flex gap-2">
-                    {contentItem.wip && (
-                      <Badge variant="secondary" className="text-xs">Work in Progress</Badge>
-                    )}
-                    {contentItem.comingSoon && (
-                      <Badge variant="secondary" className="text-xs">Coming Soon</Badge>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <h3 className="text-lg sm:text-xl font-semibold mb-2 group-hover:text-primary transition-colors">
-                    {contentItem.name}
-                  </h3>
-                  <p className="text-muted-foreground text-sm sm:text-base group-hover:text-foreground/80 transition-colors">
-                    {contentItem.description}
-                  </p>
-                </div>
+      <use href={`/assets/foldout/tools.svg#${item.path.slice("/tools/".length)}`} />
+    </svg>
+  );
+}
+
+export function ContentGrid({ items, emptyMessage = "No items found" }: ContentGridProps) {
+  const reducedMotion = useReducedMotion();
+
+  if (items.length === 0) {
+    return <p className="px-4 py-12 text-center text-lg text-muted-foreground">{emptyMessage}</p>;
+  }
+
+  return (
+    <ul className="grid grid-cols-1 gap-4 px-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+      {items.map((item) => {
+        const card = (
+          <Card
+            className={cn(
+              "h-full border-2 p-5 pt-8 shadow-[0_2px_4px_#0810400a] sm:p-6 sm:pt-10",
+              "dark:border-[#2b2b2b] dark:shadow-none",
+              !item.comingSoon && [
+                "group-hover:border-primary group-hover:shadow-[0_4px_0_hsl(var(--primary))]",
+                !reducedMotion && "transition-transform group-hover:-translate-y-[3px]",
+              ],
+            )}
+          >
+            <div className="flex h-7 items-start justify-between sm:h-8">
+              <Illustration item={item} />
+              <div className="flex gap-2">
+                {item.wip && <Badge variant="secondary">Work in Progress</Badge>}
+                {item.comingSoon && <Badge variant="secondary">Coming Soon</Badge>}
               </div>
-            </Card>
-          </Link>
-        </motion.div>
-      ))}
-    </motion.div>
-  )
+            </div>
+            <h3 className="mb-2 text-lg font-semibold sm:text-xl">{item.name}</h3>
+            <p className="text-sm text-muted-foreground sm:text-base">{item.description}</p>
+          </Card>
+        );
+
+        return (
+          <li key={item.path}>
+            {item.comingSoon ? (
+              card
+            ) : (
+              <Link
+                href={item.path}
+                className="group block h-full scroll-mt-24 rounded-lg focus-visible:outline"
+              >
+                {card}
+              </Link>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }

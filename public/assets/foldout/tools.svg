@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="hash" viewBox="0 0 72 64">
+    <g transform="rotate(-8 36 32)">
+      <path d="M18 9h36l10 19-10 25H18L8 28Z" fill="#4163c9"/>
+      <path d="M19 6h34l11 20-11 21H19L8 26Z" fill="#ffda4b"/>
+      <path d="m33 15-5 23m16-23-5 23m-15-16h25m-27 10h25" stroke-width="4"/>
+      <path d="M19 47v6m34-6v6"/>
+    </g>
+  </symbol>
+  <symbol id="text" viewBox="0 0 72 64">
+    <g transform="rotate(9 36 32)">
+      <path d="M11 10h44v48H11Z" fill="#87aaff"/>
+      <rect x="16" y="5" width="44" height="48" rx="1.2" fill="#f4f6ff"/>
+      <rect x="22" y="12" width="15" height="16" fill="#ffda4b"/>
+      <path d="M42 13h12m-12 7h12m-12 7h12m-32 7h32m-32 6h32m-32 6h18" stroke-width="2.2"/>
+    </g>
+  </symbol>
+  <symbol id="units" viewBox="0 0 72 64">
+    <g transform="rotate(15 35 42)">
+      <rect x="6" y="34" width="60" height="14" rx="2.2" fill="#172885"/>
+      <rect x="6" y="31" width="60" height="14" rx="2.2" fill="#ffbb27"/>
+      <path d="M16 45v-6m5 6v-4m5 4v-6m5 6v-4m5 4v-6m5 6v-4m5 4v-6m5 6v-4m5 4v-6m5 6v-4"/>
+    </g>
+    <g transform="rotate(-26 14 31)">
+      <rect x="6" y="26" width="59" height="15" rx="2.3" fill="#172885"/>
+      <rect x="6" y="23" width="59" height="15" rx="2.3" fill="#ffda4b"/>
+      <path d="M22 23v5m5-5v3m5-3v5m5-5v3m5-3v5m5-5v3m5-3v5m5-5v3"/>
+      <circle cx="13.5" cy="30.5" r="3.6" fill="#fff9d5"/>
+    </g>
+  </symbol>
+  <symbol id="calculator" viewBox="0 0 72 64">
+    <g transform="rotate(-11 36 32)">
+      <rect x="15" y="8" width="42" height="52" rx="5" fill="#192976"/>
+      <rect x="15" y="4" width="42" height="52" rx="5" fill="#7b9bff"/>
+      <rect x="21" y="10" width="30" height="12" rx="1.5" fill="#f8fbff"/>
+      <path d="M42 14h4v4h-4z" stroke-width="1.5"/>
+      <rect x="21" y="27" width="7.7" height="6" stroke-width="1.6" rx="1.35" fill="#f5f7ff"/>
+      <rect x="32" y="27" width="7.7" height="6" stroke-width="1.6" rx="1.35" fill="#f5f7ff"/>
+      <rect x="43" y="27" width="7.7" height="6" stroke-width="1.6" rx="1.35" fill="#ffda4b"/>
+      <rect x="21" y="35.5" width="7.7" height="6" stroke-width="1.6" rx="1.35" fill="#f5f7ff"/>
+      <rect x="32" y="35.5" width="7.7" height="6" stroke-width="1.6" rx="1.35" fill="#f5f7ff"/>
+      <rect x="43" y="35.5" width="7.7" height="6" stroke-width="1.6" rx="1.35" fill="#f5f7ff"/>
+      <rect x="21" y="44" width="7.7" height="6" stroke-width="1.6" rx="1.35" fill="#f5f7ff"/>
+      <rect x="32" y="44" width="7.7" height="6" stroke-width="1.6" rx="1.35" fill="#f5f7ff"/>
+      <rect x="43" y="35.5" width="8" height="14.5" rx="1.5" stroke-width="1.6" fill="#ffda4b"/>
+    </g>
+  </symbol>
+  <symbol id="base64" viewBox="0 0 72 64">
+    <g transform="rotate(-12 36 32)">
+      <rect x="7" y="21" width="55" height="31" rx="3" fill="#172885"/>
+      <rect x="7" y="18" width="55" height="31" rx="3" fill="#ffda4b"/>
+      <path d="M28 25h-5c-4 0-5 6-5 10v2a5 5 0 0 0 11 0c0-6-6-6-11-4M43 42V25L34 37h13" stroke-width="3.7"/>
+      <path d="M53 18v31" stroke-dasharray="2 4"/>
+      <path fill="#fff" d="M44 12V7m7 7 3-5m4 7 6-2"/>
+    </g>
+  </symbol>
+  <symbol id="json" viewBox="0 0 72 64">
+    <g transform="rotate(8 36 33)">
+      <path d="M11 10H39L48 19V57H11Z" fill="#ffda4b"/>
+      <path d="M20 6h30l11 11v35H20Z" fill="#eff5ff"/>
+      <path d="M50 6v12h11" fill="#94abff"/>
+      <path d="M36 22c-6 0-3 6-5 9l-3 2 3 2c2 3-1 9 5 9m9-22c6 0 3 6 5 9l3 2-3 2c-2 3 1 9-5 9" stroke-width="3.7"/>
+    </g>
+  </symbol>
+  <symbol id="password" viewBox="0 0 72 64">
+    <g transform="rotate(-34 36 32)">
+      <path d="M34 28H65V44H58V39H51V44H45V39H34a15 15 0 1 1 0-11Z" fill="#4163c9"/>
+      <path d="M34 24H65V40H58V35H51V40H45V35H34a15 15 0 1 1 0-11Z" fill="#ffda4b"/>
+      <circle cx="16" cy="29.5" r="5" fill="#f8fbff"/>
+      <path d="M38 29h21M21 19q7 0 9 6"/>
+    </g>
+  </symbol>
+  <symbol id="currency" viewBox="0 0 72 64">
+    <g transform="rotate(-12 36 32)">
+      <rect x="6" y="17" width="60" height="37" rx="4" fill="#4163c9"/>
+      <rect x="6" y="12" width="60" height="37" rx="4" fill="#97b3ff"/>
+      <path d="M17 17h38q0 6 6 6v15q-6 0-6 6H17q0-6-6-6V23q6 0 6-6Z" fill="#f4f6ff"/>
+      <circle cx="36" cy="30.5" r="14.5" fill="#ffda4b"/>
+      <path d="M41 24h-6a3.5 3.5 0 0 0 0 7h2a3.5 3.5 0 0 1 0 7h-6m5-17v20"/>
+    </g>
+  </symbol>
+  <symbol id="image" viewBox="0 0 72 64">
+    <g transform="rotate(9 36 32)">
+      <path d="M9 13h50v45H9Z" fill="#ffda4b"/>
+      <rect x="14" y="7" width="50" height="46" rx="2" fill="#f4f6ff"/>
+      <path d="M19 12h40v32H19Z" fill="#99bbff"/>
+      <circle cx="49" cy="21" r="5" fill="#ffda4b"/>
+      <path d="m19 37 12-14 17 21H19Z" fill="#f4f6ff"/>
+      <path d="m32 44 14-13 13 9v4Z" fill="#ffda4b"/>
+    </g>
+  </symbol>
+  <symbol id="markdown" viewBox="0 0 72 64">
+    <g transform="rotate(-7 36 32)">
+      <rect x="5" y="17" width="62" height="38" rx="4" fill="#4163c9"/>
+      <rect x="5" y="12" width="62" height="38" rx="4" fill="#f4f6ff"/>
+      <path d="M14 41V21h5l7 9 7-9h5v20h-6V30l-6 8-6-8v11Z" fill="#87aaff"/>
+      <path d="M49 21h7v10h5L52 41l-9-10h6Z" fill="#ffda4b"/>
+    </g>
+  </symbol>
+  <symbol id="snippet-generator" viewBox="0 0 72 64">
+    <g transform="rotate(7 36 32)">
+      <rect x="7" y="13" width="58" height="46" rx="5" fill="#4163c9"/>
+      <rect x="7" y="7" width="58" height="46" rx="5" fill="#ffda4b"/>
+      <path d="M7 20h58v28q0 5-5 5H12q-5 0-5-5Z" fill="#eef4ff"/>
+      <path d="M14 14h1m5 0h1m5 0h1M25 30l-8 6 8 6m22-12 8 6-8 6m-8-15-6 18" stroke-width="3.4"/>
+    </g>
+  </symbol>
+  <symbol id="regex" viewBox="0 0 72 64">
+    <g transform="rotate(-9 36 32)">
+      <path d="M11 13h51v43H11Z" fill="#4163c9"/>
+      <path d="M11 8h51v43H11Z" fill="#ffda4b"/>
+      <circle cx="23" cy="37" r="3.5" fill="#152457"/>
+      <path d="M42 18v22M32 23l20 12M32 35l20-12" stroke-width="4"/>
+    </g>
+  </symbol>
+  <symbol id="sql" viewBox="0 0 72 64">
+    <g transform="rotate(8 36 32)">
+      <path d="M14 14v35a22 9 0 0 0 44 0V14Z" fill="#97b3ff"/>
+      <path d="M14 25a22 9 0 0 0 44 0v12a22 9 0 0 1-44 0Z" fill="#f4f6ff"/>
+      <ellipse cx="36" cy="14" rx="22" ry="9" fill="#ffda4b"/>
+      <path d="M21 23h1m-1 13h1m-1 11h1" stroke-width="3.5"/>
+    </g>
+  </symbol>
+  <symbol id="music" viewBox="0 0 72 64">
+    <g transform="rotate(-8 36 32)">
+      <path d="M12 38v-6a24 24 0 1 1 48 0v6h-6v-6a18 18 0 0 0-36 0v6Z" fill="#87aaff"/>
+      <rect x="8" y="31" width="17" height="24" rx="6" fill="#ffda4b"/>
+      <rect x="47" y="31" width="17" height="24" rx="6" fill="#ffda4b"/>
+      <path d="M19 32v22m34-22v22"/>
+    </g>
+  </symbol>
+</svg>
