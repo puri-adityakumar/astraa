@@ -67,5 +67,10 @@ export function TextView() {
     }
   }, [text]);
 
-  return <div ref={containerRef} className="h-[60vh] border rounded-md overflow-auto" />;
+  return (
+    <div
+      ref={containerRef}
+      className="h-[60dvh] min-h-[240px] overflow-auto rounded-md border"
+    />
+  );
 }

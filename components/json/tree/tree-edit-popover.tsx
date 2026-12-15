@@ -18,6 +18,9 @@ type Props = {
 
 const TYPES: JsonType[] = ["string", "number", "boolean", "null", "object", "array"];
 
+/** Mirrors the 48-character preview cap in lib/json/flatten.ts. */
+const PREVIEW_CAP = 48;
+
 function coerce(input: string, target: JsonType): JsonValue {
   switch (target) {
     case "string":
@@ -37,77 +40,98 @@ function coerce(input: string, target: JsonType): JsonValue {
   }
 }
 
-export function TreeEditPopover({
-  initialValue,
-  initialType,
-  open,
-  onOpenChange,
-  onSave,
-  trigger,
-}: Props) {
-  const [type, setType] = useState<JsonType>(initialType);
-  const [draft, setDraft] = useState<string>(
-    initialType === "object" || initialType === "array" || initialValue === null
-      ? ""
-      : String(initialValue),
-  );
-
+export function TreeEditPopover({ open, trigger, ...props }: Props) {
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
+    <Popover open={open} onOpenChange={props.onOpenChange}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent className="w-72 space-y-3">
-        <div>
-          <Label htmlFor="edit-type">Type</Label>
-          <select
-            id="edit-type"
-            value={type}
-            onChange={(e) => setType(e.target.value as JsonType)}
-            className="w-full mt-1 border rounded-md px-2 py-1.5 bg-background min-h-touch"
-          >
-            {TYPES.map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
-          </select>
-        </div>
-        {(type === "string" || type === "number" || type === "boolean") && (
-          <div>
-            <Label htmlFor="edit-value">Value</Label>
-            {type === "boolean" ? (
-              <select
-                id="edit-value"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                className="w-full mt-1 border rounded-md px-2 py-1.5 bg-background min-h-touch"
-              >
-                <option value="true">true</option>
-                <option value="false">false</option>
-              </select>
-            ) : (
-              <Input
-                id="edit-value"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                type={type === "number" ? "number" : "text"}
-                className="mt-1"
-              />
-            )}
-          </div>
-        )}
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => {
-              onSave(coerce(draft, type));
-              onOpenChange(false);
-            }}
-          >
-            Save
-          </Button>
-        </div>
+      <PopoverContent
+        collisionPadding={8}
+        className="w-72 space-y-3 font-mono text-xs"
+      >
+        {open && <TreeEditFields {...props} />}
       </PopoverContent>
     </Popover>
+  );
+}
+
+function TreeEditFields({
+  initialValue,
+  initialType,
+  onOpenChange,
+  onSave,
+}: Omit<Props, "open" | "trigger">) {
+  const [type, setType] = useState<JsonType>(initialType);
+  const initialDraft =
+    initialType === "object" || initialType === "array" || initialValue === null
+      ? ""
+      : String(initialValue);
+  const [draft, setDraft] = useState(initialDraft);
+
+  return (
+    <>
+      {typeof initialValue === "string" &&
+        initialValue.length > PREVIEW_CAP &&
+        type === "string" && (
+          <div>
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+              Full value
+            </p>
+            <div className="mt-1 max-h-32 overflow-y-auto break-all rounded-md border bg-muted/40 p-2 text-foreground">
+              {initialValue}
+            </div>
+          </div>
+        )}
+      <div>
+        <Label htmlFor="edit-type">Type</Label>
+        <select
+          id="edit-type"
+          value={type}
+          onChange={(e) => setType(e.target.value as JsonType)}
+          className="w-full mt-1 border rounded-md px-2 py-1.5 bg-background min-h-touch"
+        >
+          {TYPES.map((t) => (
+            <option key={t} value={t}>{t}</option>
+          ))}
+        </select>
+      </div>
+      {(type === "string" || type === "number" || type === "boolean") && (
+        <div>
+          <Label htmlFor="edit-value">Value</Label>
+          {type === "boolean" ? (
+            <select
+              id="edit-value"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              className="w-full mt-1 border rounded-md px-2 py-1.5 bg-background min-h-touch"
+            >
+              <option value="true">true</option>
+              <option value="false">false</option>
+            </select>
+          ) : (
+            <Input
+              id="edit-value"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              type={type === "number" ? "number" : "text"}
+              className="mt-1"
+            />
+          )}
+        </div>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
+          Cancel
+        </Button>
+        <Button
+          size="sm"
+          onClick={() => {
+            if (type !== initialType || draft !== initialDraft) onSave(coerce(draft, type));
+            onOpenChange(false);
+          }}
+        >
+          Save
+        </Button>
+      </div>
+    </>
   );
 }

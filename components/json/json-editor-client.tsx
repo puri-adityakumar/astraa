@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Card } from "@/components/ui/card";
 import { ViewTabs } from "./view-tabs";
 import { Toolbar } from "./toolbar";
 import { StatusBar } from "./status-bar";
@@ -10,6 +9,13 @@ import { TreeView } from "./tree-view";
 import { ConvertView } from "./convert-view";
 import { GenerateView } from "./generate-view";
 import { DropzoneOverlay } from "./dropzone-overlay";
+import {
+  JsonTerminalProvider,
+  useJsonTerminal,
+} from "./terminal/json-terminal-context";
+import { JsonTerminalFrame } from "./terminal/json-terminal-frame";
+import { JsonPanes } from "./terminal/json-panes";
+import { JsonCommandBar } from "./terminal/json-command-bar";
 import { useJsonEditor } from "@/lib/stores/json-editor";
 import { useToolSettings } from "@/lib/stores/tool-settings";
 import { createParseClient, type ParseClient } from "@/lib/json/parse-client";
@@ -22,9 +28,69 @@ interface JsonEditorClientProps {
   variant?: JsonEditorVariant;
 }
 
+const skipToCommand = (
+  <a
+    href="#json-command-input"
+    className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-20 focus:rounded-sm focus:border focus:bg-muted focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:text-foreground"
+  >
+    Skip to command line
+  </a>
+);
+
+/**
+ * The framed tool: panes (active view + tree side), command cluster and
+ * status line inside JsonTerminalFrame. Mounted inside JsonTerminalProvider.
+ */
+function FrameShell({ variant }: { variant: JsonEditorVariant }) {
+  const view = useJsonEditor((s) => s.view);
+  const { panesOpen } = useJsonTerminal();
+
+  const activeView =
+    view === "text" ? (
+      <TextView />
+    ) : view === "tree" ? (
+      <TreeView />
+    ) : view === "convert" ? (
+      <ConvertView />
+    ) : (
+      <GenerateView />
+    );
+  // Exactly one TreeView stays mounted: while its tab is active it IS the
+  // main pane, otherwise it lives in the side pane (md panes / lg split).
+  const side = view === "tree" ? null : <TreeView />;
+  // One command bar instance, routed by variant: the panel pins it in the
+  // frame's sticky bottom cluster; the page renders it through JsonPanes so
+  // the lg split can pin it at the bottom of the right column (DECISION #2)
+  // while below lg it flows at the frame's bottom edge.
+  const commandBar = <JsonCommandBar variant={variant} hasSide={side !== null} />;
+
+  return (
+    <JsonTerminalFrame
+      variant={variant}
+      title="json"
+      main={
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <ViewTabs />
+            <Toolbar />
+          </div>
+          <JsonPanes
+            variant={variant}
+            panesOpen={panesOpen}
+            main={activeView}
+            {...(variant === "page" ? { command: commandBar } : {})}
+            {...(side ? { side } : {})}
+          />
+        </div>
+      }
+      {...(variant === "panel" ? { command: commandBar } : {})}
+      status={<StatusBar />}
+    />
+  );
+}
+
 export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
   const text = useJsonEditor((s) => s.text);
-  const view = useJsonEditor((s) => s.view);
   const setParseResult = useJsonEditor((s) => s.setParseResult);
   const updateToolUsage = useToolSettings((s) => s.updateToolUsage);
   const clientRef = useRef<ParseClient | null>(null);
@@ -80,24 +146,13 @@ export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
     };
   }, [text, setParseResult]);
 
-  const editorCard = (
-    <Card className="p-4 sm:p-6 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <ViewTabs />
-      </div>
-      <Toolbar />
-      {view === "text" && <TextView />}
-      {view === "tree" && <TreeView />}
-      {view === "convert" && <ConvertView />}
-      {view === "generate" && <GenerateView />}
-      <StatusBar />
-    </Card>
-  );
-
   if (variant === "panel") {
     return (
-      <div data-json-tool className="w-full space-y-4">
-        {editorCard}
+      <div data-json-tool className="w-full">
+        {skipToCommand}
+        <JsonTerminalProvider>
+          <FrameShell variant={variant} />
+        </JsonTerminalProvider>
         <DropzoneOverlay />
       </div>
     );
@@ -108,6 +163,7 @@ export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
       data-json-tool
       className="container px-4 sm:px-6 max-w-[1400px] pt-24 pb-12 space-y-8"
     >
+      {skipToCommand}
       <div className="space-y-4 text-center sm:text-left">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           JSON Editor
@@ -122,7 +178,9 @@ export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
         </p>
       </div>
 
-      {editorCard}
+      <JsonTerminalProvider>
+        <FrameShell variant={variant} />
+      </JsonTerminalProvider>
 
       <DropzoneOverlay />
     </div>

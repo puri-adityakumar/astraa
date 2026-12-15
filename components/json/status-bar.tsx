@@ -1,8 +1,8 @@
 "use client";
 
-import { Check, X, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useJsonEditor } from "@/lib/stores/json-editor";
+import { useJsonTerminal } from "./terminal/json-terminal-context";
 
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -10,10 +10,16 @@ function formatBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+/**
+ * Terminal status strip at the frame's bottom edge: parse verdict, command
+ * feedback mirror, bytes/lines and the local-processing note. The only
+ * aria-live region in the tool.
+ */
 export function StatusBar() {
   const text = useJsonEditor((s) => s.text);
   const diagnostics = useJsonEditor((s) => s.diagnostics);
   const parsedAt = useJsonEditor((s) => s.parsedAt);
+  const { lastMessage } = useJsonTerminal();
   const valid = diagnostics.length === 0 && parsedAt > 0;
   const lines = text.split("\n").length;
   const bytes = new Blob([text]).size;
@@ -22,34 +28,44 @@ export function StatusBar() {
     <div
       role="status"
       aria-live="polite"
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-3",
-        "pt-3 border-t text-xs text-muted-foreground",
-      )}
+      className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 rounded-b-md bg-muted px-3 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] font-mono text-xs text-muted-foreground"
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="tabular-nums">{formatBytes(bytes)}</span>
-        <span aria-hidden className="text-muted-foreground/40">·</span>
-        <span className="tabular-nums">{lines} lines</span>
-        <span aria-hidden className="text-muted-foreground/40">·</span>
-        {valid ? (
-          <span className="inline-flex items-center gap-1 text-success">
-            <Check className="h-3.5 w-3.5" aria-hidden /> Valid
-          </span>
-        ) : diagnostics.length > 0 ? (
-          <span
-            className="inline-flex items-center gap-1 text-destructive"
-            title={diagnostics[0]?.message ?? ""}
-          >
-            <X className="h-3.5 w-3.5" aria-hidden /> Invalid
-          </span>
-        ) : (
-          <span>Parsing…</span>
+      {valid ? (
+        <span className="shrink-0 text-success">● Valid</span>
+      ) : diagnostics.length > 0 ? (
+        <span
+          className="min-w-0 truncate text-destructive"
+          title={diagnostics[0]?.message ?? ""}
+        >
+          ✗ Invalid
+        </span>
+      ) : (
+        <span className="shrink-0">Parsing…</span>
+      )}
+      {lastMessage ? (
+        <span
+          data-testid="json-status-message"
+          title={lastMessage}
+          className="min-w-[min(100%,9rem)] flex-1 truncate"
+        >
+          {lastMessage}
+        </span>
+      ) : null}
+      <span
+        className={cn(
+          "flex shrink-0 items-center gap-3 tabular-nums",
+          !lastMessage && "ml-auto",
         )}
-      </div>
-      <span className="inline-flex items-center gap-1">
-        <ShieldCheck className="h-3.5 w-3.5 text-success" aria-hidden />
-        100% local
+      >
+        <span>{formatBytes(bytes)}</span>
+        <span aria-hidden className="text-muted-foreground/40">
+          ·
+        </span>
+        <span>{lines} ln</span>
+        <span aria-hidden className="text-muted-foreground/40">
+          ·
+        </span>
+        <span>100% local</span>
       </span>
     </div>
   );

@@ -11,6 +11,8 @@ import { copyToClipboard } from "@/lib/clipboard";
 
 export function TreeView() {
   const parsedValue = useJsonEditor((s) => s.parsedValue);
+  const parsing = useJsonEditor((s) => s.parsedAt === 0);
+  const treeRevision = useJsonEditor((s) => s.treeRevision);
   const expanded = useJsonEditor((s) => s.expanded);
   const togglePath = useJsonEditor((s) => s.togglePath);
   const applyPatchAt = useJsonEditor((s) => s.applyPatchAt);
@@ -26,14 +28,16 @@ export function TreeView() {
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 28,
+    estimateSize: () => 32,
     overscan: 16,
   });
 
   if (parsedValue === null) {
     return (
       <div className="p-8 text-sm text-muted-foreground">
-        JSON is invalid. Switch to the Text tab to fix it, then come back.
+        {parsing
+          ? "Parsing…"
+          : "JSON is invalid. Switch to the Text tab to fix it, then come back."}
       </div>
     );
   }
@@ -42,7 +46,9 @@ export function TreeView() {
     <div
       ref={parentRef}
       role="tree"
-      className="h-[60vh] overflow-auto border rounded-md bg-background"
+      aria-busy={parsing}
+      inert={parsing}
+      className="h-full max-h-[60dvh] min-h-[240px] overflow-auto border rounded-md bg-background"
     >
       <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
         {virtualizer.getVirtualItems().map((vi) => {
@@ -51,6 +57,8 @@ export function TreeView() {
           return (
             <div
               key={vi.key}
+              data-index={vi.index}
+              ref={virtualizer.measureElement}
               style={{
                 position: "absolute",
                 top: 0,
@@ -60,6 +68,7 @@ export function TreeView() {
               }}
             >
               <TreeRowComponent
+                key={`${treeRevision}:${row.path}`}
                 row={row}
                 onToggle={togglePath}
                 onCopyPath={async (p) => {

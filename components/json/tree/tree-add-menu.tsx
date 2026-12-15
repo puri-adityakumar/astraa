@@ -21,7 +21,10 @@ export function TreeAddMenu({ containerType, open, onOpenChange, onAdd, trigger 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent className="w-72 space-y-3">
+      <PopoverContent
+        collisionPadding={8}
+        className="w-72 space-y-3 font-mono text-xs"
+      >
         {containerType === "object" && (
           <div>
             <Label htmlFor="add-key">Key</Label>

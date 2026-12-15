@@ -36,6 +36,98 @@ describe("useJsonEditor", () => {
     expect(useJsonEditor.getState().text).toBe(DEFAULT_STATE.text);
   });
 
+  it("keeps the matching parse when clear resets an unchanged sample", () => {
+    const store = useJsonEditor.getState();
+    const sample = JSON.parse(DEFAULT_STATE.text);
+    store.setParseResult(sample, []);
+    store.setView("tree");
+    store.setExpanded([]);
+    store.reset();
+    const state = useJsonEditor.getState();
+    expect(state.parsedAt).toBeGreaterThan(0);
+    expect(state.parsedValue).toEqual(sample);
+    expect(state.view).toBe(DEFAULT_STATE.view);
+    expect(state.expanded).toEqual(DEFAULT_STATE.expanded);
+  });
+
+  it("drops the previous document's parse when clear changes the text", () => {
+    const store = useJsonEditor.getState();
+    store.setText('{"x":1}');
+    store.setParseResult({ x: 1 }, []);
+    store.reset();
+    expect(useJsonEditor.getState()).toMatchObject({
+      text: DEFAULT_STATE.text,
+      parsedValue: null,
+      parsedAt: 0,
+    });
+  });
+
+  it("does not apply stale tree actions while a new text edit is parsing", () => {
+    const store = useJsonEditor.getState();
+    store.setText('{"x":1}');
+    store.setParseResult({ x: 1 }, []);
+    store.setText('{"x":2,"keep":true}');
+    store.applyPatchAt("x", "set", 1);
+    store.applyPatchAt("x", "remove");
+    expect(useJsonEditor.getState().text).toBe('{"x":2,"keep":true}');
+    store.setParseResult({ x: 2, keep: true }, []);
+    store.applyPatchAt("x", "set", 3);
+    expect(JSON.parse(useJsonEditor.getState().text)).toEqual({ x: 3, keep: true });
+  });
+
+  it("preserves consecutive tree edits without waiting for the worker", () => {
+    const store = useJsonEditor.getState();
+    store.setText('{"x":1,"y":2}');
+    store.setParseResult({ x: 1, y: 2 }, []);
+    store.applyPatchAt("x", "set", 3);
+    store.applyPatchAt("y", "remove");
+    expect(JSON.parse(useJsonEditor.getState().text)).toEqual({ x: 3 });
+  });
+
+  it("invalidates open tree forms before parsing a replacement at the same path", () => {
+    const store = useJsonEditor.getState();
+    store.setText('{"x":1}');
+    store.setParseResult({ x: 1 }, []);
+    const oldRevision = useJsonEditor.getState().treeRevision;
+    const replacement = { x: { name: "new" }, keep: "newFile" };
+    store.setText(JSON.stringify(replacement), "file");
+    const pending = useJsonEditor.getState();
+    expect(pending.treeRevision).not.toBe(oldRevision);
+    expect(pending.parsedAt).toBe(0);
+    store.setParseResult(replacement, []);
+    expect(useJsonEditor.getState().treeRevision).toBe(pending.treeRevision);
+    store.applyPatchAt("x.name", "set", "edited");
+    store.applyPatchAt("fresh", "add", "yes");
+    expect(useJsonEditor.getState().treeRevision).toBe(pending.treeRevision);
+    expect(JSON.parse(useJsonEditor.getState().text)).toEqual({
+      x: { name: "edited" },
+      keep: "newFile",
+      fresh: "yes",
+    });
+  });
+
+  it("invalidates drafts on identical file imports but not CodeMirror echoes", () => {
+    const store = useJsonEditor.getState();
+    store.setText('{"x":1}');
+    store.setParseResult({ x: 1 }, []);
+    const { text, treeRevision } = useJsonEditor.getState();
+    store.setText(text);
+    expect(useJsonEditor.getState().treeRevision).toBe(treeRevision);
+    store.setText(text, "file");
+    expect(useJsonEditor.getState().treeRevision).not.toBe(treeRevision);
+    expect(useJsonEditor.getState().parsedAt).toBeGreaterThan(0);
+  });
+
+  it("distinguishes an invalid sort from a successful no-op", () => {
+    const store = useJsonEditor.getState();
+    store.setText("{");
+    expect(store.sortKeysAction()).toBe(false);
+    expect(useJsonEditor.getState().text).toBe("{");
+    store.setText("{}");
+    expect(store.sortKeysAction()).toBe(true);
+    expect(useJsonEditor.getState().text).toBe("{}");
+  });
+
   it.each(["format", "minify", "sortKeysAction"] as const)(
     "%s uses current text rather than a stale parse",
     (action) => {
