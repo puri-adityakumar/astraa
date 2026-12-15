@@ -8,7 +8,7 @@ export interface HashOutputs {
   [key: string]: string
 }
 
-export const hashAlgorithms: HashAlgorithm[] = [
+export const hashAlgorithms: readonly [HashAlgorithm, ...HashAlgorithm[]] = [
   {
     id: "md5",
     name: "MD5",

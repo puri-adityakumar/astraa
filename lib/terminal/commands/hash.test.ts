@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { hashCommand } from "./hash";
 import type { CommandContext } from "../types";
@@ -9,9 +10,13 @@ async function answerCode(args: string): Promise<string> {
   if (result.type !== "answer") {
     throw new Error(`Expected an answer for "${args}", got ${result.type}`);
   }
-  return result.output
-    .map((block) => (block.type === "code" ? block.code : ""))
-    .join("\n");
+  const [label, digest] = result.output;
+  expect(label?.type).toBe("text");
+  expect(digest?.type).toBe("code");
+  if (label?.type !== "text" || digest?.type !== "code") throw new Error("Missing digest");
+  expect(label.text).toMatch(/ · text · \d+ bytes?$/);
+  const algorithm = label.text.split(" · ")[0]?.toLowerCase().replace(/^sha-/, "sha");
+  return `${algorithm} ${digest.code}`;
 }
 
 describe("hash command", () => {
@@ -68,12 +73,49 @@ describe("hash command", () => {
     );
   });
 
+  it("accepts dashed aliases and a tab separator without including them in the digest", async () => {
+    expect(await answerCode("SHA-256\thello")).toBe(await answerCode("sha256 hello"));
+    expect(await answerCode("sha3512 hello")).toBe(await answerCode("sha3-512 hello"));
+  });
+
+  it("supports explicit algorithm and literal text modes", async () => {
+    expect(await answerCode("--algorithm SHA-512 hello")).toBe(await answerCode("sha512 hello"));
+    expect(await answerCode("-- md5 hello")).toBe(
+      `sha256 ${createHash("sha256").update("md5 hello").digest("hex")}`,
+    );
+  });
+
+  it("does not echo an invalid explicit algorithm in the recovery guidance", async () => {
+    const result = await hashCommand.run("--algorithm sha999 sample text", ctx);
+    expect(result).toEqual({
+      type: "fallback",
+      slug: "hash",
+      message: "Choose a supported algorithm. See /hash --help for the names and examples.",
+    });
+  });
+
+  it("provides keyboard-discoverable help without sending prompt data to the panel", async () => {
+    const result = await hashCommand.run("--help", ctx);
+    expect(result.type).toBe("answer");
+    expect(JSON.stringify(result)).toContain("/hash alone opens the private editor");
+  });
+
+  it("reports UTF-8 byte length and keeps digest-only code copyable", async () => {
+    expect(await hashCommand.run("sha256 é", ctx)).toEqual({
+      type: "answer",
+      output: [
+        { type: "text", text: "SHA-256 · text · 2 bytes" },
+        { type: "code", code: createHash("sha256").update("é").digest("hex") },
+      ],
+    });
+  });
+
   it("falls back when an algorithm name has no text", async () => {
     const result = await hashCommand.run("md5", ctx);
     expect(result).toEqual({
       type: "fallback",
       slug: "hash",
-      message: 'I don\'t understand "md5". Opening Hash…',
+      message: "Add public text after the algorithm, e.g. /hash sha512 hello, or use the editor.",
     });
   });
 
