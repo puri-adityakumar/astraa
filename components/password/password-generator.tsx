@@ -7,7 +7,12 @@ import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/components/ui/use-toast"
-import { generatePassword, generateMemorablePassword, generatePin } from "@/lib/password/password-utils"
+import {
+  generatePassword,
+  generateMemorablePassword,
+  generatePin,
+  MAX_MEMORABLE_WORDS,
+} from "@/lib/password/password-utils";
 import type { PasswordResult } from "@/lib/password/password-utils"
 import { copyToClipboard } from "@/lib/clipboard"
 import { cn } from "@/lib/utils"
@@ -200,7 +205,7 @@ export function PasswordGeneratorClient({ variant = "page" }: PasswordGeneratorC
                   }
                 }}
                 min={mode === "random" ? 6 : mode === "memorable" ? 3 : 3}
-                max={mode === "random" ? 64 : mode === "memorable" ? 15 : 12}
+                max={mode === "random" ? 64 : mode === "memorable" ? MAX_MEMORABLE_WORDS : 12}
                 step={1}
                 className="flex-1"
               />

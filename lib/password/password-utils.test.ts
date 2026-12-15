@@ -71,11 +71,14 @@ describe("generateMemorablePassword", () => {
   beforeAll(() => vi.stubGlobal("window", { Uint8Array }));
   afterAll(() => vi.unstubAllGlobals());
 
-  it("joins one word per requested count with hyphens", async () => {
-    const result = await generateMemorablePassword(5, false);
-    expect(result.success).toBe(true);
-    if (result.success) expect(result.password.split("-")).toHaveLength(5);
-  });
+  it.each([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])(
+    "joins exactly %i words with hyphens",
+    async (count) => {
+      const result = await generateMemorablePassword(count, false);
+      expect(result.success).toBe(true);
+      if (result.success) expect(result.password.split("-")).toHaveLength(count);
+    },
+  );
   it("capitalizes every word when requested", async () => {
     const result = await generateMemorablePassword(4, true);
     expect(result.success).toBe(true);
@@ -90,14 +93,14 @@ describe("generateMemorablePassword", () => {
       expect(result.password.split("-").every((word) => word === word.toLowerCase())).toBe(true);
     }
   });
-  it("clamps the word count to the supported 2-10 range", async () => {
+  it("clamps the word count to the supported 2-15 range", async () => {
     const low = await generateMemorablePassword(1, false);
     expect(low.success).toBe(true);
     if (low.success) expect(low.password.split("-")).toHaveLength(2);
 
     const high = await generateMemorablePassword(99, false);
     expect(high.success).toBe(true);
-    if (high.success) expect(high.password.split("-")).toHaveLength(10);
+    if (high.success) expect(high.password.split("-")).toHaveLength(15);
   });
   it("produces a different passphrase each call", async () => {
     const first = await generateMemorablePassword(6, false);
