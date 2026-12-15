@@ -131,9 +131,10 @@ export function ConvertView() {
           spellCheck={false}
           aria-label={`${formatLabel} output`}
           placeholder="Output will appear here…"
+          wrap="off"
           className={cn(
-            "w-full h-[50vh] p-3 rounded-md border bg-muted/30",
-            "font-mono text-xs",
+            "w-full h-[50dvh] min-h-[220px] p-3 rounded-md border bg-muted/30",
+            "font-mono text-xs overflow-x-auto",
           )}
         />
       )}

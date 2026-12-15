@@ -18,22 +18,25 @@ type Props = {
 };
 
 const TYPE_COLOR: Record<string, string> = {
-  string: "text-emerald-500",
-  number: "text-amber-500",
-  boolean: "text-violet-500",
-  null: "text-zinc-500",
-  object: "text-sky-500",
-  array: "text-cyan-500",
+  string: "text-emerald-700 dark:text-emerald-300",
+  number: "text-amber-700 dark:text-amber-300",
+  boolean: "text-violet-700 dark:text-violet-300",
+  null: "text-muted-foreground",
+  object: "text-sky-700 dark:text-sky-300",
+  array: "text-cyan-700 dark:text-cyan-300",
 };
 
 const ROW_ACTION_CLASS = cn(
-  "h-6 w-6 inline-flex items-center justify-center rounded",
+  "h-6 w-6 min-h-0 min-w-0 self-center inline-flex items-center justify-center rounded",
   "text-muted-foreground hover:text-foreground hover:bg-muted",
   "transition-colors duration-100 ease-out",
 );
 
 const INDENT_PX = 16;
 const MAX_INDENT_DEPTH = 16;
+
+/** Mirrors the 48-character preview cap in lib/json/flatten.ts. */
+const PREVIEW_CAP = 48;
 
 export function TreeRow({
   row,
@@ -47,6 +50,10 @@ export function TreeRow({
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const extraDepth = row.depth - MAX_INDENT_DEPTH;
+  const previewClipped =
+    row.type === "string" &&
+    typeof row.value === "string" &&
+    row.value.length > PREVIEW_CAP;
 
   return (
     <div
@@ -54,7 +61,7 @@ export function TreeRow({
       aria-expanded={row.hasChildren ? row.isExpanded : undefined}
       aria-selected={false}
       className={cn(
-        "group flex items-center gap-1 px-2 py-1 rounded",
+        "group relative flex items-baseline gap-1 px-2 py-0.5 rounded",
         "text-xs font-mono",
         "hover:bg-muted/50 transition-colors duration-100 ease-out",
       )}
@@ -65,7 +72,7 @@ export function TreeRow({
         onClick={() => row.hasChildren && onToggle(row.path)}
         aria-label={row.isExpanded ? "Collapse" : "Expand"}
         className={cn(
-          "h-4 w-4 flex items-center justify-center text-muted-foreground",
+          "h-4 w-4 min-h-0 min-w-0 self-center flex items-center justify-center text-muted-foreground",
           "hover:text-foreground transition-colors duration-100 ease-out",
           row.hasChildren ? "visible" : "invisible",
         )}
@@ -87,17 +94,37 @@ export function TreeRow({
           <span className="sr-only">{` (depth ${row.depth})`}</span>
         </span>
       )}
-      <span className="text-foreground">
+      <span className="min-w-0 break-all text-foreground">
         {typeof row.key === "number"
           ? `[${row.key}]`
           : row.key === "root" && row.depth === 0
             ? "root"
             : row.key}
       </span>
-      <span className="text-muted-foreground">:</span>
-      <span className={cn("ml-1 truncate", TYPE_COLOR[row.type])}>
+      <span className="shrink-0 text-muted-foreground">:</span>
+      <span
+        className={cn(
+          "ml-1 min-w-0 flex-1 break-words lg:line-clamp-3",
+          TYPE_COLOR[row.type],
+        )}
+      >
         {row.preview}
       </span>
+      {previewClipped && (
+        <button
+          type="button"
+          onClick={() => setEditOpen(true)}
+          aria-label="Show full value"
+          title="Show full value"
+          className={cn(
+            "h-6 shrink-0 min-h-0 min-w-0 self-center rounded border border-border bg-background px-1",
+            "font-mono text-[10px] leading-none text-muted-foreground hover:text-foreground",
+            "transition-colors duration-100 ease-out",
+          )}
+        >
+          …
+        </button>
+      )}
       {row.depthLimited && (
         <span
           className="ml-1 shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground/70"
@@ -108,8 +135,10 @@ export function TreeRow({
       )}
       <div
         className={cn(
-          "ml-auto flex items-center gap-0.5",
+          "ml-auto flex items-center gap-0.5 self-center",
+          "lg:absolute lg:right-1.5 lg:top-1 lg:ml-auto lg:rounded lg:bg-muted lg:px-0.5",
           "opacity-0 group-hover:opacity-100 focus-within:opacity-100",
+          "[@media(pointer:coarse)]:opacity-100",
           "transition-opacity duration-150 ease-out",
         )}
       >

@@ -17,6 +17,7 @@ const VIEWS: {
   { id: "generate", label: "Generate", short: "Gen", Icon: Wand2 },
 ];
 
+/** Terminal restyle of the view tabs (border chips, mono); logic unchanged. */
 export function ViewTabs() {
   const view = useJsonEditor((s) => s.view);
   const setView = useJsonEditor((s) => s.setView);
@@ -24,7 +25,7 @@ export function ViewTabs() {
     <div
       role="tablist"
       aria-label="JSON Editor view"
-      className="inline-flex rounded-md border bg-muted p-0.5"
+      className="flex flex-wrap items-center gap-1.5 font-mono"
     >
       {VIEWS.map(({ id, label, short, Icon }) => {
         const active = view === id;
@@ -36,11 +37,11 @@ export function ViewTabs() {
             aria-label={label}
             onClick={() => setView(id)}
             className={cn(
-              "inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-sm min-h-touch",
+              "inline-flex min-h-touch items-center gap-1.5 rounded-sm border px-2 py-1 text-xs",
               "transition-colors duration-100 ease-out",
               active
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
+                ? "border-border bg-muted text-foreground"
+                : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
             )}
           >
             <Icon className="hidden h-3.5 w-3.5 xs:inline" aria-hidden />

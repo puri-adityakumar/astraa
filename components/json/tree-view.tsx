@@ -26,7 +26,7 @@ export function TreeView() {
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 28,
+    estimateSize: () => 32,
     overscan: 16,
   });
 
@@ -42,7 +42,7 @@ export function TreeView() {
     <div
       ref={parentRef}
       role="tree"
-      className="h-[60vh] overflow-auto border rounded-md bg-background"
+      className="h-full max-h-[60dvh] min-h-[240px] overflow-auto border rounded-md bg-background"
     >
       <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
         {virtualizer.getVirtualItems().map((vi) => {
@@ -51,6 +51,8 @@ export function TreeView() {
           return (
             <div
               key={vi.key}
+              data-index={vi.index}
+              ref={virtualizer.measureElement}
               style={{
                 position: "absolute",
                 top: 0,

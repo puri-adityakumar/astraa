@@ -18,6 +18,9 @@ type Props = {
 
 const TYPES: JsonType[] = ["string", "number", "boolean", "null", "object", "array"];
 
+/** Mirrors the 48-character preview cap in lib/json/flatten.ts. */
+const PREVIEW_CAP = 48;
+
 function coerce(input: string, target: JsonType): JsonValue {
   switch (target) {
     case "string":
@@ -55,7 +58,22 @@ export function TreeEditPopover({
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent className="w-72 space-y-3">
+      <PopoverContent
+        collisionPadding={8}
+        className="w-72 space-y-3 font-mono text-xs"
+      >
+        {typeof initialValue === "string" &&
+          initialValue.length > PREVIEW_CAP &&
+          type === "string" && (
+            <div>
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                Full value
+              </p>
+              <div className="mt-1 max-h-32 overflow-y-auto break-all rounded-md border bg-muted/40 p-2 text-foreground">
+                {initialValue}
+              </div>
+            </div>
+          )}
         <div>
           <Label htmlFor="edit-type">Type</Label>
           <select
