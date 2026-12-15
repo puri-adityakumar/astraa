@@ -34,7 +34,8 @@ export function TextView() {
         EditorView.contentAttributes.of({ "aria-label": "JSON input" }),
         keymap.of([...defaultKeymap, ...historyKeymap]),
         EditorView.theme({
-          "&": { fontSize: "13px" },
+          "&": { fontSize: "13px", backgroundColor: "hsl(var(--background))" },
+          ".cm-gutters": { backgroundColor: "hsl(var(--background))" },
           ".cm-content": {
             fontFamily:
               "var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace",

@@ -1,11 +1,13 @@
-import type { JsonValue } from "./types";
+import { isSourceNumber, mapNumberTokens } from "./numbers";
+import type { IndentOption, JsonValue } from "./types";
 
 type SerializeOptions = {
-  indent: 2 | 4 | "tab";
+  indent: IndentOption | 0;
   sortKeys: boolean;
 };
 
 function sortDeep(value: JsonValue): JsonValue {
+  if (isSourceNumber(value)) return value;
   if (Array.isArray(value)) return value.map(sortDeep);
   if (value && typeof value === "object") {
     const out: Record<string, JsonValue> = Object.create(null);
@@ -20,5 +22,17 @@ function sortDeep(value: JsonValue): JsonValue {
 export function serialize(value: JsonValue, opts: SerializeOptions): string {
   const indent = opts.indent === "tab" ? "\t" : opts.indent;
   const prepared = opts.sortKeys ? sortDeep(value) : value;
-  return JSON.stringify(prepared, null, indent);
+  const sources = new Map<number, string>();
+  let index = 0;
+  const output = JSON.stringify(prepared, (_, item: JsonValue) => {
+    if (isSourceNumber(item)) {
+      sources.set(index++, item.valueOf());
+      return 0;
+    }
+    if (typeof item === "number") index++;
+    return item;
+  }, indent);
+  if (!sources.size) return output;
+  index = 0;
+  return mapNumberTokens(output, (token) => sources.get(index++) ?? token);
 }

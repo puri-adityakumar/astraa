@@ -19,6 +19,7 @@ import { JsonCommandBar } from "./terminal/json-command-bar";
 import { useJsonEditor } from "@/lib/stores/json-editor";
 import { useToolSettings } from "@/lib/stores/tool-settings";
 import { createParseClient, type ParseClient } from "@/lib/json/parse-client";
+import { parseJson } from "@/lib/json/numbers";
 import { logError } from "@/lib/error-handler";
 
 type JsonEditorVariant = "page" | "panel";
@@ -67,14 +68,19 @@ function FrameShell({ variant }: { variant: JsonEditorVariant }) {
   return (
     <JsonTerminalFrame
       variant={variant}
-      title="json"
       main={
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <ViewTabs />
-            <Toolbar />
+            <ViewTabs panel={variant === "panel"} />
+            {variant === "panel" && (
+              <span className="hidden font-mono text-xs text-muted-foreground xl:block">
+                Inline: <code>/json minify [1, 2]</code>
+              </span>
+            )}
           </div>
+          {variant === "page" && <Toolbar />}
           <JsonPanes
+            view={view}
             variant={variant}
             panesOpen={panesOpen}
             main={activeView}
@@ -126,7 +132,7 @@ export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
           const result = await clientRef.current.parse(text);
           if (result && isCurrent()) setParseResult(result.value, result.diagnostics);
         } else {
-          const value = text.trim() === "" ? null : JSON.parse(text);
+          const value = text.trim() === "" ? null : parseJson(text);
           if (isCurrent()) setParseResult(value, []);
         }
       } catch (e) {
@@ -161,19 +167,18 @@ export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
   return (
     <div
       data-json-tool
-      className="container px-4 sm:px-6 max-w-[1400px] pt-24 pb-12 space-y-8"
+      className="container max-w-[1400px] space-y-8 px-4 pb-12 pt-16 sm:px-6"
     >
       {skipToCommand}
       <div className="space-y-4 text-center sm:text-left">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           JSON Editor
         </h1>
-        <p className="text-muted-foreground text-base sm:text-lg">
-          Edit, format, convert and generate types from JSON. Tree view,
-          YAML/CSV/Markdown converters, TypeScript and Zod generators. Up to
-          50&nbsp;MB, parsed off the main thread.
+        <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">
+          Paste JSON or drop a file up to 50 MB. Edit in Text or Tree, convert to YAML,
+          CSV or Markdown, or generate types and schemas.
         </p>
-        <p className="text-xs text-muted-foreground/70">
+        <p className="text-xs text-muted-foreground">
           All processing happens locally in your browser
         </p>
       </div>

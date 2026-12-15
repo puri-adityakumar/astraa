@@ -1,3 +1,4 @@
+import { isSourceNumber } from "../numbers";
 import type { JsonValue } from "../types";
 
 export type CsvResult =
@@ -10,9 +11,10 @@ export function isCsvCompatible(value: JsonValue): boolean {
     (item) =>
       item !== null &&
       typeof item === "object" &&
+      !isSourceNumber(item) &&
       !Array.isArray(item) &&
       Object.values(item).every(
-        (v) => v === null || typeof v !== "object",
+        (v) => v === null || typeof v !== "object" || isSourceNumber(v),
       ),
   );
 }
@@ -22,7 +24,12 @@ export async function jsonToCsv(value: JsonValue): Promise<string> {
     throw new Error("JSON is not CSV-compatible (must be an array of flat objects)");
   }
   const Papa = await import("papaparse");
-  return Papa.unparse(value as Record<string, JsonValue>[]);
+  const rows = value as Record<string, JsonValue>[];
+  const columns = new Set<string>();
+  for (const row of rows) {
+    for (const key of Object.keys(row)) columns.add(key);
+  }
+  return Papa.unparse(rows, columns.size ? { columns: [...columns] } : {});
 }
 
 export async function csvToJson(text: string): Promise<CsvResult> {

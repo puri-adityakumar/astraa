@@ -4,14 +4,15 @@ import { useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useToast } from "@/components/ui/use-toast";
 import { TreeRow as TreeRowComponent } from "./tree/tree-row";
-import { useJsonEditor } from "@/lib/stores/json-editor";
+import { documentState, useJsonEditor } from "@/lib/stores/json-editor";
 import { flatten } from "@/lib/json/flatten";
 import { joinPath } from "@/lib/json/paths";
 import { copyToClipboard } from "@/lib/clipboard";
 
 export function TreeView() {
   const parsedValue = useJsonEditor((s) => s.parsedValue);
-  const parsing = useJsonEditor((s) => s.parsedAt === 0);
+  const state = useJsonEditor(documentState);
+  const parsing = state === "pending";
   const treeRevision = useJsonEditor((s) => s.treeRevision);
   const expanded = useJsonEditor((s) => s.expanded);
   const togglePath = useJsonEditor((s) => s.togglePath);
@@ -20,7 +21,7 @@ export function TreeView() {
 
   const expandedSet = useMemo(() => new Set(expanded), [expanded]);
   const rows = useMemo(
-    () => (parsedValue === null ? [] : flatten(parsedValue, expandedSet)),
+    () => flatten(parsedValue, expandedSet),
     [parsedValue, expandedSet],
   );
 
@@ -32,12 +33,14 @@ export function TreeView() {
     overscan: 16,
   });
 
-  if (parsedValue === null) {
+  if (state === "invalid" || state === "empty" || (parsing && parsedValue === null)) {
     return (
       <div className="p-8 text-sm text-muted-foreground">
         {parsing
           ? "Parsing…"
-          : "JSON is invalid. Switch to the Text tab to fix it, then come back."}
+          : state === "empty"
+            ? "Paste JSON in Text or upload a file to see the tree."
+            : "JSON is invalid. Switch to the Text tab to fix it, then come back."}
       </div>
     );
   }

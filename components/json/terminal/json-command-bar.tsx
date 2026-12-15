@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { parseJsonCommand } from "@/lib/json/commands";
+import { WEB_ACTIONS } from "../toolbar";
 import { useJsonActions, useJsonShortcuts, isJsonToolTarget } from "./use-json-actions";
 import { useJsonTerminal } from "./json-terminal-context";
 import type { JsonTerminalFrameVariant } from "./json-terminal-frame";
@@ -42,6 +43,17 @@ const CHIPS: readonly Chip[] = [
   { label: "panes", command: "panes" },
   { label: "help", command: "help" },
 ];
+
+const PAGE_LABELS: Readonly<Record<string, string>> = {
+  validate: "Validate",
+  tree: "Show Tree",
+  "gen ts": "Generate TypeScript",
+  "conv yaml": "Convert to YAML",
+  "conv md": "Convert to Markdown",
+  repair: "Repair",
+  panes: "Tree pane",
+  help: "Help",
+};
 
 /** F-keys at lg+ run the exact command strings the chips run. */
 const FKEY_COMMANDS: Readonly<Record<string, string>> = {
@@ -215,10 +227,21 @@ export function JsonCommandBar({
   };
 
   const open = value.trim() !== "" || response !== null;
-  const chips = panesUnavailable ? CHIPS.filter((chip) => chip.command !== "panes") : CHIPS;
+  const panel = variant === "panel";
+  const chips = CHIPS.filter((chip) =>
+    (!panesUnavailable || chip.command !== "panes") &&
+    (panel || !WEB_ACTIONS.some((action) => action.command === chip.command)),
+  );
 
   return (
-    <div
+    <form
+      id="json-commands"
+      aria-label="JSON commands"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const { submitter } = event.nativeEvent as SubmitEvent;
+        run(submitter instanceof HTMLButtonElement ? submitter.value : value);
+      }}
       data-testid="json-command-bar"
       data-json-command-open={open || undefined}
       className="flex flex-col gap-2"
@@ -241,7 +264,7 @@ export function JsonCommandBar({
         aria-label="Quick commands"
         className={cn(
           "flex flex-wrap gap-1.5",
-          variant === "panel" && "max-h-[94px] overflow-y-auto [@media(min-height:800px)]:max-h-36",
+          panel && "max-h-[94px] overflow-y-auto [@media(min-height:800px)]:max-h-36",
         )}
       >
         {chips.map((chip) => (
@@ -256,7 +279,8 @@ export function JsonCommandBar({
             aria-pressed={chip.command === "panes" ? panesOpen : undefined}
             aria-controls={chip.command === "panes" ? "json-tree-pane" : undefined}
             className={cn(
-              "gap-1.5 font-mono",
+              "min-h-touch min-w-touch gap-1.5 px-2",
+              panel ? "rounded font-mono !text-xs" : "text-sm",
               chip.command === "panes" && panesOpen && "border-primary bg-primary/10 text-primary",
             )}
           >
@@ -268,7 +292,7 @@ export function JsonCommandBar({
                 {chip.key}
               </span>
             )}
-            <span>{chip.label}</span>
+            <span>{panel ? chip.label : PAGE_LABELS[chip.command]}</span>
           </Button>
         ))}
       </div>
@@ -284,7 +308,7 @@ export function JsonCommandBar({
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={onInputKeyDown}
           aria-label="JSON command line"
-          placeholder="type a command (?=help)"
+          placeholder={panel ? "fmt, sort, gen ts · ? for help" : "JSON command · ? for help"}
           spellCheck={false}
           autoComplete="off"
           autoCapitalize="off"
@@ -298,6 +322,6 @@ export function JsonCommandBar({
         className="hidden"
         onChange={onFileChange}
       />
-    </div>
+    </form>
   );
 }

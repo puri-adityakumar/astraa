@@ -70,6 +70,28 @@ describe("json command", () => {
     expect(code).toBe("[\n  1\n]");
   });
 
+  it("preserves numeric spelling in shorthand and explicit transformations", async () => {
+    const input = "{\"z\":1e400,\"id\":9007199254740993,\"small\":1e-400,\"a\":[-0,1.2300]}";
+    for (const verb of ["", "format ", "minify ", "sort "]) {
+      const { code } = answerParts(await jsonCommand.run(`${verb}${input}`, ctx));
+      expect(code.replace(/\s/g, "")).toBe(verb === "sort "
+        ? "{\"a\":[-0,1.2300],\"id\":9007199254740993,\"small\":1e-400,\"z\":1e400}"
+        : input);
+    }
+  });
+
+  it("validates null, suggests a fix and opens the editor for long input", async () => {
+    expect(await jsonCommand.run("validate null", ctx)).toEqual({
+      type: "answer", output: [{ type: "text", text: "Valid JSON" }],
+    });
+    expect(await jsonCommand.run("minify {", ctx)).toMatchObject({
+      type: "answer", output: [{ type: "error", text: expect.stringContaining("/json minify") }],
+    });
+    expect(await jsonCommand.run(JSON.stringify("a".repeat(5000)), ctx)).toMatchObject({
+      type: "open", slug: "json",
+    });
+  });
+
   it("falls back with the parse position on invalid JSON", async () => {
     expect(await jsonCommand.run('{"a":}', ctx)).toEqual({
       type: "fallback",

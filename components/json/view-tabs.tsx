@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { useJsonEditor } from "@/lib/stores/json-editor";
 import type { View } from "@/lib/json/types";
 
-const VIEWS: {
+export const VIEWS: {
   id: View;
   label: string;
   short: string;
@@ -17,34 +17,59 @@ const VIEWS: {
   { id: "generate", label: "Generate", short: "Gen", Icon: Wand2 },
 ];
 
-/** Terminal restyle of the view tabs (border chips, mono); logic unchanged. */
-export function ViewTabs() {
+export function ViewTabs({ panel }: { panel: boolean }) {
   const view = useJsonEditor((s) => s.view);
   const setView = useJsonEditor((s) => s.setView);
   return (
     <div
       role="tablist"
       aria-label="JSON Editor view"
-      className="flex flex-wrap items-center gap-1.5 font-mono"
+      className={cn(
+        "flex max-w-full flex-wrap items-center",
+        panel ? "gap-1 font-mono" : "rounded-lg border bg-muted p-0.5",
+      )}
     >
-      {VIEWS.map(({ id, label, short, Icon }) => {
+      {VIEWS.map(({ id, label, short, Icon }, index) => {
         const active = view === id;
         return (
           <button
             key={id}
+            id={`json-tab-${id}`}
+            type="button"
             role="tab"
+            tabIndex={active ? 0 : -1}
             aria-selected={active}
+            aria-controls={`json-panel-${id}`}
             aria-label={label}
             onClick={() => setView(id)}
+            onKeyDown={(event) => {
+              if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+              const count = VIEWS.length;
+              const positions: Record<string, number> = {
+                ArrowLeft: (index + count - 1) % count,
+                ArrowRight: (index + 1) % count,
+                Home: 0,
+                End: count - 1,
+              };
+              const target = VIEWS[positions[event.key] ?? -1];
+              if (!target) return;
+              event.preventDefault();
+              setView(target.id);
+              document.getElementById(`json-tab-${target.id}`)?.focus();
+            }}
             className={cn(
-              "inline-flex min-h-touch items-center gap-1.5 rounded-sm border px-2 py-1 text-xs",
-              "transition-colors duration-100 ease-out",
+              "inline-flex min-h-touch min-w-touch items-center justify-center gap-1.5",
+              "rounded-md px-2 py-1 focus-visible:outline focus-visible:outline-2",
+              "focus-visible:outline-ring",
+              panel ? "font-mono text-xs" : "text-sm sm:px-3",
               active
-                ? "border-border bg-muted text-foreground"
-                : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
+                ? panel
+                  ? "bg-primary/10 text-term-accent"
+                  : "bg-background text-primary shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <Icon className="hidden h-3.5 w-3.5 xs:inline" aria-hidden />
+            {panel && <Icon className="hidden h-3.5 w-3.5 xs:inline" aria-hidden />}
             <span className="hidden sm:inline">{label}</span>
             <span className="sm:hidden">{short}</span>
           </button>

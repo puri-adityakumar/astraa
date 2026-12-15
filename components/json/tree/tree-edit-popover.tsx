@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { isNumberInput, parseNumber } from "@/lib/json/numbers";
 import type { JsonType, JsonValue } from "@/lib/json/types";
 
 type Props = {
@@ -25,10 +26,8 @@ function coerce(input: string, target: JsonType): JsonValue {
   switch (target) {
     case "string":
       return input;
-    case "number": {
-      const n = Number(input);
-      return Number.isFinite(n) ? n : 0;
-    }
+    case "number":
+      return parseNumber(input);
     case "boolean":
       return input === "true";
     case "null":
@@ -66,6 +65,7 @@ function TreeEditFields({
       ? ""
       : String(initialValue);
   const [draft, setDraft] = useState(initialDraft);
+  const invalidNumber = type === "number" && !isNumberInput(draft);
 
   return (
     <>
@@ -112,9 +112,16 @@ function TreeEditFields({
               id="edit-value"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              type={type === "number" ? "number" : "text"}
+              type="text"
+              aria-invalid={invalidNumber}
+              aria-describedby={invalidNumber ? "number-hint" : undefined}
               className="mt-1"
             />
+          )}
+          {invalidNumber && (
+            <p id="number-hint" className="mt-1 text-destructive">
+              Enter a JSON number, e.g. -12.5 or 1e3.
+            </p>
           )}
         </div>
       )}
@@ -124,6 +131,7 @@ function TreeEditFields({
         </Button>
         <Button
           size="sm"
+          disabled={invalidNumber}
           onClick={() => {
             if (type !== initialType || draft !== initialDraft) onSave(coerce(draft, type));
             onOpenChange(false);

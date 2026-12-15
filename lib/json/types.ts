@@ -1,4 +1,5 @@
-export type JsonPrimitive = string | number | boolean | null;
+export type SourceNumber = InstanceType<StringConstructor> & object;
+export type JsonPrimitive = string | number | boolean | null | SourceNumber;
 export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
 export type JsonType = "string" | "number" | "boolean" | "null" | "object" | "array";
 

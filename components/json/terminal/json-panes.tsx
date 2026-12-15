@@ -2,8 +2,11 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { VIEWS } from "../view-tabs";
+import type { View } from "@/lib/json/types";
 
 export type JsonPanesProps = {
+  view: View;
   /** Active main view content (text/tree/convert/generate). */
   main: ReactNode;
   /** Tree pane content, rendered inside the side pane. */
@@ -35,6 +38,7 @@ export type JsonPanesProps = {
  *   frame's sticky bottom slot, passed via JsonTerminalFrame instead).
  */
 export function JsonPanes({
+  view,
   main,
   side,
   command,
@@ -49,17 +53,24 @@ export function JsonPanes({
     <div
       data-testid="json-panes"
       className={cn(
-        "flex min-h-0 min-w-0 flex-1 flex-col",
+        "flex min-h-0 min-w-0 flex-1 flex-col gap-3",
         split &&
           "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
       )}
     >
-      <div
-        data-testid="json-panes-main"
-        className={cn("min-h-0 min-w-0 flex-1", split && "lg:col-start-2 lg:row-start-1")}
-      >
-        {main}
-      </div>
+      {VIEWS.map(({ id }) => (
+        <div
+          key={id}
+          role="tabpanel"
+          id={`json-panel-${id}`}
+          aria-labelledby={`json-tab-${id}`}
+          hidden={view !== id}
+          data-testid={view === id ? "json-panes-main" : undefined}
+          className={cn("min-h-0 min-w-0 flex-1", split && "lg:col-start-2 lg:row-start-1")}
+        >
+          {view === id ? main : null}
+        </div>
+      ))}
       {side ? (
         <section
           id="json-tree-pane"
@@ -69,8 +80,8 @@ export function JsonPanes({
             "hidden min-h-0 min-w-0 border-t border-border",
             "md:max-h-[45dvh] md:overflow-y-auto",
             panesOpen && "md:block",
-            split &&
-              "lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:block lg:h-[60dvh] lg:max-h-none lg:overflow-hidden lg:border-t-0 lg:border-r",
+            split && "lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:block lg:h-[60dvh]",
+            split && "lg:max-h-none lg:overflow-hidden lg:border-t-0",
           )}
         >
           {side}

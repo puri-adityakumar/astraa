@@ -1,5 +1,5 @@
+import { parseJson } from "@/lib/json/numbers";
 import { serialize } from "@/lib/json/serialize";
-import type { JsonValue } from "@/lib/json/types";
 import type { CommandContext, CommandResult, TerminalCommand } from "../types";
 
 function fallbackMessage(args: string, position: number | null): string {
@@ -132,41 +132,78 @@ export function findFirstSyntaxError(text: string): number | null {
   }
 }
 
-/**
- * /json: bare or empty args open the panel. Any JSON that JSON.parse
- * accepts — including bare literals like 42 or "x" — answers with a
- * "Valid JSON" line and a 2-space pretty-printed code block. Invalid JSON
- * falls back with the parse error position in the message and opens the
- * panel.
- */
+const INLINE_LIMIT = 4096;
+
+function openEditor(): CommandResult {
+  return {
+    type: "open",
+    slug: "json",
+    output: [
+      {
+        type: "text",
+        text: "Draft unchanged. Paste in Text or upload a file, then use Tree or a command.",
+      },
+    ],
+  };
+}
+
 export const jsonCommand: TerminalCommand = {
   name: "json",
   aliases: [],
-  summary: "Validate and pretty-print JSON inline",
-  usage: ["/json", "/json {\"a\":1}", "/json 42"],
+  summary: "Format, minify or sort inline. Run /json for files and Tree.",
+  usage: [
+    "/json",
+    "/json {\"size\":2.54}",
+    "/json format {\"a\":1}",
+    "/json minify [1, 2]",
+    "/json sort {\"z\":1,\"a\":2}",
+    "/json validate null",
+  ],
   category: "Developer Tools",
   slug: "json",
   status: "live",
   run(args: string, _ctx: CommandContext): CommandResult {
-    const input = args.trim();
-    if (input === "") {
+    const line = args.trim();
+    if (line === "") {
       return { type: "open", slug: "json" };
     }
+    if (line.length > INLINE_LIMIT) return openEditor();
+    const prefix = /^(format|fmt|minify|min|sort|validate|check)(?:\s+|$)/i.exec(line);
+    const action = prefix?.[1]?.toLowerCase();
+    const input = line.slice(prefix?.[0].length ?? 0);
     try {
-      const value = JSON.parse(input) as JsonValue;
-      const pretty = serialize(value, { indent: 2, sortKeys: false });
+      const value = parseJson(input);
+      if (action === "validate" || action === "check") {
+        return { type: "answer", output: [{ type: "text", text: "Valid JSON" }] };
+      }
+      const code = serialize(value, {
+        indent: action === "minify" || action === "min" ? 0 : 2,
+        sortKeys: action === "sort",
+      });
+      if (code.length > INLINE_LIMIT) return openEditor();
       return {
         type: "answer",
         output: [
           { type: "text", text: "Valid JSON" },
-          { type: "code", code: pretty, language: "json" },
+          { type: "code", code, language: "json" },
         ],
       };
-    } catch {
+    } catch (error) {
+      if (error instanceof RangeError) return openEditor();
+      const position = findFirstSyntaxError(input);
+      if (action) {
+        const at = position === null ? "" : ` at position ${position}`;
+        return {
+          type: "answer",
+          output: [
+            { type: "error", text: `Invalid JSON${at}. Try /json ${action} {"size":2.54}` },
+          ],
+        };
+      }
       return {
         type: "fallback",
         slug: "json",
-        message: fallbackMessage(input, findFirstSyntaxError(input)),
+        message: fallbackMessage(input, position),
       };
     }
   },
