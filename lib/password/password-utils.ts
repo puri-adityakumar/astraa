@@ -9,6 +9,8 @@ export type PasswordResult =
     | { success: true; password: string }
     | { success: false; error: string }
 
+export const MAX_MEMORABLE_WORDS = 15;
+
 const CHAR_SETS = {
     uppercase: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
     lowercase: "abcdefghijklmnopqrstuvwxyz",
@@ -96,7 +98,7 @@ export async function generateMemorablePassword(
     count: number,
     capitalize: boolean,
 ): Promise<PasswordResult> {
-    const safeCount = Math.max(2, Math.min(count, 10));
+    const safeCount = Math.max(2, Math.min(count, MAX_MEMORABLE_WORDS));
 
     try {
         const { default: niceware } = await import("niceware");
