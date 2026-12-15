@@ -9,16 +9,15 @@ interface ToolRowProps {
   compact?: boolean;
   /** Overrides the derived label — used by rows without a tool slug. */
   displayName?: string;
-  /** Runs the bare command in place; the href stays for no-JS/crawlers. */
+  /** Runs the catalogue command in place; the href stays for native navigation. */
   onRun?: ((input: string) => void) | undefined;
 }
 
 /**
  * One registry-driven row: key chip + display name, with the summary
  * stacked under the name (`showSummary`) so it wraps instead of truncating.
- * Commands with a tool page render an <a href="/tools/<slug>>; with `onRun`
- * the plain left click (or Enter on the focused link) runs the bare command —
- * the same path as typing it — instead of navigating. Modified clicks
+ * Commands with a tool page render a native link. With `onRun`, a plain
+ * left click or Enter opens the tool in place. Modified clicks
  * (Cmd/Ctrl/Shift/Alt) and middle clicks fall through so the browser opens
  * /tools/<slug> in a new tab as usual. Commands without a tool page
  * (coming-soon tools, the slug-less browser) render a button that runs the
@@ -108,7 +107,7 @@ export function ToolRow({
           return;
         }
         event.preventDefault();
-        onRun(`/${command.name}`);
+        onRun(command.slug === "password" ? "/password open" : `/${command.name}`);
       }}
       className={className}
     >
