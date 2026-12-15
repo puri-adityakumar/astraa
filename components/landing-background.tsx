@@ -1,11 +1,11 @@
 "use client";
 
-import { useTheme } from "next-themes";
-import { useEffect, useState, useRef, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 
 import { useReducedMotion } from "@/lib/animations/hooks";
+import { cn } from "@/lib/utils";
 
 const PixelBlast = dynamic(() => import("@/components/ui/pixel-blast"), {
   ssr: false,
@@ -28,66 +28,73 @@ function hasCapableGPU(): boolean {
   return capableGPU;
 }
 
-function subscribeViewport(onChange: () => void): () => void {
-  window.addEventListener("resize", onChange, { passive: true });
-  return () => window.removeEventListener("resize", onChange);
-}
-
-function getCapabilitySnapshot(): boolean {
-  return window.innerWidth >= 768 && hasCapableGPU();
-}
-
-function getServerSnapshot(): boolean {
-  return false;
-}
-
 export function LandingBackground() {
-  const { resolvedTheme } = useTheme();
-  const canRender = useSyncExternalStore(
-    subscribeViewport,
-    getCapabilitySnapshot,
-    getServerSnapshot,
-  );
-  const [isVisible, setIsVisible] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const pathname = usePathname();
+  const ruler = useRef<HTMLDivElement>(null);
+  const [animate, setAnimate] = useState(false);
   const reducedMotion = useReducedMotion();
-  const shouldRender = pathname === "/" && canRender && !reducedMotion;
 
   useEffect(() => {
-    if (!shouldRender || !containerRef.current) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setIsVisible(entry?.isIntersecting ?? false),
-      { threshold: 0.1 },
-    );
-    observer.observe(containerRef.current);
-    return () => observer.disconnect();
-  }, [shouldRender]);
-
-  if (!shouldRender) return null;
-
-  const pixelColor = resolvedTheme === "dark" ? "#B19EEF" : "#22c55e";
+    if (reducedMotion || !ruler.current) return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const observer = new IntersectionObserver(([entry]) => {
+      setAnimate(Boolean(entry?.isIntersecting) && hasCapableGPU());
+    });
+    const update = () => {
+      if (desktop.matches && ruler.current) {
+        observer.observe(ruler.current);
+      } else {
+        observer.disconnect();
+        setAnimate(false);
+      }
+    };
+    update();
+    desktop.addEventListener("change", update);
+    return () => {
+      observer.disconnect();
+      desktop.removeEventListener("change", update);
+    };
+  }, [reducedMotion]);
 
   return (
-    <div ref={containerRef} className="fixed inset-0 -z-10 pointer-events-none">
-      {isVisible && (
-        <PixelBlast
-          variant="circle"
-          pixelSize={4}
-          color={pixelColor}
-          patternScale={1}
-          patternDensity={0.55}
-          pixelSizeJitter={0}
-          enableRipples={false}
-          liquid
-          liquidStrength={0.1}
-          liquidRadius={1}
-          liquidWobbleSpeed={4.5}
-          speed={0.5}
-          edgeFade={0.25}
-          transparent
-        />
+    <div
+      className={cn(
+        "scenery pointer-events-none absolute inset-y-0 -inset-x-4 overflow-hidden",
+        "sm:-inset-x-6 lg:-inset-x-8",
       )}
+      aria-hidden="true"
+    >
+      <Image
+        alt=""
+        className="pencil absolute"
+        src="/assets/foldout/pencil.svg"
+        width={320}
+        height={460}
+        loading="eager"
+      />
+      <div ref={ruler} className="ruler absolute">
+        {animate && !reducedMotion && (
+          <div className="absolute inset-0 opacity-15">
+            <PixelBlast
+              variant="circle"
+              color="#7280b8"
+              pixelSize={2}
+              patternDensity={0.55}
+              enableRipples={false}
+              edgeFade={0.25}
+              speed={0.5}
+              transparent
+            />
+          </div>
+        )}
+        <Image
+          alt=""
+          className="relative w-full"
+          src="/assets/foldout/ruler.svg"
+          width={980}
+          height={755}
+          loading="eager"
+        />
+      </div>
     </div>
   );
 }

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="3 3 200 200">
+  <title>Astraa Foldout</title>
+  <g fill="#FFDA4B">
+    <path d="M9 139V47L36 3L63 47V85Z M18 51H54L42 32H30Z" fill-rule="evenodd" />
+    <path d="M36 125L67 94L78 105L85 98L74 87L85 76L101 92L108 85L92 69L103 58L114 69L121 62L110 51L129 32L167 70L112 125Z" />
+    <path d="M37 136H126C155 119 183 125 197 152H161L152 164.5L161 177H197C183 204 155 210 126 193H37A28.5 28.5 0 0 1 37 136ZM24.75 164.5a12.25 12.25 0 1 0 24.5 0a12.25 12.25 0 1 0 -24.5 0Z" fill-rule="evenodd" />
+  </g>
+</svg>
