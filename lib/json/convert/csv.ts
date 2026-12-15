@@ -29,7 +29,10 @@ export async function jsonToCsv(value: JsonValue): Promise<string> {
   for (const row of rows) {
     for (const key of Object.keys(row)) columns.add(key);
   }
-  return Papa.unparse(rows, columns.size ? { columns: [...columns] } : {});
+  const data = rows.map((row) =>
+    Object.assign(Object.create(null) as Record<string, JsonValue>, row),
+  );
+  return Papa.unparse(data, columns.size ? { columns: [...columns] } : {});
 }
 
 export async function csvToJson(text: string): Promise<CsvResult> {

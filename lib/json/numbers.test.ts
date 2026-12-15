@@ -59,6 +59,19 @@ describe("JSON number sources", () => {
     expect(serialize(parseJson(source), compact)).toBe(source);
   });
 
+  it.each(["1.00", "-0"])("restores %s past the recursive reviver limit", (token) => {
+    const depth = 10_000;
+    const source = "[".repeat(depth) + token + "]".repeat(depth);
+    let value = parseJson(source);
+    let levels = 0;
+    while (Array.isArray(value)) {
+      value = value[0]!;
+      levels++;
+    }
+    expect(levels).toBe(depth);
+    expect(serialize(value, compact)).toBe(token);
+  });
+
   it("keeps valid numeric tokens during repair", async () => {
     const fixed = await repair(`{${fields},}`);
     expect(fixed).toEqual({ ok: true, text: `{${fields}}` });
@@ -78,9 +91,22 @@ describe("JSON number sources", () => {
     expect((await yamlToJson("limit: .inf")).ok).toBe(false);
   });
 
+  it("emits repeated JSON rows directly without YAML references", async () => {
+    const row = parseJson("{\"n\":1.00}");
+    expect(await jsonToYaml([row, row])).toBe("- 'n': 1.00\n- 'n': 1.00\n");
+  });
+
   it("does not drop numeric columns introduced after the first CSV row", async () => {
     const input = "[{\"name\":\"one\"},{\"name\":\"two\",\"id\":9007199254740993}]";
     expect(await jsonToCsv(parseJson(input))).toBe("name,id\r\none,\r\ntwo,9007199254740993");
+  });
+
+  it("leaves inherited CSV cells empty but keeps explicit names and tokens", async () => {
+    const input = "[{\"id\":1},{\"id\":2,\"constructor\":1.00,\"toString\":-0," +
+      "\"__proto__\":9007199254740993},{\"id\":3}]";
+    expect(await jsonToCsv(parseJson(input))).toBe(
+      "id,constructor,toString,__proto__\r\n1,,,\r\n2,1.00,-0,9007199254740993\r\n3,,,",
+    );
   });
 
   it("infers integer types from exact scale rather than rounded values", async () => {

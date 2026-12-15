@@ -15,7 +15,7 @@ export async function jsonToYaml(value: JsonValue): Promise<string> {
     represent: String,
   });
   const schema = yaml.JSON_SCHEMA.extend({ implicit: [number] });
-  return yaml.dump(value, { indent: 2, lineWidth: 100, schema });
+  return yaml.dump(value, { indent: 2, lineWidth: 100, schema, noRefs: true });
 }
 
 export async function yamlToJson(text: string): Promise<YamlResult> {

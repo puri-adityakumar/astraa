@@ -54,7 +54,15 @@ export function parseJson(text: string): JsonValue {
     return String(numbers.length - 1);
   });
   if (!changed) return parsed;
-  return JSON.parse(indexed, (_, item: JsonValue) =>
-    typeof item === "number" ? numbers[item] : item,
-  );
+  const root = { value: JSON.parse(indexed) as JsonValue };
+  const pending: object[] = [root];
+  while (pending.length) {
+    const container = pending.pop() as Record<string, JsonValue>;
+    for (const key of Object.keys(container)) {
+      const item = container[key];
+      if (typeof item === "number") container[key] = numbers[item] as JsonValue;
+      else if (item !== null && typeof item === "object") pending.push(item);
+    }
+  }
+  return root.value;
 }

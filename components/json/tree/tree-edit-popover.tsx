@@ -65,6 +65,7 @@ function TreeEditFields({
       ? ""
       : String(initialValue);
   const [draft, setDraft] = useState(initialDraft);
+  const value = type === "boolean" && draft !== "false" ? "true" : draft;
   const invalidNumber = type === "number" && !isNumberInput(draft);
 
   return (
@@ -100,7 +101,7 @@ function TreeEditFields({
           {type === "boolean" ? (
             <select
               id="edit-value"
-              value={draft}
+              value={value}
               onChange={(e) => setDraft(e.target.value)}
               className="w-full mt-1 border rounded-md px-2 py-1.5 bg-background min-h-touch"
             >
@@ -133,7 +134,7 @@ function TreeEditFields({
           size="sm"
           disabled={invalidNumber}
           onClick={() => {
-            if (type !== initialType || draft !== initialDraft) onSave(coerce(draft, type));
+            if (type !== initialType || value !== initialDraft) onSave(coerce(value, type));
             onOpenChange(false);
           }}
         >
