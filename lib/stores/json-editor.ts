@@ -42,7 +42,7 @@ type Actions = {
   setGenerateFormat: (f: GenerateFormat) => void;
   format: () => void;
   minify: () => void;
-  sortKeysAction: () => void;
+  sortKeysAction: () => boolean;
   applyPatchAt: (path: string, op: PatchOp, value?: JsonValue) => void;
   reset: () => void;
 };
@@ -76,7 +76,9 @@ export const useJsonEditor = create<JsonEditorStore>()(
   persist(
     (set, get) => ({
       ...initialState,
-      setText: (text) => set({ text }),
+      setText: (text) => {
+        if (text !== get().text) set({ text, parsedAt: 0, diagnostics: [] });
+      },
       setView: (view) => set({ view }),
       setIndent: (indent) => set({ indent }),
       setSortKeys: (sortKeys) => set({ sortKeys }),
@@ -98,7 +100,7 @@ export const useJsonEditor = create<JsonEditorStore>()(
         const { text, indent, sortKeys } = get();
         try {
           const value: JsonValue = JSON.parse(text);
-          set({ text: serialize(value, { indent, sortKeys }) });
+          get().setText(serialize(value, { indent, sortKeys }));
         } catch {
           return;
         }
@@ -106,7 +108,7 @@ export const useJsonEditor = create<JsonEditorStore>()(
       minify: () => {
         try {
           const value: JsonValue = JSON.parse(get().text);
-          set({ text: JSON.stringify(value) });
+          get().setText(JSON.stringify(value));
         } catch {
           return;
         }
@@ -115,21 +117,30 @@ export const useJsonEditor = create<JsonEditorStore>()(
         const { text, indent } = get();
         try {
           const value: JsonValue = JSON.parse(text);
+          const sorted = serialize(value, { indent, sortKeys: true });
           set({
-            text: serialize(value, { indent, sortKeys: true }),
+            text: sorted,
             sortKeys: true,
+            ...(sorted !== text && { parsedAt: 0, diagnostics: [] }),
           });
+          return true;
         } catch {
-          return;
+          return false;
         }
       },
       applyPatchAt: (path, op, value) => {
-        const { parsedValue, indent, sortKeys } = get();
-        if (parsedValue === null) return;
+        const { parsedValue, parsedAt, indent, sortKeys } = get();
+        if (parsedValue === null || parsedAt === 0) return;
         const next = applyPatch(parsedValue, path, op, value);
-        set({ text: serialize(next, { indent, sortKeys }) });
+        set({ text: serialize(next, { indent, sortKeys }), parsedValue: next });
       },
-      reset: () => set({ ...initialState }),
+      reset: () => {
+        const { text, parsedAt, parsedValue, diagnostics } = get();
+        set({
+          ...initialState,
+          ...(text === initialState.text && { parsedAt, parsedValue, diagnostics }),
+        });
+      },
     }),
     {
       name: "json-editor",

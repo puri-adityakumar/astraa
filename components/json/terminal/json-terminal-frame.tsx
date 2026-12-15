@@ -58,7 +58,7 @@ export function JsonTerminalFrame({
     );
     bottom =
       variant === "panel" ? (
-        <div className="sticky bottom-0 z-10">{cluster}</div>
+        <div className="bottom-0 z-10 [@media(min-height:568px)]:sticky">{cluster}</div>
       ) : (
         cluster
       );

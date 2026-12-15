@@ -11,6 +11,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 
 export function TreeView() {
   const parsedValue = useJsonEditor((s) => s.parsedValue);
+  const parsing = useJsonEditor((s) => s.parsedAt === 0);
   const expanded = useJsonEditor((s) => s.expanded);
   const togglePath = useJsonEditor((s) => s.togglePath);
   const applyPatchAt = useJsonEditor((s) => s.applyPatchAt);
@@ -33,7 +34,9 @@ export function TreeView() {
   if (parsedValue === null) {
     return (
       <div className="p-8 text-sm text-muted-foreground">
-        JSON is invalid. Switch to the Text tab to fix it, then come back.
+        {parsing
+          ? "Parsing…"
+          : "JSON is invalid. Switch to the Text tab to fix it, then come back."}
       </div>
     );
   }
@@ -42,6 +45,8 @@ export function TreeView() {
     <div
       ref={parentRef}
       role="tree"
+      aria-busy={parsing}
+      inert={parsing}
       className="h-full max-h-[60dvh] min-h-[240px] overflow-auto border rounded-md bg-background"
     >
       <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
@@ -62,6 +67,7 @@ export function TreeView() {
               }}
             >
               <TreeRowComponent
+                key={row.path}
                 row={row}
                 onToggle={togglePath}
                 onCopyPath={async (p) => {

@@ -62,7 +62,7 @@ function FrameShell({ variant }: { variant: JsonEditorVariant }) {
   // frame's sticky bottom cluster; the page renders it through JsonPanes so
   // the lg split can pin it at the bottom of the right column (DECISION #2)
   // while below lg it flows at the frame's bottom edge.
-  const commandBar = <JsonCommandBar />;
+  const commandBar = <JsonCommandBar variant={variant} hasSide={side !== null} />;
 
   return (
     <JsonTerminalFrame

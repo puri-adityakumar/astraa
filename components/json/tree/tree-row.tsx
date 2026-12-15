@@ -28,6 +28,7 @@ const TYPE_COLOR: Record<string, string> = {
 
 const ROW_ACTION_CLASS = cn(
   "h-6 w-6 min-h-0 min-w-0 self-center inline-flex items-center justify-center rounded",
+  "[@media(pointer:coarse)]:min-h-touch [@media(pointer:coarse)]:min-w-touch",
   "text-muted-foreground hover:text-foreground hover:bg-muted",
   "transition-colors duration-100 ease-out",
 );
@@ -61,7 +62,7 @@ export function TreeRow({
       aria-expanded={row.hasChildren ? row.isExpanded : undefined}
       aria-selected={false}
       className={cn(
-        "group relative flex items-baseline gap-1 px-2 py-0.5 rounded",
+        "group flex flex-wrap items-baseline gap-1 px-2 py-0.5 rounded",
         "text-xs font-mono",
         "hover:bg-muted/50 transition-colors duration-100 ease-out",
       )}
@@ -73,6 +74,8 @@ export function TreeRow({
         aria-label={row.isExpanded ? "Collapse" : "Expand"}
         className={cn(
           "h-4 w-4 min-h-0 min-w-0 self-center flex items-center justify-center text-muted-foreground",
+          row.hasChildren && "[@media(pointer:coarse)]:min-h-touch",
+          row.hasChildren && "[@media(pointer:coarse)]:min-w-touch",
           "hover:text-foreground transition-colors duration-100 ease-out",
           row.hasChildren ? "visible" : "invisible",
         )}
@@ -94,7 +97,7 @@ export function TreeRow({
           <span className="sr-only">{` (depth ${row.depth})`}</span>
         </span>
       )}
-      <span className="min-w-0 break-all text-foreground">
+      <span className="min-w-0 max-w-[45%] break-all text-foreground">
         {typeof row.key === "number"
           ? `[${row.key}]`
           : row.key === "root" && row.depth === 0
@@ -104,7 +107,7 @@ export function TreeRow({
       <span className="shrink-0 text-muted-foreground">:</span>
       <span
         className={cn(
-          "ml-1 min-w-0 flex-1 break-words lg:line-clamp-3",
+          "ml-1 min-w-[4ch] flex-1 break-words lg:line-clamp-3",
           TYPE_COLOR[row.type],
         )}
       >
@@ -118,6 +121,7 @@ export function TreeRow({
           title="Show full value"
           className={cn(
             "h-6 shrink-0 min-h-0 min-w-0 self-center rounded border border-border bg-background px-1",
+            "[@media(pointer:coarse)]:min-h-touch [@media(pointer:coarse)]:min-w-touch",
             "font-mono text-[10px] leading-none text-muted-foreground hover:text-foreground",
             "transition-colors duration-100 ease-out",
           )}
@@ -135,8 +139,7 @@ export function TreeRow({
       )}
       <div
         className={cn(
-          "ml-auto flex items-center gap-0.5 self-center",
-          "lg:absolute lg:right-1.5 lg:top-1 lg:ml-auto lg:rounded lg:bg-muted lg:px-0.5",
+          "ml-auto flex shrink-0 items-center gap-0.5 self-center lg:rounded lg:bg-muted lg:px-0.5",
           "opacity-0 group-hover:opacity-100 focus-within:opacity-100",
           "[@media(pointer:coarse)]:opacity-100",
           "transition-opacity duration-150 ease-out",
@@ -171,7 +174,12 @@ export function TreeRow({
           />
         )}
         {row.depth > 0 && (
-          <RowAction label="Remove" onClick={() => onRemove(row.path)}>
+          <RowAction
+            label="Remove"
+            onClick={() => {
+              if (window.confirm(`Remove ${row.path}?`)) onRemove(row.path);
+            }}
+          >
             <Trash2 className="h-3 w-3 text-destructive" />
           </RowAction>
         )}

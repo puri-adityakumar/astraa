@@ -46,7 +46,7 @@ export function StatusBar() {
         <span
           data-testid="json-status-message"
           title={lastMessage}
-          className="min-w-0 flex-1 truncate"
+          className="min-w-[min(100%,9rem)] flex-1 truncate"
         >
           {lastMessage}
         </span>

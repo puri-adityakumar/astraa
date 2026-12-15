@@ -13,13 +13,13 @@ import { cn } from "@/lib/utils";
 import { parseJsonCommand } from "@/lib/json/commands";
 import { useJsonActions, useJsonShortcuts, isJsonToolTarget } from "./use-json-actions";
 import { useJsonTerminal } from "./json-terminal-context";
+import type { JsonTerminalFrameVariant } from "./json-terminal-frame";
 
 type Chip = {
   label: string;
   command: string;
   /** F-key rendered as a keycap at lg+; the label is always visible. */
   key?: string;
-  className?: string;
 };
 
 /**
@@ -39,7 +39,7 @@ const CHIPS: readonly Chip[] = [
   { label: "copy", command: "copy" },
   { label: "download", command: "download" },
   { label: "upload", command: "upload" },
-  { label: "panes", command: "panes", className: "hidden md:inline-flex" },
+  { label: "panes", command: "panes" },
   { label: "help", command: "help" },
 ];
 
@@ -55,16 +55,16 @@ const FKEY_COMMANDS: Readonly<Record<string, string>> = {
 
 const HISTORY_LIMIT = 50;
 
-function useIsLargeViewport(): boolean {
-  const [isLg, setIsLg] = useState(false);
+function useMinWidth(width: number): boolean {
+  const [matches, setMatches] = useState(false);
   useEffect(() => {
-    const query = window.matchMedia("(min-width: 1024px)");
-    const update = () => setIsLg(query.matches);
+    const query = window.matchMedia(`(min-width: ${width}px)`);
+    const update = () => setMatches(query.matches);
     update();
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
-  }, []);
-  return isLg;
+  }, [width]);
+  return matches;
 }
 
 /**
@@ -75,11 +75,25 @@ function useIsLargeViewport(): boolean {
  * data-json-command-open so PanelFrame's capture-phase Escape lets ours
  * clear first (two-press rule: clear, then close the panel).
  */
-export function JsonCommandBar() {
-  const actions = useJsonActions();
+export function JsonCommandBar({
+  variant,
+  hasSide,
+}: {
+  variant: JsonTerminalFrameVariant;
+  hasSide: boolean;
+}) {
+  const isMd = useMinWidth(768);
+  const isLg = useMinWidth(1024);
+  const panesUnavailable = !hasSide
+    ? "Tree is the main view. Switch to another view to use a side pane."
+    : !isMd
+      ? "This screen shows one view at a time. Use tree to see the document."
+      : isLg && variant === "page"
+        ? "The tree pane is always visible in the desktop split."
+        : null;
+  const actions = useJsonActions(panesUnavailable);
   const { panesOpen } = useJsonTerminal();
   useJsonShortcuts(actions);
-  const isLg = useIsLargeViewport();
 
   const [value, setValue] = useState("");
   const [response, setResponse] = useState<string | null>(null);
@@ -140,7 +154,7 @@ export function JsonCommandBar() {
   // a Radix overlay is open: that Escape belongs to the overlay.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       if (value === "" && response === null) return;
       if (
         document.querySelector(
@@ -201,6 +215,7 @@ export function JsonCommandBar() {
   };
 
   const open = value.trim() !== "" || response !== null;
+  const chips = panesUnavailable ? CHIPS.filter((chip) => chip.command !== "panes") : CHIPS;
 
   return (
     <div
@@ -211,7 +226,11 @@ export function JsonCommandBar() {
       {response !== null && (
         <div
           aria-label="Command response"
-          className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-muted/50 px-3 py-2 font-mono text-xs text-foreground"
+          className={cn(
+            "overflow-y-auto whitespace-pre-wrap rounded-md border border-border",
+            "bg-muted/50 px-3 py-2 font-mono text-xs text-foreground",
+            variant === "panel" ? "max-h-[min(16dvh,10rem)]" : "max-h-40",
+          )}
         >
           {response}
         </div>
@@ -220,9 +239,12 @@ export function JsonCommandBar() {
         data-testid="json-command-chips"
         role="group"
         aria-label="Quick commands"
-        className="flex flex-wrap gap-1.5"
+        className={cn(
+          "flex flex-wrap gap-1.5",
+          variant === "panel" && "max-h-[94px] overflow-y-auto [@media(min-height:800px)]:max-h-36",
+        )}
       >
-        {CHIPS.map((chip) => (
+        {chips.map((chip) => (
           <Button
             key={chip.label}
             type="button"
@@ -236,7 +258,6 @@ export function JsonCommandBar() {
             className={cn(
               "gap-1.5 font-mono",
               chip.command === "panes" && panesOpen && "border-primary bg-primary/10 text-primary",
-              chip.className,
             )}
           >
             {chip.key !== undefined && (

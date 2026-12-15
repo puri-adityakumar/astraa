@@ -42,7 +42,7 @@ export type JsonActions = {
   runCommand: (input: string) => string | null;
 };
 
-export function useJsonActions(): JsonActions {
+export function useJsonActions(panesUnavailable: string | null): JsonActions {
   const { toast } = useToast();
   const { panesOpen, togglePanes, setLastMessage } = useJsonTerminal();
 
@@ -104,8 +104,9 @@ export function useJsonActions(): JsonActions {
 
   const sortKeys = useCallback(() => {
     const before = useJsonEditor.getState().text;
-    sortKeysAction();
-    if (useJsonEditor.getState().text !== before) {
+    if (!sortKeysAction()) {
+      setLastMessage("sort: invalid JSON");
+    } else if (useJsonEditor.getState().text !== before) {
       setLastMessage("keys sorted");
     } else {
       setLastMessage("keys already sorted");
@@ -275,6 +276,7 @@ export function useJsonActions(): JsonActions {
           return null;
         }
         case "panes":
+          if (panesUnavailable) return panesUnavailable;
           togglePanes();
           setLastMessage(panesOpen ? "panes: collapsed" : "panes: expanded");
           return null;
@@ -305,6 +307,7 @@ export function useJsonActions(): JsonActions {
       clear,
       togglePanes,
       panesOpen,
+      panesUnavailable,
       setLastMessage,
     ],
   );
