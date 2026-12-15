@@ -53,6 +53,19 @@ describe("scrollAction", () => {
       scrollAction({ panelOpen: true, panelChanged: false, hasEntries: false }),
     ).toBe("none");
   });
+
+  it("returns to the current panel on an explicit reopen after an inline answer", () => {
+    const mounted = { panelOpen: true, panelChanged: false, hasEntries: true };
+    expect(scrollAction({ ...mounted, request: "answer" })).toBe("answer");
+    expect(scrollAction({ ...mounted, request: "refocus" })).toBe("refocus");
+    expect(scrollAction({ ...mounted, request: null })).toBe("none");
+  });
+
+  it("ignores requests for a panel that has changed or closed", () => {
+    const changed = { panelChanged: true, hasEntries: true, request: "refocus" } as const;
+    expect(scrollAction({ ...changed, panelOpen: true })).toBe("panel");
+    expect(scrollAction({ ...changed, panelOpen: false })).toBe("bottom");
+  });
 });
 
 describe("transcriptOverflows", () => {

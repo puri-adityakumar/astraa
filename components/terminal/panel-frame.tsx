@@ -17,16 +17,20 @@ interface PanelFrameProps {
 }
 
 /**
- * Escape belongs to open overlays, including the prompt suggestions and
- * mobile drawer, before it can close the panel.
+ * Escape belongs to open overlays, including the prompt suggestions, the
+ * mobile drawer and the JSON command line mid-draft (its first Escape
+ * clears the input; the next one may close the panel), before it can close
+ * the panel.
  */
 function hasOpenOverlay(): boolean {
   return (
     document.getElementById("term-suggestions") !== null ||
-    document.querySelector("[data-term-drawer-open], dialog[open]") !== null ||
+    document.querySelector("[data-term-drawer-open]") !== null ||
+    document.querySelector("[data-json-command-open]") !== null ||
     document.querySelector(
       "[data-radix-popper-content-wrapper] [data-state='open'], [role='dialog'][data-state='open'], [role='alertdialog'][data-state='open']",
-    ) !== null
+    ) !== null ||
+    document.querySelector("dialog[open]") !== null
   );
 }
 

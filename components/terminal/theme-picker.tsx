@@ -34,6 +34,9 @@ export function ThemeTrigger({ open, onOpen }: { open: boolean; onOpen: () => vo
       aria-label={`Change flavour: ${name}`}
       title={`Change flavour: ${name}`}
       onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.stopPropagation();
+      }}
       className="term-trigger flex min-h-touch min-w-0 items-center rounded-lg border font-mono"
     >
       <Swatches theme={theme} />
@@ -131,6 +134,7 @@ export function ThemePicker({ onClose }: { onClose: () => void }) {
       aria-labelledby="term-picker-heading"
       aria-describedby={settings ? "term-config-keys" : "term-picker-hints"}
       className={settings ? "term-settings" : "term-flavours"}
+      onKeyDown={(event) => event.stopPropagation()}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

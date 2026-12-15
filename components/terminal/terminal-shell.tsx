@@ -13,7 +13,11 @@ import { appendHistoryEntry } from "@/lib/terminal/history";
 import { outputToLiveText } from "@/lib/terminal/live-text";
 import { parseInput } from "@/lib/terminal/parse";
 import { commandForSlug, resolveCommand, runInput } from "@/lib/terminal/registry";
-import { scrollAction, transcriptOverflows } from "@/lib/terminal/scroll-policy";
+import {
+  scrollAction,
+  transcriptOverflows,
+  type ScrollRequest,
+} from "@/lib/terminal/scroll-policy";
 import {
   appendScrollbackEntry,
   completeScrollbackEntry,
@@ -98,7 +102,7 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
   const { theme, setTheme } = useTerminalTheme();
   const mainRef = useRef<HTMLElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
-  const revealAnswerRef = useRef<number | null>(null);
+  const revealRef = useRef<{ id: number; request: ScrollRequest } | null>(null);
   const previousPanelRef = useRef<ToolSlug | "browser" | null>(
     initialComingSoon ? null : (initialTool ?? null),
   );
@@ -144,6 +148,12 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
     });
   };
 
+  const returnToPanel = useCallback(() => {
+    const target = mainRef.current?.querySelector<HTMLElement>("[data-term-panel]");
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "start" });
+  }, []);
+
   // Keep the newest output in view without pushing a freshly opened panel's
   // header (and its Esc hint) off the top: an opening or switching panel
   // scrolls to the top of the column, nonempty scrollback chases its newest
@@ -160,10 +170,13 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
     const panelKey = browser !== null ? "browser" : panel;
     const panelChanged = previousPanelRef.current !== panelKey;
     previousPanelRef.current = panelKey;
+    const reveal = revealRef.current;
+    revealRef.current = null;
     const action = scrollAction({
       panelOpen: panelKey !== null,
       panelChanged,
       hasEntries: entries.length > 0,
+      request: reveal && reveal.id === entries.at(-1)?.id ? reveal.request : null,
     });
     if (action === "panel") {
       const el = main.querySelector<HTMLElement>("[data-term-panel]");
@@ -186,12 +199,13 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
       main.scrollTo({ top: main.scrollHeight });
     } else if (action === "top") {
       main.scrollTo({ top: 0 });
-    } else if (revealAnswerRef.current === entries.at(-1)?.id) {
+    } else if (action === "refocus") {
+      returnToPanel();
+    } else if (action === "answer") {
       transcriptRef.current?.scrollIntoView({ block: "end" });
-      revealAnswerRef.current = null;
     }
     return undefined;
-  }, [entries, panel, browser]);
+  }, [entries, panel, browser, returnToPanel]);
 
   // The transcript is a scroll container, so keyboard users need a way to
   // move it (axe scrollable-region-focusable). It joins the tab order only
@@ -276,12 +290,13 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
           setBrowser(null);
           setConfigOpen(false);
           setRecovery(null);
+          if (result.slug === panel) revealRef.current = { id, request: "refocus" };
           open(result.slug);
         } else if (
           (panel || browser) &&
           (name === "help" || document.activeElement?.id === "term-prompt")
         ) {
-          revealAnswerRef.current = id;
+          revealRef.current = { id, request: "answer" };
         }
       }
       let output: OutputBlock[];
@@ -412,12 +427,7 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
                     <button
                       type="button"
                       className="mt-2 min-h-touch font-mono text-xs text-[var(--term-strong)]"
-                      onClick={() => {
-                        const target =
-                          mainRef.current?.querySelector<HTMLElement>("[data-term-panel]");
-                        target?.focus({ preventScroll: true });
-                        target?.scrollIntoView({ block: "start" });
-                      }}
+                      onClick={returnToPanel}
                     >
                       ↓ Return to panel
                     </button>
