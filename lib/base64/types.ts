@@ -6,6 +6,7 @@ export interface Base64Options {
 }
 export type Base64Status =
   | { kind: "idle" }
+  | { kind: "pending"; message: "Converting…" | "Reading file…" }
   | { kind: "valid"; inputBytes: number; outputBytes: number }
   | { kind: "invalid"; reason: string }
   | { kind: "error"; message: string };

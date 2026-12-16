@@ -66,9 +66,9 @@ export function CategoryTabs({ categories, active, idPrefix, onChange }: Categor
             onClick={() => onChange(category)}
             className={cn(
               "min-h-touch shrink-0 border-b-2 px-3 font-mono text-xs",
-              "hover:bg-term-surface focus-visible:bg-term-surface",
+              "hover:bg-[var(--term-low)] focus-visible:bg-[var(--term-low)]",
               selected
-                ? "border-term-accent text-term-fg"
+                ? "border-term-accent text-[var(--term-strong)]"
                 : "border-transparent text-term-muted hover:text-term-fg",
             )}
           >

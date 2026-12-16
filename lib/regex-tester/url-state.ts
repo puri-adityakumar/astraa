@@ -83,18 +83,25 @@ export function encodeState(state: UrlState): EncodeResult {
   return { hash: toBase64Url(bytes), truncated };
 }
 
-function isShortShape(value: unknown): value is ShortShape {
-  if (typeof value !== "object" || value === null) return false;
-  const record = value as Record<string, unknown>;
-  return (
-    typeof record.p === "string" &&
-    typeof record.f === "string" &&
-    typeof record.t === "string" &&
-    typeof record.r === "string"
-  );
+export function draftFragment(state: UrlState): string {
+  const { hash, truncated } = encodeState(state);
+  return truncated ? "" : `#${hash}`;
 }
 
-export function decodeState(hash: string): UrlState | null {
+export function isDraftFragment(hash: string, state: UrlState, automatic: boolean): boolean {
+  if (!hash || automatic) return true;
+  const encoded = encodeState(state);
+  return encoded.truncated && hash === `#${encoded.hash}`;
+}
+
+const SHARE_FIELDS = {
+  p: "pattern",
+  f: "flags",
+  t: "test",
+  r: "replacement",
+} as const;
+
+export function decodeState(hash: string): Partial<UrlState> | null {
   if (!hash) return null;
   const trimmed = hash.startsWith("#") ? hash.slice(1) : hash;
   if (!trimmed) return null;
@@ -112,11 +119,14 @@ export function decodeState(hash: string): UrlState | null {
   } catch {
     return null;
   }
-  if (!isShortShape(parsed)) return null;
-  return {
-    pattern: parsed.p,
-    flags: parsed.f,
-    test: parsed.t,
-    replacement: parsed.r,
-  };
+  if (typeof parsed !== "object" || parsed === null) return null;
+  const record = parsed as Record<string, unknown>;
+  const state: Partial<UrlState> = {};
+  for (const [key, field] of Object.entries(SHARE_FIELDS)) {
+    if (!Object.hasOwn(record, key)) continue;
+    const value = record[key];
+    if (typeof value !== "string") return null;
+    state[field] = value;
+  }
+  return Object.keys(state).length > 0 ? state : null;
 }

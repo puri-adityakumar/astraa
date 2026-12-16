@@ -2,7 +2,6 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
 import { PageTransition } from "@/components/ui/page-transition";
-import { LandingBackground } from "@/components/landing-background";
 import { SkipLink } from "@/components/skip-link";
 
 /**
@@ -18,8 +17,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       enableSystem
       disableTransitionOnChange
     >
-      <LandingBackground />
-      <div className="min-h-screen flex flex-col">
+      <div data-flavour="legacy" className="flex min-h-screen flex-col">
         <SkipLink />
         <Navigation />
         <main id="main-content" className="flex-1 w-full" tabIndex={-1}>

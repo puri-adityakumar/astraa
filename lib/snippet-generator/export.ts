@@ -1,3 +1,5 @@
+import { useSnippetGenerator } from "@/lib/stores/snippet-generator";
+import { fitCodeCanvas, SnippetCodeFitError } from "./code-composition";
 import type { ExportSize } from "./capture";
 
 export type { ExportSize };
@@ -28,13 +30,22 @@ export async function exportSnippet(
     cacheBust: true,
     quality: 1,
   };
+  const composition = node.querySelector<HTMLElement>("[data-snippet-composition]");
+  if (composition) {
+    const { aspect, padding, font: { size: fontSize } } = useSnippetGenerator.getState();
+    if (!fitCodeCanvas(node, composition, aspect, padding, fontSize)) {
+      throw new SnippetCodeFitError("Snippet code cannot fit legibly");
+    }
+  }
   let blob: Blob | null;
-  if (size) {
+  if (size || composition) {
+    const { width, height } = size ?? node.getBoundingClientRect();
     blob = await toBlob(node, {
       ...base,
-      width: size.width,
-      height: size.height,
+      width,
+      height,
       scale,
+      ...(composition ? { copyDefaultStyles: false } : {}),
     });
   } else {
     const { width, height } = node.getBoundingClientRect();

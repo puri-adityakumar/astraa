@@ -56,6 +56,7 @@ export function FontSection() {
           </span>
         </div>
         <Slider
+          thumbProps={{ "aria-label": "Snippet font size" }}
           value={[font.size]}
           min={12}
           max={20}

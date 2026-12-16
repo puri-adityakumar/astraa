@@ -42,27 +42,23 @@ function blockToString(block: OutputBlock): string {
   }
 }
 
-function expectedFallback(args: string): CommandResult {
+function expectedError(reason: string | RegExp) {
   return {
-    type: "fallback",
-    slug: "regex",
-    message: `I don't understand "${args}". Opening Regex…`,
+    type: "answer",
+    output: [{ type: "error", text: expect.stringMatching(reason) }],
   };
 }
 
 describe("regex command", () => {
-  it("opens the panel when called without args", async () => {
-    expect(await regexCommand.run("", ctx)).toEqual({
-      type: "open",
-      slug: "regex",
-    });
+  it.each(["", "   "])("shows inline usage for %j", async (input) => {
+    const text = outputText(await regexCommand.run(input, ctx));
+    expect(text).toContain("/regex /\\d+/g a1b22");
+    expect(text).toContain("/regex --open");
   });
 
-  it("opens the panel for whitespace-only args", async () => {
-    expect(await regexCommand.run("   ", ctx)).toEqual({
-      type: "open",
-      slug: "regex",
-    });
+  it("opens the workspace only on the standalone flag", async () => {
+    expect(await regexCommand.run(" --open  ", ctx)).toEqual({ type: "open", slug: "regex" });
+    expect(await regexCommand.run("--open data", ctx)).toEqual(expectedError("Use /pattern/flags"));
   });
 
   it("lists the match count with each value and index", async () => {
@@ -80,9 +76,7 @@ describe("regex command", () => {
   });
 
   it("answers No matches. when nothing matches", async () => {
-    expect(outputText(await regexCommand.run("/\\d+/g abc", ctx))).toBe(
-      "No matches.",
-    );
+    expect(outputText(await regexCommand.run("/\\d+/g abc", ctx))).toBe("No matches.");
   });
 
   it("matches without flags", async () => {
@@ -95,33 +89,36 @@ describe("regex command", () => {
     expect(text).toContain('"a/b" at index 0');
   });
 
-  it("falls back on an invalid pattern", async () => {
+  it("reports an invalid pattern inline", async () => {
     expect(await regexCommand.run("/(/ x", ctx)).toEqual(
-      expectedFallback("/(/ x"),
+      expectedError(/Unterminated group.*Check the pattern and flags\.$/),
     );
   });
 
-  it("falls back when the test text is missing", async () => {
+  it("asks for missing test text inline", async () => {
     expect(await regexCommand.run("/\\d+/g", ctx)).toEqual(
-      expectedFallback("/\\d+/g"),
+      expectedError("Add a space and the text to test."),
     );
   });
 
-  it("falls back when the test text is whitespace only", async () => {
-    expect(await regexCommand.run("/\\d+/g    ", ctx)).toEqual(
-      expectedFallback("/\\d+/g"),
-    );
+  it.each([
+    ["/X $/ X ", '"X " at index 0'],
+    ["/^ $/  ", '" " at index 0'],
+    ["/^$/ ", '"" at index 0'],
+    ["/^X\\t$/ X\t", '"X\\t" at index 0'],
+  ])("matches verbatim text in %j", async (input, match) => {
+    expect(outputText(await regexCommand.run(input, ctx))).toContain(match);
   });
 
-  it("falls back without a closing delimiter", async () => {
+  it("suggests syntax inline without a closing delimiter", async () => {
     expect(await regexCommand.run("/abc x", ctx)).toEqual(
-      expectedFallback("/abc x"),
+      expectedError("Use /pattern/flags"),
     );
   });
 
-  it("falls back on invalid flags", async () => {
+  it("reports invalid flags inline", async () => {
     expect(await regexCommand.run("/abc/q x", ctx)).toEqual(
-      expectedFallback("/abc/q x"),
+      expectedError(/Invalid flags.*Check the pattern and flags\.$/),
     );
   });
 
@@ -130,16 +127,21 @@ describe("regex command", () => {
     expect(runMatchesSafeMock).toHaveBeenCalledWith("\\d+", "g", "a1b22c333");
   });
 
-  it("falls back when the worker times out on a catastrophic pattern", async () => {
+  it.each([true, false])("reports a timeout inline (hard timeout: %s)", async (hardTimeout) => {
     runMatchesSafeMock.mockImplementationOnce(async () => ({
       results: [],
       elapsedMs: 1500,
       timedOut: true,
-      hardTimeout: true,
+      hardTimeout,
       capped: false,
     }));
     const result = await regexCommand.run("/(a+)+$/g aaaaaa", ctx);
-    expect(result).toEqual(expectedFallback("/(a+)+$/g aaaaaa"));
+    expect(result).toEqual(expectedError("Matching exceeded its time limit. Try a simpler pattern."));
+  });
+
+  it("returns a useful error if the worker fails", async () => {
+    runMatchesSafeMock.mockRejectedValueOnce(new Error("Worker unavailable"));
+    expect(await regexCommand.run("/a/ a", ctx)).toEqual(expectedError("Could not run the Regex worker"));
   });
 
   it("caps how many matches are listed", async () => {
@@ -195,6 +197,14 @@ describe("parseRegexArgs", () => {
       pattern: "a",
       flags: "g",
       text: " b  c",
+    });
+  });
+
+  it("keeps raw slashes inside a character class", () => {
+    expect(parseRegexArgs("/[/]/g a/b ")).toEqual({
+      pattern: "[/]",
+      flags: "g",
+      text: "a/b ",
     });
   });
 

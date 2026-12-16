@@ -1,14 +1,18 @@
 import { MetadataRoute } from "next";
 
 import { toolCategories } from "@/lib/tools";
-import { availableGames } from "@/lib/games";
+import { indexableGames } from "@/lib/games";
+import { toolMetadataBySlug } from "@/lib/site-metadata";
 
 const BASE_URL = "https://www.astraa.tech";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const toolEntries: MetadataRoute.Sitemap = toolCategories
     .flatMap((category) => category.items)
-    .filter((tool) => !tool.comingSoon)
+    .filter((tool) => {
+      const robots = toolMetadataBySlug[tool.path.split("/").at(-1) ?? ""]?.robots;
+      return !tool.comingSoon && !(typeof robots === "object" && robots?.index === false);
+    })
     .map((tool) => ({
       url: `${BASE_URL}${tool.path}`,
       lastModified: new Date(),
@@ -16,7 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     }));
 
-  const gameEntries: MetadataRoute.Sitemap = availableGames()
+  const gameEntries: MetadataRoute.Sitemap = indexableGames()
     .map((game) => ({
       url: `${BASE_URL}${game.path}`,
       lastModified: new Date(),
@@ -24,7 +28,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.7,
     }));
 
-  // The catalogue URL only earns a spot once a game is actually playable.
+  // The catalogue earns a spot once a playable game is also indexable.
   const catalogueEntry: MetadataRoute.Sitemap = gameEntries.length
     ? [
         {

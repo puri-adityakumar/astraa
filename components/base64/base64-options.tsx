@@ -1,47 +1,54 @@
 "use client";
 
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import type { Base64Mode, Base64Options } from "@/lib/base64";
 
 export interface Base64OptionsProps {
   mode: Base64Mode;
   options: Base64Options;
   onChange: (next: Base64Options) => void;
+  compact: boolean;
 }
 
 export function Base64OptionsRow({
   mode,
   options,
   onChange,
+  compact,
 }: Base64OptionsProps) {
+  const labelClass = cn(
+    "inline-flex min-h-touch cursor-pointer items-center gap-2",
+    compact ? "text-xs text-term-muted" : "text-sm text-muted-foreground",
+  );
+  const checkboxClass = cn(
+    "size-4 min-h-0 min-w-0 shrink-0",
+    compact ? "accent-term-accent" : "accent-primary",
+  );
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
-      <div className="flex items-center gap-2 min-h-touch">
-        <Checkbox
-          id="base64-url-safe"
+    <div
+      role="group"
+      aria-label="Format options"
+      className="grid grid-cols-2 gap-x-3 sm:flex sm:flex-wrap"
+    >
+      <label className={labelClass}>
+        <input
+          type="checkbox"
+          className={checkboxClass}
           checked={options.urlSafe}
-          onCheckedChange={(checked) =>
-            onChange({ ...options, urlSafe: checked === true })
-          }
+          onChange={(e) => onChange({ ...options, urlSafe: e.target.checked })}
         />
-        <Label htmlFor="base64-url-safe" className="cursor-pointer">
-          URL-safe (RFC 4648 §5)
-        </Label>
-      </div>
+        <span>URL-safe (RFC 4648 §5)</span>
+      </label>
       {mode === "encode" && (
-        <div className="flex items-center gap-2 min-h-touch">
-          <Checkbox
-            id="base64-wrap-76"
+        <label className={labelClass}>
+          <input
+            type="checkbox"
+            className={checkboxClass}
             checked={options.wrap76}
-            onCheckedChange={(checked) =>
-              onChange({ ...options, wrap76: checked === true })
-            }
+            onChange={(e) => onChange({ ...options, wrap76: e.target.checked })}
           />
-          <Label htmlFor="base64-wrap-76" className="cursor-pointer">
-            Wrap at 76 chars (MIME)
-          </Label>
-        </div>
+          <span>Wrap at 76 chars (MIME)</span>
+        </label>
       )}
     </div>
   );

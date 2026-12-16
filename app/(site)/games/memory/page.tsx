@@ -1,15 +1,22 @@
 import type { Metadata } from "next";
+import { gameRobots } from "@/lib/games";
 import { MemoryClient } from "@/components/games/memory-client";
 
 export const metadata: Metadata = {
-  title: "Memory Game",
+  title: { absolute: "Memory | astraa" },
   description:
-    "Test your memory by matching pairs of cards. Flip cards, find matches, and challenge yourself to beat the clock. Free browser-based memory game.",
-  robots: { index: false, follow: true },
+    "Flip cards and find all eight pairs in as few moves as you can. Play Astraa’s "
+    + "free Memory game with a keyboard or by touch, without a timer or a download.",
+  robots: gameRobots("/games/memory"),
   openGraph: {
-    title: "Memory Game",
-    description: "Match card pairs and test your memory online.",
+    title: "Memory | astraa",
+    description: "Match eight pairs in as few moves as you can. No timer, just you and the deck.",
     url: "/games/memory",
+  },
+  twitter: {
+    card: "summary",
+    title: "Memory | astraa",
+    description: "Find all eight pairs in Astraa’s untimed card-matching game.",
   },
   alternates: { canonical: "/games/memory" },
 };

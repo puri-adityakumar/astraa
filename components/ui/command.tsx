@@ -23,13 +23,32 @@ const Command = React.forwardRef<
 ));
 Command.displayName = CommandPrimitive.displayName;
 
-interface CommandDialogProps extends DialogProps { }
+interface CommandDialogProps extends DialogProps {
+  label: string;
+  onCloseAutoFocus: (event: Event) => void;
+}
 
-const CommandDialog = ({ children, ...props }: CommandDialogProps) => {
+const CommandDialog = ({ children, label, onCloseAutoFocus, ...props }: CommandDialogProps) => {
   return (
     <Dialog {...props}>
-      <DialogContent className="overflow-hidden p-0 shadow-lg transition-all duration-200 [&>button]:top-3 [&>button]:right-3">
-        <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
+      <DialogContent
+        aria-describedby={undefined}
+        onCloseAutoFocus={onCloseAutoFocus}
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+        className={cn(
+          "flex w-[calc(100%-1.5rem)] overflow-hidden rounded-lg p-0 shadow-lg",
+          "[&>button]:right-1 [&>button]:top-1 [&>button]:grid [&>button]:place-items-center",
+        )}
+      >
+        <Command
+          label={label}
+          className={cn(
+            "h-auto max-h-[calc(100dvh-2rem)] [&_[cmdk-input-wrapper]]:shrink-0",
+            "[&_[cmdk-input]]:h-[52px] [&_[cmdk-group]]:px-2 [&_[cmdk-item]]:py-2",
+            "[&_[cmdk-item]_svg]:size-5",
+          )}
+        >
           {children}
         </Command>
       </DialogContent>
@@ -41,7 +60,10 @@ const CommandInput = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Input>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
 >(({ className, ...props }, ref) => (
-  <div className="flex items-center border-b px-3" cmdk-input-wrapper="">
+  <div
+    className="flex items-center border-b px-3 focus-within:border-primary"
+    cmdk-input-wrapper=""
+  >
     <Search className="mr-2 h-4 w-4 shrink-0" />
     <CommandPrimitive.Input
       ref={ref}

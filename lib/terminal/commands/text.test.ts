@@ -14,9 +14,19 @@ function outputText(result: ReturnType<typeof runText>): string {
 }
 
 describe("runText", () => {
-  it("opens the panel for bare and whitespace args", () => {
-    expect(runText("")).toEqual({ type: "open", slug: "text" });
-    expect(runText("   ")).toEqual({ type: "open", slug: "text" });
+  it.each(["", "   "])("shows inline usage for %j", (input) => {
+    expect(runText(input)).toMatchObject({
+      type: "answer",
+      output: [
+        { type: "text", text: expect.stringContaining("/text 5 words") },
+        { type: "text", text: expect.stringContaining("/text --open") },
+      ],
+    });
+  });
+
+  it("opens the workspace only on the standalone flag", () => {
+    expect(runText(" --open  ")).toEqual({ type: "open", slug: "text" });
+    expect(runText("--open data")).toMatchObject({ type: "answer" });
   });
 
   it("answers 5 words with exactly the classic opening", () => {
@@ -50,34 +60,27 @@ describe("runText", () => {
     expect(outputText(runText("5 Words"))).toBe("Lorem ipsum dolor sit amet");
   });
 
-  it("falls back with the exact message for out-of-range counts", () => {
-    for (const input of ["0 words", "21 paragraphs", "1001 words", "-1 words"]) {
-      expect(runText(input)).toEqual({
-        type: "fallback",
-        slug: "text",
-        message: `I don't understand "${input}". Opening Text…`,
-      });
-    }
+  it.each([
+    ["0 words", "1–1000 words"],
+    ["21 paragraphs", "1–20 paragraphs"],
+    ["1001 words", "1–1000 words"],
+    ["-1 words", "1–1000 words"],
+    ["101 sentences", "1–100 sentences"],
+  ])("shows the actual range inline for %j", (input, range) => {
+    expect(runText(input)).toMatchObject({
+      type: "answer",
+      output: [{ type: "error", text: expect.stringContaining(range) }],
+    });
   });
 
-  it("falls back for non-numeric counts and bad units", () => {
-    for (const input of ["abc words", "five words", "5 zorp", "5.5 words"]) {
-      expect(runText(input)).toEqual({
-        type: "fallback",
-        slug: "text",
-        message: `I don't understand "${input}". Opening Text…`,
-      });
-    }
-  });
-
-  it("falls back for malformed grammars", () => {
-    for (const input of ["5", "words", "5 words please", "lorem ipsum dolor"]) {
-      expect(runText(input)).toEqual({
-        type: "fallback",
-        slug: "text",
-        message: `I don't understand "${input}". Opening Text…`,
-      });
-    }
+  it.each([
+    "abc words", "five words", "5 zorp", "5.5 words",
+    "5", "words", "5 words please", "lorem ipsum dolor",
+  ])("shows inline syntax for %j", (input) => {
+    expect(runText(input)).toMatchObject({
+      type: "answer",
+      output: [{ type: "error", text: expect.stringContaining("/text 5 words") }],
+    });
   });
 });
 

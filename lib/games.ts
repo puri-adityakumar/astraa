@@ -1,4 +1,4 @@
-import { Gamepad2, Brain } from "lucide-react"
+import { Brain, Compass, Gamepad2 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
 export type Game = {
@@ -7,57 +7,66 @@ export type Game = {
   path: string
   icon: LucideIcon
   comingSoon?: boolean
+  noindex?: boolean
 }
 
 export const games: Game[] = [
   // Arcade Games
   {
     name: "Snake",
-    description: "Classic snake game",
+    description: "Steer with arrow keys or touch, collect diamonds, and try to fill the board.",
     path: "/games/snake",
     icon: Gamepad2,
-    comingSoon: true
+    noindex: true,
   },
   {
     name: "Dino Jump",
-    description: "Chrome's famous dinosaur game",
+    description: "Astraa’s local runner: hop Pip over survey markers.",
     path: "/games/dino",
     icon: Gamepad2,
-    comingSoon: true
+    noindex: true,
   },
   {
-    name: "Pacman",
-    description: "Classic arcade maze game",
+    name: "Wayfinder",
+    description: "Light three beacons, open the exit, and chart a new maze. No timer.",
     path: "/games/pacman",
-    icon: Gamepad2,
-    comingSoon: true
+    icon: Compass,
+    noindex: true,
   },
 
   // Puzzle Games
   {
-    name: "Memory Game",
-    description: "Test your memory with card matching",
+    name: "Memory",
+    description: "Find eight pairs in as few moves as you can. No timer.",
     path: "/games/memory",
     icon: Brain,
-    comingSoon: true
+    noindex: true,
   },
   {
     name: "Sudoku",
-    description: "Classic number placement puzzle",
+    description: "Solve three classic 9×9 puzzles with Undo and a larger-cell view. No timer.",
     path: "/games/sudoku",
     icon: Brain,
-    comingSoon: true
+    noindex: true,
   },
   {
     name: "Word Search",
-    description: "Find hidden words in a grid",
+    description: "Find five hidden words in each of six untimed grids. Tap, drag, or use keys.",
     path: "/games/word-search",
     icon: Brain,
-    comingSoon: true
+    noindex: true,
   }
 ]
 
 /** Registry entries that are playable today, in registry order. */
 export function availableGames(list: readonly Game[] = games): Game[] {
   return list.filter((game) => !game.comingSoon);
+}
+
+export function indexableGames(list: readonly Game[] = games): Game[] {
+  return availableGames(list).filter((game) => !game.noindex);
+}
+
+export function gameRobots(path: string): { index: boolean; follow: true } {
+  return { index: indexableGames().some((game) => game.path === path), follow: true };
 }

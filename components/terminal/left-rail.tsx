@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Compass, Github, Monitor, Shield } from "lucide-react";
+import { Compass, Github, Keyboard, Monitor, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { switchToLegacyFlavour } from "./flavour-switch";
 import { SponsorSlot } from "./sponsor-slot";
+import { ThemeTrigger } from "./theme-picker";
 
 const SITE_LINKS = [
   { href: "/explore", label: "Explore", icon: Compass },
@@ -17,7 +18,25 @@ const ICON_CLASS =
   "text-term-muted hover:bg-term-surface2 hover:text-term-fg " +
   "focus-visible:bg-term-surface2 focus-visible:text-term-fg";
 
-export function SiteIcons({ onNavigate }: { onNavigate?: () => void }) {
+interface SiteIconsProps {
+  onHelp: () => void;
+  onNavigate?: () => void;
+}
+
+export function WebSwitch() {
+  return (
+    <button
+      type="button"
+      onClick={switchToLegacyFlavour}
+      className={cn(ICON_CLASS, "w-full gap-2 font-mono text-xs")}
+    >
+      <Monitor aria-hidden="true" className="size-4" />
+      Switch to Web
+    </button>
+  );
+}
+
+export function SiteIcons({ onNavigate, onHelp }: SiteIconsProps) {
   return (
     <nav aria-label="Site" className="flex items-center justify-between gap-1">
       {SITE_LINKS.map(({ href, label, icon: Icon }) => (
@@ -34,18 +53,26 @@ export function SiteIcons({ onNavigate }: { onNavigate?: () => void }) {
       ))}
       <button
         type="button"
-        aria-label="Legacy UI"
-        title="Legacy UI"
-        onClick={switchToLegacyFlavour}
+        aria-label="Command help"
+        title="Command help"
+        onClick={onHelp}
         className={ICON_CLASS}
       >
-        <Monitor aria-hidden="true" className="h-4 w-4" />
+        <Keyboard aria-hidden="true" className="size-4" />
       </button>
     </nav>
   );
 }
 
-export function LeftRail({ inert = false }: { inert?: boolean }) {
+interface LeftRailProps {
+  inert: boolean;
+  pickerOpen: boolean;
+  onPickerOpen: () => void;
+  onHome: () => void;
+  onHelp: () => void;
+}
+
+export function LeftRail({ inert, pickerOpen, onPickerOpen, onHome, onHelp }: LeftRailProps) {
   return (
     <aside
       aria-label="Astraa"
@@ -60,14 +87,26 @@ export function LeftRail({ inert = false }: { inert?: boolean }) {
           aria-label="Astraa"
           className="select-none whitespace-nowrap font-pixel text-xl text-term-fg"
         >
-          astraa
+          <button
+            type="button"
+            aria-label="Astraa home"
+            className="-my-2 flex min-h-touch items-center"
+            onClick={onHome}
+          >
+            astraa
+          </button>
         </h1>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
         <SponsorSlot />
+        <h2 className="mb-2 mt-6 font-mono text-xs text-term-muted">Flavour</h2>
+        <ThemeTrigger open={pickerOpen} onOpen={onPickerOpen} />
+        <div className="mt-2">
+          <WebSwitch />
+        </div>
       </div>
       <div className="border-t border-term-surface2 px-4 py-3">
-        <SiteIcons />
+        <SiteIcons onHelp={onHelp} />
       </div>
     </aside>
   );

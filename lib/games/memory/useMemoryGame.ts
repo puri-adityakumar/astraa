@@ -1,86 +1,36 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import type { Card, GameState } from "./types";
-
-const EMOJIS = ["🎮", "🎲", "🎯", "🎪", "🎨", "🎭", "🎸", "🚀"];
-
-export function shuffleCards(): Card[] {
-  const pairs = [...EMOJIS, ...EMOJIS];
-  for (let i = pairs.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pairs[i], pairs[j]] = [pairs[j]!, pairs[i]!];
-  }
-  return pairs.map((value, id) => ({ id, value, isFlipped: false, isMatched: false }));
-}
+import { useEffect, useRef, useState } from "react";
+import { flip, newRound, resolveTurn } from "./memory-game";
+import type { GameState } from "./types";
 
 export function useMemoryGame() {
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [gameState, setGameState] = useState<GameState>(() => ({
-    cards: shuffleCards(),
-    flippedCards: [],
-    isGameOver: false,
-    moves: 0,
-    matches: 0,
-  }));
+  const [gameState, setGameState] = useState<GameState | null>(null);
+  const pending = gameState?.flippedCards;
 
-  const flipCard = (card: Card) => {
-    setGameState((prev) => {
-      const currentCard = prev.cards.find((candidate) => candidate.id === card.id);
-      if (!currentCard || currentCard.isMatched || currentCard.isFlipped ||
-        prev.flippedCards.length === 2) return prev;
-      const flippedCards = [...prev.flippedCards, currentCard];
-      return {
-        ...prev,
-        cards: prev.cards.map((candidate) =>
-          candidate.id === card.id ? { ...candidate, isFlipped: true } : candidate,
-        ),
-        flippedCards,
-        moves: prev.moves + (flippedCards.length === 2 ? 1 : 0),
-      };
-    });
+  const flipCard = (id: number) => {
+    setGameState((prev) => prev ? flip(prev, id) : prev);
   };
 
   useEffect(() => {
-    const [first, second] = gameState.flippedCards;
+    if (!pending) return;
+    const [first, second] = pending;
     if (!first || !second) return;
-    const matched = first.value === second.value;
-
-    timeoutRef.current = setTimeout(() => {
-      timeoutRef.current = null;
-      setGameState((prev) => {
-        if (prev.flippedCards[0] !== first || prev.flippedCards[1] !== second) return prev;
-        const matches = prev.matches + (matched ? 1 : 0);
-        return {
-          ...prev,
-          cards: prev.cards.map((card) =>
-            card.id === first.id || card.id === second.id
-              ? { ...card, isMatched: matched, isFlipped: matched }
-              : card,
-          ),
-          flippedCards: [],
-          matches,
-          isGameOver: matches === EMOJIS.length,
-        };
-      });
-    }, matched ? 500 : 1000);
-
+    const timeout = setTimeout(() => {
+      setGameState((prev) => prev ? resolveTurn(prev, pending) : prev);
+    }, first.value === second.value ? 500 : 1000);
+    timeoutRef.current = timeout;
     return () => {
-      if (timeoutRef.current !== null) clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
+      clearTimeout(timeout);
+      if (timeoutRef.current === timeout) timeoutRef.current = null;
     };
-  }, [gameState.flippedCards]);
+  }, [pending]);
 
   const resetGame = () => {
     if (timeoutRef.current !== null) clearTimeout(timeoutRef.current);
     timeoutRef.current = null;
-    setGameState({
-      cards: shuffleCards(),
-      flippedCards: [],
-      isGameOver: false,
-      moves: 0,
-      matches: 0,
-    });
+    setGameState(newRound());
   };
 
   return { gameState, flipCard, resetGame };

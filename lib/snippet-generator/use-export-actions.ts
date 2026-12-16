@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 // import * as Sentry from "@sentry/nextjs";
 import { useToast } from "@/components/ui/use-toast";
 import { logError, getUserFriendlyError } from "@/lib/error-handler";
+import { SNIPPET_FIT_MESSAGE, SnippetCodeFitError } from "./code-composition";
 import {
   exportSnippet,
   downloadBlob,
@@ -41,6 +42,20 @@ export function useExportActions(
     setClipboardSupported(isClipboardSupported());
   }, []);
 
+  const reportError = (error: unknown, context: string) => {
+    if (error instanceof SnippetCodeFitError) {
+      toast({
+        title: "Code won’t fit legibly",
+        description: SNIPPET_FIT_MESSAGE,
+        variant: "destructive",
+      });
+      return;
+    }
+    const details = getUserFriendlyError(error);
+    toast({ title: details.title, description: details.message, variant: "destructive" });
+    logError(error, { context });
+  };
+
   const doDownload = async (scale: ExportScale) => {
     const node = getNode();
     if (!node) return;
@@ -54,14 +69,8 @@ export function useExportActions(
       //   },
       // );
       toast({ title: "Downloaded", description: `PNG ${scale}× saved.` });
-    } catch (e) {
-      const details = getUserFriendlyError(e);
-      toast({
-        title: details.title,
-        description: details.message,
-        variant: "destructive",
-      });
-      logError(e, { context: "snippet-generator/export-download" });
+    } catch (error) {
+      reportError(error, "snippet-generator/export-download");
     } finally {
       setPending(null);
     }
@@ -80,14 +89,8 @@ export function useExportActions(
       //   },
       // );
       toast({ title: "Copied", description: "PNG copied to clipboard." });
-    } catch (e) {
-      const details = getUserFriendlyError(e);
-      toast({
-        title: details.title,
-        description: details.message,
-        variant: "destructive",
-      });
-      logError(e, { context: "snippet-generator/export-clipboard" });
+    } catch (error) {
+      reportError(error, "snippet-generator/export-clipboard");
     } finally {
       setPending(null);
     }

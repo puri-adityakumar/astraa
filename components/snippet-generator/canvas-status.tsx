@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useSnippetGenerator } from "@/lib/stores/snippet-generator";
 import { LANGUAGES, THEMES } from "@/lib/snippet-generator/defaults";
 
@@ -30,7 +31,7 @@ function formatBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function CanvasStatus() {
+export function CanvasStatus({ compact = false }: { compact?: boolean }) {
   const aspect = useSnippetGenerator((s) => s.aspect);
   const theme = useSnippetGenerator((s) => s.theme);
   const font = useSnippetGenerator((s) => s.font);
@@ -42,29 +43,35 @@ export function CanvasStatus() {
   const themeName = THEMES.find((t) => t.id === theme)?.name ?? theme;
   const langName = LANGUAGES.find((l) => l.id === language)?.name ?? language;
   const estSize = estimateBytes(aspect.w, aspect.h, 2);
+  const chipClass = compact ? "border-none px-0" : "rounded-full border border-border/60 bg-background px-2";
 
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground">
+    <div className={cn(
+      "mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 text-[11px]",
+      compact
+        ? "border-t border-term-surface2 font-mono text-term-muted"
+        : "rounded-md border bg-muted/30 px-3 text-muted-foreground",
+    )}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono tabular-nums text-foreground">
           {aspect.w} × {aspect.h}
         </span>
         {mode === "code" && (
           <>
-            <Chip>{themeName}</Chip>
-            <Chip>{langName}</Chip>
-            <Chip>
+            <Chip className={chipClass}>{themeName}</Chip>
+            <Chip className={chipClass}>{langName}</Chip>
+            <Chip className={chipClass}>
               <span className="font-mono">{font.family}</span> · {font.size}px
             </Chip>
           </>
         )}
-        <Chip>
+        <Chip className={chipClass}>
           padding <span className="font-mono tabular-nums">{padding}</span>
         </Chip>
       </div>
       <div className="flex items-center gap-2">
         {fontsReady && (
-          <Chip>
+          <Chip className={chipClass}>
             <Check className="h-3 w-3 text-success" aria-hidden />
             fonts ready
           </Chip>
@@ -75,9 +82,9 @@ export function CanvasStatus() {
   );
 }
 
-function Chip({ children }: { children: React.ReactNode }) {
+function Chip({ children, className }: { children: React.ReactNode; className: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background px-2 py-0.5 text-[11px]">
+    <span className={cn("inline-flex items-center gap-1 py-0.5", className)}>
       {children}
     </span>
   );

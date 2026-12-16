@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ViewTabs } from "./view-tabs";
-import { Toolbar } from "./toolbar";
+import { SquareTerminal } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { ViewPicker, ViewTabs } from "./view-tabs";
+import { CompactToolbar, Toolbar } from "./toolbar";
 import { StatusBar } from "./status-bar";
 import { TextView } from "./text-view";
 import { TreeView } from "./tree-view";
@@ -15,10 +18,11 @@ import {
 } from "./terminal/json-terminal-context";
 import { JsonTerminalFrame } from "./terminal/json-terminal-frame";
 import { JsonPanes } from "./terminal/json-panes";
-import { JsonCommandBar } from "./terminal/json-command-bar";
+import { JsonCommandBar, useJsonCommandLine } from "./terminal/json-command-bar";
 import { useJsonEditor } from "@/lib/stores/json-editor";
 import { useToolSettings } from "@/lib/stores/tool-settings";
 import { createParseClient, type ParseClient } from "@/lib/json/parse-client";
+import { parseJson } from "@/lib/json/numbers";
 import { logError } from "@/lib/error-handler";
 
 type JsonEditorVariant = "page" | "panel";
@@ -31,65 +35,86 @@ interface JsonEditorClientProps {
 const skipToCommand = (
   <a
     href="#json-command-input"
-    className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-20 focus:rounded-sm focus:border focus:bg-muted focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:text-foreground"
+    className="sr-only hidden focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-20 focus:rounded-sm focus:border focus:bg-muted focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:text-foreground lg:block"
   >
     Skip to command line
   </a>
 );
 
-/**
- * The framed tool: panes (active view + tree side), command cluster and
- * status line inside JsonTerminalFrame. Mounted inside JsonTerminalProvider.
- */
 function FrameShell({ variant }: { variant: JsonEditorVariant }) {
   const view = useJsonEditor((s) => s.view);
   const { panesOpen } = useJsonTerminal();
-
-  const activeView =
-    view === "text" ? (
-      <TextView />
-    ) : view === "tree" ? (
-      <TreeView />
-    ) : view === "convert" ? (
-      <ConvertView />
-    ) : (
-      <GenerateView />
-    );
-  // Exactly one TreeView stays mounted: while its tab is active it IS the
-  // main pane, otherwise it lives in the side pane (md panes / lg split).
-  const side = view === "tree" ? null : <TreeView />;
-  // One command bar instance, routed by variant: the panel pins it in the
-  // frame's sticky bottom cluster; the page renders it through JsonPanes so
-  // the lg split can pin it at the bottom of the right column (DECISION #2)
-  // while below lg it flows at the frame's bottom edge.
-  const commandBar = <JsonCommandBar variant={variant} hasSide={side !== null} />;
+  const panel = variant === "panel";
+  const line = useJsonCommandLine({ variant, hasSide: view !== "tree" });
+  const commandBar = <JsonCommandBar variant={variant} line={line} />;
 
   return (
     <JsonTerminalFrame
       variant={variant}
-      title="json"
       main={
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <ViewTabs />
-            <Toolbar />
+        <div
+          className={cn(
+            "flex min-h-0 min-w-0 flex-1 flex-col gap-2 lg:gap-4",
+            panel && "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:flex-row",
+          )}
+        >
+          <div
+            className={cn(
+              "flex items-center gap-1 lg:gap-3",
+              panel && [
+                "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:shrink-0",
+                "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:flex-col",
+                "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:items-stretch",
+              ],
+            )}
+          >
+            <ViewPicker panel={panel} />
+            <ViewTabs panel={panel} />
+            {panel ? (
+              <Button
+                type="button"
+                variant="outline"
+                aria-haspopup="dialog"
+                className="ml-auto min-h-touch px-3 font-mono text-sm"
+                onClick={(event) => line.openDialog(event.currentTarget)}
+              >
+                <SquareTerminal aria-hidden />
+                Commands
+              </Button>
+            ) : (
+              <CompactToolbar
+                run={line.run}
+                openCommands={line.openDialog}
+                showPanes={!line.panesUnavailable}
+                textView={view === "text"}
+              />
+            )}
           </div>
+          {!panel && <Toolbar run={line.run} />}
           <JsonPanes
+            view={view}
             variant={variant}
+            desktop={line.isLg}
             panesOpen={panesOpen}
-            main={activeView}
-            {...(variant === "page" ? { command: commandBar } : {})}
-            {...(side ? { side } : {})}
+            content={{
+              text: <TextView panel={panel} />,
+              ...(view === "tree" ? { tree: <TreeView /> } : {}),
+              ...(view === "convert" ? { convert: <ConvertView /> } : {}),
+              ...(view === "generate" ? { generate: <GenerateView /> } : {}),
+            }}
+            {...(!panel ? { command: commandBar } : {})}
+            {...(view !== "tree" ? { side: <TreeView /> } : {})}
           />
+          {panel && commandBar}
         </div>
       }
-      {...(variant === "panel" ? { command: commandBar } : {})}
       status={<StatusBar />}
     />
   );
 }
 
 export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
+  const draftReady = useJsonEditor((s) => s.draftReady);
   const text = useJsonEditor((s) => s.text);
   const setParseResult = useJsonEditor((s) => s.setParseResult);
   const updateToolUsage = useToolSettings((s) => s.updateToolUsage);
@@ -117,6 +142,7 @@ export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
   }, []);
 
   useEffect(() => {
+    if (!draftReady) return;
     let cancelled = false;
     const isCurrent = () => !cancelled && useJsonEditor.getState().text === text;
     window.clearTimeout(debounceRef.current);
@@ -126,7 +152,7 @@ export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
           const result = await clientRef.current.parse(text);
           if (result && isCurrent()) setParseResult(result.value, result.diagnostics);
         } else {
-          const value = text.trim() === "" ? null : JSON.parse(text);
+          const value = text.trim() === "" ? null : parseJson(text);
           if (isCurrent()) setParseResult(value, []);
         }
       } catch (e) {
@@ -144,12 +170,11 @@ export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
       cancelled = true;
       window.clearTimeout(debounceRef.current);
     };
-  }, [text, setParseResult]);
+  }, [draftReady, text, setParseResult]);
 
   if (variant === "panel") {
     return (
       <div data-json-tool className="w-full">
-        {skipToCommand}
         <JsonTerminalProvider>
           <FrameShell variant={variant} />
         </JsonTerminalProvider>
@@ -159,21 +184,32 @@ export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
   }
 
   return (
-    <div
-      data-json-tool
-      className="container px-4 sm:px-6 max-w-[1400px] pt-24 pb-12 space-y-8"
-    >
+    <div data-json-tool className={cn(
+      "container max-w-[1400px] space-y-4 px-4 pb-12 pt-[3.75rem] max-[374px]:px-0 sm:px-6",
+      "lg:space-y-8 lg:pt-16",
+      "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:pt-12",
+    )}>
       {skipToCommand}
-      <div className="space-y-4 text-center sm:text-left">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+      <div className={cn(
+        "space-y-2 text-center sm:text-left lg:space-y-4",
+        "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:flex",
+        "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:items-center",
+        "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:gap-3",
+        "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:space-y-0",
+      )}>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           JSON Editor
         </h1>
-        <p className="text-muted-foreground text-base sm:text-lg">
-          Edit, format, convert and generate types from JSON. Tree view,
-          YAML/CSV/Markdown converters, TypeScript and Zod generators. Up to
-          50&nbsp;MB, parsed off the main thread.
+        <p className="max-w-2xl text-sm text-muted-foreground lg:text-lg">
+          Paste JSON or drop a file up to 50 MB.
+          <span className="hidden lg:inline">
+            {" "}Edit in Text or Tree, convert to YAML, CSV or Markdown, or generate types and schemas.
+          </span>
         </p>
-        <p className="text-xs text-muted-foreground/70">
+        <p className={cn(
+          "text-xs text-muted-foreground",
+          "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:sr-only",
+        )}>
           All processing happens locally in your browser
         </p>
       </div>

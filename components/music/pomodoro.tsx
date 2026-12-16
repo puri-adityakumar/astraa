@@ -1,80 +1,79 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
-import { Timer, RefreshCw } from "lucide-react"
+import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
+import { controlTimer, formatTime, remainingTime, timerStatus } from "@/lib/music/session";
+import { currentStudio, updateStudio } from "@/lib/music/studio-store";
+import { studioControl, studioMuted } from "./studio-styles";
+import type { StudioVariant } from "./studio-styles";
+import type { FocusTimer } from "@/lib/music/session";
 
-const WORK_TIME = 25 * 60 // 25 minutes in seconds
-const BREAK_TIME = 5 * 60 // 5 minutes in seconds
-
-export function Pomodoro() {
-  const [timer, setTimer] = useState({
-    timeLeft: WORK_TIME,
-    isRunning: false,
-    isBreak: false,
-  });
-  const { timeLeft, isRunning, isBreak } = timer;
+export function Pomodoro({ timer, variant }: { timer: FocusTimer; variant: StudioVariant }) {
+  const [now, setNow] = useState(0);
+  const running = timer.endsAt !== null;
+  const panel = variant === "panel";
+  const phase = timer.phase === "focus" ? "Focus" : "Break";
 
   useEffect(() => {
-    if (!isRunning) return;
-    const interval = setInterval(() => {
-      setTimer((prev) => {
-        if (!prev.isRunning) return prev;
-        if (prev.timeLeft <= 1) {
-          return {
-            timeLeft: prev.isBreak ? WORK_TIME : BREAK_TIME,
-            isBreak: !prev.isBreak,
-            isRunning: false,
-          };
-        }
-        return { ...prev, timeLeft: prev.timeLeft - 1 };
-      });
-    }, 1000);
+    function tick() {
+      const time = Date.now();
+      currentStudio(time);
+      setNow(time);
+    }
+    tick();
+    if (!running) return;
+    const interval = window.setInterval(tick, 250);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [running]);
 
-    return () => clearInterval(interval)
-  }, [isRunning])
-
-  const toggleTimer = () => {
-    setTimer((prev) => ({ ...prev, isRunning: !prev.isRunning }));
-  }
-
-  const resetTimer = () => {
-    setTimer({ timeLeft: WORK_TIME, isBreak: false, isRunning: false });
-  }
-
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60)
-    const secs = seconds % 60
-    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`
+  function act(action: "start" | "pause" | "reset") {
+    const time = Date.now();
+    setNow(time);
+    updateStudio((current) => ({ ...current, timer: controlTimer(current.timer, action, time) }));
   }
 
   return (
-    <Card className="p-6 glass">
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold flex items-center gap-2">
-            <Timer className="h-5 w-5" />
-            Pomodoro Timer
-          </h2>
-          <span className="text-sm text-muted-foreground">
-            {isBreak ? "Break Time" : "Work Time"}
-          </span>
-        </div>
-
-        <div className="text-4xl font-mono text-center py-4">
-          {formatTime(timeLeft)}
-        </div>
-
-        <div className="flex justify-center gap-2">
-          <Button onClick={toggleTimer}>
-            {isRunning ? "Pause" : "Start"}
-          </Button>
-          <Button variant="outline" onClick={resetTimer}>
-            <RefreshCw className="h-4 w-4" />
-          </Button>
+    <section aria-labelledby="lofi-timer" className="min-w-0 space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id="lofi-timer" className={panel ? "text-sm font-medium" : "text-lg font-semibold"}>
+          {panel ? "timer" : "Focus timer"}
+        </h2>
+        <p role="status" className={cn("text-xs", studioMuted(variant))}>
+          {phase} · {timerStatus(timer)}
+        </p>
+      </div>
+      <div className={cn(
+        "flex flex-wrap items-center gap-x-3 gap-y-2",
+        panel ? "sm:gap-x-6" : "justify-between",
+      )}>
+        <span role="timer" aria-label={`${phase} time remaining`} className={cn(
+          "font-mono leading-none tabular-nums",
+          panel ? "text-3xl text-term-accent" : "text-[2.5rem] text-primary sm:text-6xl",
+        )}>
+          {formatTime(remainingTime(timer, now))}
+        </span>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={studioControl(variant, true)}
+            onClick={() => act(running ? "pause" : "start")}
+          >
+            {running ? "Pause timer" : "Start timer"}
+          </button>
+          <button type="button" className={studioControl(variant)} onClick={() => act("reset")}>
+            Reset
+          </button>
         </div>
       </div>
-    </Card>
-  )
+      {!panel && (
+        <p className={cn("text-xs", studioMuted(variant))}>
+          25 min focus · 5 min break. Start each interval when you’re ready.
+        </p>
+      )}
+    </section>
+  );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Upload, Trash2, Check, AlertCircle } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -38,6 +38,9 @@ function normalizeHex(value: string): string {
 }
 
 export function BgSection() {
+  const hexId = useId();
+  const colorFromId = useId();
+  const colorToId = useId();
   const bg = useSnippetGenerator((s) => s.background);
   const setBg = useSnippetGenerator((s) => s.setBackground);
   const { toast } = useToast();
@@ -134,7 +137,7 @@ export function BgSection() {
               }}
             />
             <div>
-              <Label className="sr-only" htmlFor="bg-solid-hex">Hex</Label>
+              <Label className="sr-only" htmlFor={hexId}>Hex</Label>
               <div
                 className={cn(
                   "flex items-center gap-2 rounded-md border bg-background px-2 py-1.5",
@@ -148,7 +151,7 @@ export function BgSection() {
                   aria-hidden
                 />
                 <input
-                  id="bg-solid-hex"
+                  id={hexId}
                   value={hexValue}
                   onChange={(e) => setHexDraft(e.target.value)}
                   onBlur={() => {
@@ -207,9 +210,9 @@ export function BgSection() {
           <>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <Label htmlFor="gr-from">From</Label>
+                <Label htmlFor={colorFromId}>From</Label>
                 <Input
-                  id="gr-from"
+                  id={colorFromId}
                   value={bg.from}
                   onChange={(e) => setBg({ ...bg, from: e.target.value })}
                   spellCheck={false}
@@ -217,9 +220,9 @@ export function BgSection() {
                 />
               </div>
               <div>
-                <Label htmlFor="gr-to">To</Label>
+                <Label htmlFor={colorToId}>To</Label>
                 <Input
-                  id="gr-to"
+                  id={colorToId}
                   value={bg.to}
                   onChange={(e) => setBg({ ...bg, to: e.target.value })}
                   spellCheck={false}
@@ -230,6 +233,7 @@ export function BgSection() {
             <div>
               <Label>Angle ({bg.angle}°)</Label>
               <Slider
+                thumbProps={{ "aria-label": "Gradient angle" }}
                 value={[bg.angle]}
                 min={0}
                 max={360}
@@ -250,7 +254,6 @@ export function BgSection() {
       <TabsContent value="image" className="space-y-3 pt-3">
         <input
           ref={fileInput}
-          id="bg-image-input"
           type="file"
           accept="image/png,image/jpeg,image/webp"
           className="hidden"
@@ -284,6 +287,7 @@ export function BgSection() {
             <div>
               <Label>Opacity ({Math.round(bg.opacity * 100)}%)</Label>
               <Slider
+                thumbProps={{ "aria-label": "Background image opacity" }}
                 value={[bg.opacity * 100]}
                 min={10}
                 max={100}

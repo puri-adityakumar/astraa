@@ -33,8 +33,8 @@
 ## Quick Start
 
 ### Prerequisites
-- **Node.js**: v18.17.0 or higher
-- **Package Manager**: npm, pnpm, or yarn
+- **Node.js**: 20.20.2 for the verified local build
+- **Package manager**: npm, using the checked-in lockfile
 
 ### Installation
 
@@ -46,7 +46,7 @@
 
 2. **Install dependencies**
    ```bash
-   npm install
+   npm ci --ignore-scripts --no-audit --no-fund
    ```
 
 3. **Start the development server**
@@ -56,38 +56,46 @@
 
 Open [http://localhost:3000](http://localhost:3000) to view the app.
 
-## The Terminal Flavour
+## Terminal and Web
 
-The home page and all tool pages open in a **terminal-style interface by default**: a
-`guest@astraa >` prompt, flanking side panels of tool keys, and a pixel-font ASTRAA banner. Everything
-runs locally in your browser — tools are driven by slash commands, either answered inline in
-the scrollback or opened in a panel.
+The home page and tool pages open in **Terminal** by default. Type an expression or a slash
+command at the prompt. Quick results stay in the transcript; editors and other workspaces
+open when requested. **Web** offers graphical controls for the same tools. Most tool inputs
+stay in your browser, but features such as online rates and the Terminal Browser use the network.
 
 ### Slash commands
 
 | Command | Aliases | Example | What happens |
 |---------|---------|---------|--------------|
-| `/calculator` | `/calc` | `/calculator 2+2` | Inline answer `= 4`; bare `/calculator` opens the calculator panel |
+| `/calculator` | `/calc` | `2 + 2` · `/calc --deg sin(90)` | Inline math; no Terminal keypad |
 | `/units` | `/unit`, `/convert` | `/units 10 km to mi` | Inline answer `10 km = 6.2137 mi` |
 | `/base64` | `/b64` | `/base64 hello` · `/base64 decode aGVsbG8=` | Encodes/decodes Base64 inline |
 | `/hash` | — | `/hash hello` · `/hash md5 hello` | Inline digest (sha256 by default) |
 | `/regex` | `/re` | `/regex /\d+/g a1b22c333` | Match count and matches inline |
 | `/json` | — | `/json {"a":1}` | Validates and pretty-prints JSON inline |
-| `/password` | `/pw`, `/pass` | `/password` · `/password 24` | Generates a password inline, shown masked |
-| `/currency` | `/fx` | `/currency 100 USD to EUR` | Inline fiat conversion at live rates; crypto opens the panel |
+| `/password` | `/pw`, `/pass` | `/password --length 24` · `/pw --pin 6` | Generates a masked result, with explicit reveal and copy |
+| `/currency` | `/fx` | `/currency 100 USD to EUR` | Inline online fiat quote; use `/currency --open` for comparisons or crypto |
 | `/text` | `/lorem` | `/text 50 words` · `/text 3 paragraphs` | Generates lorem ipsum placeholder text locally |
 | `/image` | `/img` | `/image` | Opens the image resizer panel |
 | `/markdown` | `/md` | `/markdown` | Opens the markdown editor panel |
 | `/snippet` | `/snippets` | `/snippet` | Opens the code snippet generator panel |
-| `/music`, `/sql` | — | `/music` | Coming soon |
+| `/sql` | — | `/sql format select id from samples` · `/sql --open` | Formats or checks a supported statement without executing it |
+| `/music` | `/lofi` | `/lofi status` · `/music timer start` · `/music --open` | Inline focus timer and status; choose Play in the workspace for local audio |
 | `/browser` | `/web` | `/browser` · `/browser example.com` | Opens a web page in the side browser panel; bare hosts get `https://` |
 | `/help` | — | `/help` · `/help calculator` | Lists every command with usage |
 | `/clear` | — | `/clear` | Clears the screen (also `Ctrl+L`) |
 | `/theme` | — | `/theme dracula` | Lists or switches the colour scheme |
-| `/legacy` | — | `/legacy` | Switches to the legacy interface |
+| `/legacy` | — | `/legacy` | Switches to Web |
 
-Arguments that do not parse print an `I don't understand "…" . Opening <Tool>…` line and open
-the tool's panel, so there is always a way in.
+Bare quick commands and invalid input give inline guidance without replacing an active editor.
+Use `--open` for the Units, Base64, Hash, Regex, JSON, Currency, Lorem, SQL and Lofi workspaces.
+Image, Markdown and Snippet open workspaces directly. Use `/help <command>` for examples.
+
+The Games index, Explore, Web search and the Terminal **Games** rail or touch drawer
+open Snake, Dino Jump, Memory, Sudoku, Word Search and Wayfinder as Web routes.
+Browse with a keyboard or touch. Opening a game does not change your saved interface:
+use Back to return to the Terminal workspace or the Web card that opened it.
+Dino Jump plays locally; opening the optional external site is a separate action.
 
 ### Responsive layout
 
@@ -101,23 +109,15 @@ the panel itself closes.
 
 In the terminal, the snippet generator previews fitted to the panel and exports PNGs at the
 selected raster size (the chosen dimensions at 1× and 2×). For example, selecting 1200×675
-exports at 1200×675 for 1× and 2400×1350 for 2×, independent of the viewport width. The legacy
+exports at 1200×675 for 1× and 2400×1350 for 2×, independent of the viewport width. The Web
 interface keeps its original export behaviour — dimensions derived from the on-screen preview —
 and its pages are otherwise unchanged.
 
 ### Colour schemes
 
-Six terminal colour schemes plus an automatic mode — switch with `/theme <name>` or the
-`/config` settings panel:
-
-- **Mocha** and **Latte** (Catppuccin)
-- **Dracula**
-- **Tokyo Night**
-- **Solarized Light**
-- **Rosé Pine Dawn**
-
-With no saved choice, `auto` follows your system setting: Mocha in dark mode, Latte in light
-mode. Panels inherit the active scheme.
+Use `/theme list` to see the Terminal palettes, including Firecrawl, Supabase, Vercel,
+Foldout, Cobalt and Paper. Switch with `/theme <name>` or `/config`.
+Panels inherit the active palette.
 
 ### Fonts
 
@@ -128,15 +128,14 @@ Three Geist families, all served locally: **Geist Pixel** for the ASTRAA logo an
 
 The terminal persists only two cookies, both set client-side for one year:
 `astraa_flavour` remembers which interface you chose, and `astraa_term_theme` remembers your
-colour scheme. Command history is kept in memory only for the current session — never stored
-or transmitted. See the privacy policy on the site (`/privacy`) for details.
+colour scheme. Command history and scrollback stay in memory until you reload or close the tab.
+Individual tools can save work in the browser. For example, Lofi keeps the timer, tasks,
+volume and mute locally and does not start audio when you return. See `/privacy` for details.
 
-### Switching to Legacy
+### Switching interfaces
 
-The classic web UI is still there as the **Legacy** flavour: type `/legacy`, or use the
-"Legacy UI" icon in the terminal's left panel, and the same URL renders the legacy page. Your
-choice is stored in the `astraa_flavour` cookie, and the legacy navigation's "Try terminal"
-control switches back.
+Use **Switch to Web** or type `/legacy` in Terminal; use **Switch to Terminal** to go back.
+The same tool URL follows the preference stored in `astraa_flavour`.
 
 ## Development
 
@@ -161,4 +160,3 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 <p align="center">
   <i>"If you find astraa useful, consider sponsoring the project ❤️"</i>
 </p>
-

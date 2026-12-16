@@ -6,44 +6,33 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { parseJsonCommand } from "@/lib/json/commands";
+import { JSON_COMMANDS, parseJsonCommand } from "@/lib/json/commands";
 import { useJsonActions, useJsonShortcuts, isJsonToolTarget } from "./use-json-actions";
 import { useJsonTerminal } from "./json-terminal-context";
 import type { JsonTerminalFrameVariant } from "./json-terminal-frame";
 
-type Chip = {
-  label: string;
-  command: string;
-  /** F-key rendered as a keycap at lg+; the label is always visible. */
-  key?: string;
-};
-
-/**
- * Every toolbar action plus panes and help, as one tap each. Keycaps appear
- * at lg+ only (DECISION #5: keycap+label, never F-number-only; no F5/F6/F7).
- */
-const CHIPS: readonly Chip[] = [
-  { label: "fmt", command: "fmt", key: "F1" },
-  { label: "min", command: "min", key: "F2" },
-  { label: "validate", command: "validate", key: "F3" },
-  { label: "tree", command: "tree", key: "F4" },
-  { label: "gen ts", command: "gen ts", key: "F8" },
-  { label: "conv yaml", command: "conv yaml", key: "F9" },
-  { label: "conv md", command: "conv md" },
-  { label: "repair", command: "repair" },
-  { label: "sort", command: "sort" },
-  { label: "copy", command: "copy" },
-  { label: "download", command: "download" },
-  { label: "upload", command: "upload" },
-  { label: "panes", command: "panes" },
-  { label: "help", command: "help" },
+const DESKTOP_ACTIONS: readonly { label: string; command: string; key?: string }[] = [
+  { label: "Validate", command: "validate", key: "F3" },
+  { label: "Show Tree", command: "tree", key: "F4" },
+  { label: "Generate TypeScript", command: "gen ts", key: "F8" },
+  { label: "Convert to YAML", command: "conv yaml", key: "F9" },
+  { label: "Convert to Markdown", command: "conv md" },
+  { label: "Repair", command: "repair" },
+  { label: "Tree pane", command: "panes" },
+  { label: "Help", command: "help" },
 ];
 
-/** F-keys at lg+ run the exact command strings the chips run. */
 const FKEY_COMMANDS: Readonly<Record<string, string>> = {
   F1: "fmt",
   F2: "min",
@@ -54,6 +43,8 @@ const FKEY_COMMANDS: Readonly<Record<string, string>> = {
 };
 
 const HISTORY_LIMIT = 50;
+
+type Response = { kind: "help" } | { kind: "message"; text: string };
 
 function useMinWidth(width: number): boolean {
   const [matches, setMatches] = useState(false);
@@ -67,15 +58,7 @@ function useMinWidth(width: number): boolean {
   return matches;
 }
 
-/**
- * B's command line inside the terminal frame, at every size: a bounded
- * response block (help, grammar errors, the clear warning), a wrapping chip
- * row and the `$` prompt with arrow-key history. While the input holds a
- * draft or the response block is open, the bar carries
- * data-json-command-open so PanelFrame's capture-phase Escape lets ours
- * clear first (two-press rule: clear, then close the panel).
- */
-export function JsonCommandBar({
+export function useJsonCommandLine({
   variant,
   hasSide,
 }: {
@@ -92,16 +75,29 @@ export function JsonCommandBar({
         ? "The tree pane is always visible in the desktop split."
         : null;
   const actions = useJsonActions(panesUnavailable);
-  const { panesOpen } = useJsonTerminal();
   useJsonShortcuts(actions);
 
   const [value, setValue] = useState("");
-  const [response, setResponse] = useState<string | null>(null);
+  const [response, setResponse] = useState<Response | null>(null);
   const [history, setHistory] = useState<readonly string[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const dialogTrigger = useRef<HTMLElement>(null);
+  const openDialog = (trigger: HTMLElement) => {
+    dialogTrigger.current = trigger;
+    setDialogOpen(true);
+  };
+  const restoreFocus = () => {
+    const trigger = dialogTrigger.current;
+    dialogTrigger.current = null;
+    if (trigger?.getClientRects().length) {
+      trigger.focus({ preventScroll: true });
+    } else {
+      document.getElementById("json-command-input")?.focus();
+    }
+  };
 
   const run = useCallback(
     (input: string) => {
@@ -120,13 +116,18 @@ export function JsonCommandBar({
         fileInput.current?.click();
         return;
       }
-      setResponse(actions.runCommand(trimmed));
+      if (parsed.kind === "ok" && parsed.command.name === "help") {
+        setResponse({ kind: "help" });
+        return;
+      }
+      const text = actions.runCommand(trimmed);
+      setResponse(text === null ? null : { kind: "message", text });
     },
     [actions],
   );
 
   useEffect(() => {
-    if (!isLg) return;
+    if (!isLg && variant === "page") return;
     const onKey = (event: KeyboardEvent) => {
       const command = FKEY_COMMANDS[event.key];
       if (!command) return;
@@ -146,39 +147,16 @@ export function JsonCommandBar({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isLg, run]);
+  }, [isLg, run, variant]);
 
-  // First Escape clears the cluster from anywhere (chip focus included) so
-  // PanelFrame's capture listener sees it gone on the next press — the
-  // two-press rule holds even when the prompt never had focus. Skipped while
-  // a Radix overlay is open: that Escape belongs to the overlay.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (value === "" && response === null) return;
-      if (
-        document.querySelector(
-          "[data-radix-popper-content-wrapper] [data-state='open'], [role='dialog'][data-state='open'], [role='alertdialog'][data-state='open']",
-        ) !== null
-      ) {
-        return;
-      }
-      setValue("");
-      setResponse(null);
-      setHistoryIndex(null);
-      setDraft("");
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [value, response]);
-
-  const onInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
+  const onInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>, desktop = false) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Enter" && desktop) {
       event.preventDefault();
       run(value);
       return;
     }
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && desktop) {
       setValue("");
       setResponse(null);
       setHistoryIndex(null);
@@ -214,83 +192,106 @@ export function JsonCommandBar({
     event.target.value = "";
   };
 
-  const open = value.trim() !== "" || response !== null;
-  const chips = panesUnavailable ? CHIPS.filter((chip) => chip.command !== "panes") : CHIPS;
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const { submitter } = event.nativeEvent as SubmitEvent;
+    run(submitter instanceof HTMLButtonElement && submitter.value ? submitter.value : value);
+  };
+
+  return {
+    run, value, setValue, response, fileInput, onFileChange, onInputKeyDown, onSubmit,
+    dialogOpen, setDialogOpen, openDialog, restoreFocus, isLg, panesUnavailable,
+    showHelp: () => setResponse({ kind: "help" }),
+  };
+}
+
+export function JsonCommandBar({
+  variant,
+  line,
+}: {
+  variant: JsonTerminalFrameVariant;
+  line: ReturnType<typeof useJsonCommandLine>;
+}) {
+  const { panesOpen, lastMessage } = useJsonTerminal();
+  const {
+    run, value, setValue, response, fileInput, onFileChange, onInputKeyDown, onSubmit,
+    dialogOpen, setDialogOpen, restoreFocus, isLg, panesUnavailable, showHelp,
+  } = line;
+  const dialogInput = useRef<HTMLInputElement>(null);
+  const panel = variant === "panel";
+  const desktopActions = DESKTOP_ACTIONS.filter(({ command }) =>
+    !panesUnavailable || command !== "panes");
+  const input = {
+    "data-testid": "json-command-input",
+    "aria-label": "JSON command line",
+    value,
+    onChange: (event: ChangeEvent<HTMLInputElement>) => setValue(event.target.value),
+    onKeyDown: (event: ReactKeyboardEvent<HTMLInputElement>) => onInputKeyDown(event),
+    spellCheck: false,
+    autoComplete: "off",
+    autoCapitalize: "off",
+    enterKeyHint: "go" as const,
+  };
 
   return (
-    <div
-      data-testid="json-command-bar"
-      data-json-command-open={open || undefined}
-      className="flex flex-col gap-2"
-    >
-      {response !== null && (
-        <div
-          aria-label="Command response"
-          className={cn(
-            "overflow-y-auto whitespace-pre-wrap rounded-md border border-border",
-            "bg-muted/50 px-3 py-2 font-mono text-xs text-foreground",
-            variant === "panel" ? "max-h-[min(16dvh,10rem)]" : "max-h-40",
-          )}
+    <>
+      {!panel && (
+        <form
+          id="json-commands"
+          aria-label="JSON commands"
+          onSubmit={onSubmit}
+          data-testid="json-command-bar"
+          className="flex flex-col gap-2"
         >
-          {response}
-        </div>
-      )}
-      <div
-        data-testid="json-command-chips"
-        role="group"
-        aria-label="Quick commands"
-        className={cn(
-          "flex flex-wrap gap-1.5",
-          variant === "panel" && "max-h-[94px] overflow-y-auto [@media(min-height:800px)]:max-h-36",
-        )}
-      >
-        {chips.map((chip) => (
-          <Button
-            key={chip.label}
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => run(chip.command)}
-            aria-keyshortcuts={isLg && chip.key !== undefined ? chip.key : undefined}
-            aria-expanded={chip.command === "panes" ? panesOpen : undefined}
-            aria-pressed={chip.command === "panes" ? panesOpen : undefined}
-            aria-controls={chip.command === "panes" ? "json-tree-pane" : undefined}
-            className={cn(
-              "gap-1.5 font-mono",
-              chip.command === "panes" && panesOpen && "border-primary bg-primary/10 text-primary",
-            )}
+          {response !== null && (
+            <CommandResponse className="max-h-40" response={response} fkeys={isLg} />
+          )}
+          <div
+            data-testid="json-command-chips"
+            role="group"
+            aria-label="Quick commands"
+            className="flex flex-wrap gap-1.5"
           >
-            {chip.key !== undefined && (
-              <span
-                aria-hidden
-                className="hidden rounded border border-border bg-background px-1 py-0.5 text-[10px] leading-none lg:inline-flex"
+            {desktopActions.map((chip) => (
+              <Button
+                key={chip.label}
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => run(chip.command)}
+                aria-keyshortcuts={isLg ? chip.key : undefined}
+                aria-expanded={chip.command === "panes" ? panesOpen : undefined}
+                aria-pressed={chip.command === "panes" ? panesOpen : undefined}
+                aria-controls={chip.command === "panes" ? "json-tree-pane" : undefined}
+                className={cn(
+                  "min-h-touch min-w-touch gap-1.5 px-2 text-sm",
+                  chip.command === "panes" && panesOpen &&
+                    "border-primary bg-primary/10 text-primary",
+                )}
               >
-                {chip.key}
-              </span>
-            )}
-            <span>{chip.label}</span>
-          </Button>
-        ))}
-      </div>
-      <div className="flex items-center gap-2 font-mono text-xs">
-        <span aria-hidden className="text-muted-foreground">
-          $
-        </span>
-        <input
-          ref={inputRef}
-          id="json-command-input"
-          data-testid="json-command-input"
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          onKeyDown={onInputKeyDown}
-          aria-label="JSON command line"
-          placeholder="type a command (?=help)"
-          spellCheck={false}
-          autoComplete="off"
-          autoCapitalize="off"
-          className="min-h-touch w-full min-w-0 rounded-sm bg-transparent px-1 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
-        />
-      </div>
+                {chip.key && (
+                  <kbd aria-hidden className="rounded border px-1 text-xs">{chip.key}</kbd>
+                )}
+                {chip.label}
+              </Button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span aria-hidden className="text-muted-foreground">$</span>
+            <input
+              {...input}
+              onKeyDown={(event) => onInputKeyDown(event, true)}
+              id="json-command-input"
+              placeholder="JSON command · ? for help"
+              className={cn(
+                "min-h-touch w-full min-w-0 rounded-sm bg-transparent px-1 text-xs",
+                "outline-none placeholder:text-muted-foreground focus-visible:ring-1",
+                "focus-visible:ring-ring",
+              )}
+            />
+          </div>
+        </form>
+      )}
       <input
         ref={fileInput}
         type="file"
@@ -298,6 +299,111 @@ export function JsonCommandBar({
         className="hidden"
         onChange={onFileChange}
       />
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent
+          className={cn(
+            "max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] gap-3 overflow-y-auto",
+            "rounded-lg px-4 pb-4 pt-5 text-foreground sm:px-5",
+            "[&>button:last-child]:right-2 [&>button:last-child]:top-2",
+            "[&>button:last-child]:grid [&>button:last-child]:size-11",
+            "[&>button:last-child]:place-items-center",
+            "motion-reduce:animate-none",
+            panel && "font-mono",
+          )}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            dialogInput.current?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            restoreFocus();
+          }}
+        >
+          <DialogTitle className="pr-11">JSON commands</DialogTitle>
+          <DialogDescription>
+            {panel ? "Commands act on this document, not the terminal scrollback." :
+              "Run a command on the open document."}
+          </DialogDescription>
+          <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-2 font-mono">
+            <div
+              className={cn(
+                "flex min-w-0 flex-1 items-center gap-2 rounded-md border px-2",
+                "focus-within:ring-1 focus-within:ring-ring",
+              )}
+            >
+              <span aria-hidden className="text-primary">$</span>
+              <input
+                {...input}
+                ref={dialogInput}
+                placeholder="fmt, copy, gen ts…"
+                className={cn(
+                  "min-h-touch w-full min-w-0 bg-transparent text-base",
+                  "placeholder:text-muted-foreground focus-visible:outline-none sm:text-sm",
+                )}
+              />
+            </div>
+            <Button type="submit" className="min-h-touch px-3">Run</Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-touch px-2 text-muted-foreground"
+              onClick={showHelp}
+            >
+              Help
+            </Button>
+          </form>
+          {response !== null ? (
+            <CommandResponse
+              className="max-h-[min(48dvh,20rem)]"
+              response={response}
+              fkeys={panel || isLg}
+            />
+          ) : (
+            <p role="status" className="break-words font-mono text-xs text-muted-foreground">
+              {lastMessage}
+            </p>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function CommandResponse({
+  response, className, fkeys,
+}: {
+  response: Response;
+  className: string;
+  fkeys: boolean;
+}) {
+  return (
+    <div
+      role="region"
+      aria-label="Command response"
+      aria-live="polite"
+      tabIndex={0}
+      className={cn(
+        "overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-border",
+        "bg-muted/50 px-3 py-2 font-mono text-xs text-foreground",
+        className,
+      )}
+    >
+      {response.kind === "message" ? response.text : (
+        <>
+          <dl className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-x-3 gap-y-1.5">
+            {JSON_COMMANDS.map(({ name, usage, summary }) => (
+              <div key={name} className="contents">
+                <dt className="break-words text-primary">{usage}</dt>
+                <dd>{summary}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-3 space-y-1 border-t pt-2 text-muted-foreground">
+            <p>↑ / ↓ recall commands. Ctrl/⌘ + S / M / K: format / minify / sort.</p>
+            {fkeys && <p>F1 / F2 / F3 / F4 / F8 / F9: fmt / min / validate / tree / gen ts / conv yaml.</p>}
+          </div>
+        </>
+      )}
     </div>
   );
 }

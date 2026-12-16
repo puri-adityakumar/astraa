@@ -3,13 +3,14 @@
  * themes.ts (never copied). Each scheme maps to a `[data-term-theme="<id>"]`
  * block on the terminal root holding both the terminal `--term-*` variables
  * and the shadcn HSL tokens, so tool clients inside panels adopt the scheme.
- * `auto` (the default) renders mocha and switches to latte under the light
+ * `auto` renders mocha and switches to latte under the light
  * system preference.
  */
 import {
   AUTO,
   SCHEMES,
   getScheme,
+  schemeSurfaces,
   shadcnTokens,
   type SchemeColors,
   type SchemeId,
@@ -37,6 +38,10 @@ function declarations(id: SchemeId): string {
   for (const key of Object.keys(TERM_CSS_VARS) as Array<keyof SchemeColors>) {
     css += `${TERM_CSS_VARS[key]}: ${scheme.colors[key]};`;
   }
+  for (const [key, value] of Object.entries(schemeSurfaces(scheme))) {
+    const name = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    css += `--term-${name}: ${value};`;
+  }
   const tokens = shadcnTokens(id);
   for (const token of Object.keys(tokens) as Array<keyof typeof tokens>) {
     css += `--${token}: ${tokens[token]};`;
@@ -61,7 +66,7 @@ function block(id: SchemeId, attr: string = id): string {
 }
 
 /**
- * All seven theme states: one block per explicit scheme (so switching the
+ * All theme states: one block per explicit scheme (so switching the
  * attribute switches the colours instantly) plus auto — mocha by default,
  * latte inside the light system-preference media query.
  */

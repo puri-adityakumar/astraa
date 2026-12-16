@@ -15,15 +15,19 @@ const SENTRY_CONFIG_FILES = [
   "sentry.edge.config.ts",
 ];
 
-describe("sentry configuration contract (issue #96)", () => {
-  it.each(SENTRY_CONFIG_FILES)("disables PII in %s", (file) => {
-    const config = read(file);
+function restorationComments(relativePath: string): string {
+  return read(relativePath).split("\n").filter((line) => /^\s*\/\//.test(line)).join("\n");
+}
+
+describe("retired Sentry restoration configuration (issue #96)", () => {
+  it.each(SENTRY_CONFIG_FILES)("keeps PII disabled in the commented setup in %s", (file) => {
+    const config = restorationComments(file);
     expect(config).toMatch(/sendDefaultPii\s*:\s*false/);
     expect(config).not.toMatch(/sendDefaultPii\s*:\s*true/);
   });
 
-  it("masks all text and blocks media in the client session replay", () => {
-    const config = read("instrumentation-client.ts");
+  it("keeps text masking and media blocking in the commented replay setup", () => {
+    const config = restorationComments("instrumentation-client.ts");
     expect(config).toMatch(/replayIntegration\s*\(/);
     expect(config).toMatch(/maskAllText\s*:\s*true/);
     expect(config).toMatch(/blockAllMedia\s*:\s*true/);
@@ -31,41 +35,60 @@ describe("sentry configuration contract (issue #96)", () => {
     expect(config).not.toMatch(/blockAllMedia\s*:\s*false/);
   });
 
-  it("keeps replay sampling finite instead of recording every session", () => {
-    const config = read("instrumentation-client.ts");
+  it("keeps finite replay sampling in the commented setup", () => {
+    const config = restorationComments("instrumentation-client.ts");
     expect(config).toMatch(/replaysSessionSampleRate\s*:\s*0\.1/);
     expect(config).not.toMatch(/replaysSessionSampleRate\s*:\s*1(\.0)?\b/);
   });
 });
 
-describe("privacy policy disclosure contract (issue #96)", () => {
+describe("privacy policy disclosure contract (issue #221)", () => {
   const policy = read("app/(site)/privacy/privacy-policy.md");
 
-  it("names Sentry and the data it receives", () => {
-    expect(policy).toMatch(/Sentry/);
-    expect(policy).toMatch(/error report/i);
-    expect(policy).toMatch(/sendDefaultPii/i);
+  it("states Sentry is disabled rather than describing active replay or reporting", () => {
+    expect(policy).toMatch(/Sentry is disabled/i);
+    expect(policy).toMatch(/does not send Sentry error reports, performance traces or session replay/i);
+    expect(policy).not.toMatch(/we use Sentry|Sentry receives|Sentry records|sendDefaultPii/i);
   });
 
-  it("discloses session replay and its masking", () => {
-    expect(policy).toMatch(/Session Replay/i);
-    expect(policy).toMatch(/mask/i);
-    expect(policy).toMatch(/block/i);
-  });
-
-  it("discloses that replay is off on the secret-handling tools", () => {
-    expect(policy).toMatch(/Password Generator/i);
-    expect(policy).toMatch(/Hash Generator/i);
-    expect(policy).toMatch(/Text Generator/i);
-  });
-
-  it("discloses Vercel Analytics and Speed Insights", () => {
+  it("discloses production analytics and their dependence on deployment", () => {
     expect(policy).toMatch(/Vercel Web Analytics/i);
     expect(policy).toMatch(/Speed Insights/i);
+    expect(policy).toMatch(/production builds/i);
+    expect(policy).toMatch(/when the deployment serves those scripts/i);
   });
 
   it("discloses the visitor counter and its deduplication cookie", () => {
     expect(policy).toMatch(/astraa_visited/);
+    expect(policy).toMatch(/24 hours/);
     expect(policy).toMatch(/Visitor Counter/i);
+    expect(policy).toMatch(/when Upstash Redis is configured/i);
+    expect(policy).toMatch(/rate-limited\s+using an IP address/i);
+  });
+
+  it("distinguishes persistent preferences and tool content from Terminal history", () => {
+    expect(policy).toMatch(/astraa_flavour/);
+    expect(policy).toMatch(/astraa_term_theme/);
+    expect(policy).toMatch(/IndexedDB, with localStorage as a fallback/);
+    expect(policy).toMatch(/JSON drafts, Regex work,\s+Snippet code and saved Markdown files/);
+    expect(policy).toMatch(/command history and scrollback in memory/);
+    expect(policy).toMatch(/Regex Tester can put your pattern, flags, test text and replacement/);
+  });
+
+  it("distinguishes online rate and embed requests from local input processing", () => {
+    expect(policy).toMatch(/jsDelivr/);
+    expect(policy).toMatch(/ExchangeRate-API as a fallback/);
+    expect(policy).toMatch(/Astraa, which looks up prices through CoinGecko when configured/);
+    expect(policy).toMatch(/amount you enter\s+is used in your browser, not sent/);
+    expect(policy).toMatch(/Terminal Browser.*embedded frame/);
+    expect(policy).toMatch(/Markdown previews can request images/);
+  });
+
+  it("discloses local Lofi persistence and the explicit Dino handoff", () => {
+    expect(policy).toMatch(/Still Air audio is generated in your browser only after you\s+choose Play/);
+    expect(policy).toMatch(/localStorage \(`astraa-lofi-studio-v1`\)/);
+    expect(policy).toMatch(/Only choosing \*\*Open external site\*\* opens `chromedino\.com`/);
+    expect(policy).toMatch(/without sending the Astraa page as a referrer/);
+    expect(policy).toMatch(/does not embed the destination/);
   });
 });

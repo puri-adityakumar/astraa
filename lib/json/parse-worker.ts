@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 
-import type { Diagnostic, JsonValue, ParseResult } from "./types";
+import { parseJson } from "./numbers";
+import type { Diagnostic, ParseResult } from "./types";
 
 type Request = { id: number; text: string };
 
@@ -17,7 +18,7 @@ function parse(req: Request): ParseResult {
     };
   }
   try {
-    const value = JSON.parse(req.text) as JsonValue;
+    const value = parseJson(req.text);
     return {
       id: req.id,
       value,

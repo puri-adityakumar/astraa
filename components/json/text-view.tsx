@@ -1,29 +1,40 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { EditorState } from "@codemirror/state";
+import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, lineNumbers, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { json, jsonParseLinter } from "@codemirror/lang-json";
 import { linter, lintGutter } from "@codemirror/lint";
 import { autocompletion } from "@codemirror/autocomplete";
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { color, oneDarkHighlightStyle, oneDarkTheme } from "@codemirror/theme-one-dark";
 import { useTheme } from "next-themes";
+import { bindJsonDocument } from "@/lib/json/editor-sync";
 import { useJsonEditor } from "@/lib/stores/json-editor";
-import { oneDark } from "@codemirror/theme-one-dark";
+import { cn } from "@/lib/utils";
 
-export function TextView() {
-  const text = useJsonEditor((s) => s.text);
-  const setText = useJsonEditor((s) => s.setText);
+const theme = new Compartment();
+const darkTheme = [
+  oneDarkTheme,
+  syntaxHighlighting(HighlightStyle.define(
+    oneDarkHighlightStyle.specs.map((spec) =>
+      spec.color === color.coral ? { ...spec, color: "#f88791" } : spec,
+    ),
+  )),
+];
+
+export function TextView({ panel }: { panel: boolean }) {
   const { forcedTheme, resolvedTheme } = useTheme();
+  const isDark = (forcedTheme ?? resolvedTheme) === "dark";
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
 
   useEffect(() => {
     if (!containerRef.current) return;
-    // Terminal panels force the scheme's kind; legacy pages resolve it.
-    const isDark = (forcedTheme ?? resolvedTheme) === "dark";
+    const binding = bindJsonDocument(useJsonEditor);
     const state = EditorState.create({
-      doc: text,
+      doc: binding.doc,
       extensions: [
         lineNumbers(),
         history(),
@@ -34,7 +45,11 @@ export function TextView() {
         EditorView.contentAttributes.of({ "aria-label": "JSON input" }),
         keymap.of([...defaultKeymap, ...historyKeymap]),
         EditorView.theme({
-          "&": { fontSize: "13px" },
+          "&": { fontSize: "13px", backgroundColor: "hsl(var(--background))" },
+          ".cm-gutters": {
+            backgroundColor: "hsl(var(--background))",
+            color: "hsl(var(--muted-foreground))",
+          },
           ".cm-content": {
             fontFamily:
               "var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace",
@@ -45,32 +60,32 @@ export function TextView() {
           },
         }),
         EditorView.lineWrapping,
-        EditorView.updateListener.of((update) => {
-          if (update.docChanged) {
-            setText(update.state.doc.toString());
-          }
-        }),
-        ...(isDark ? [oneDark] : []),
+        EditorView.updateListener.of(binding.onUpdate),
+        theme.of([]),
       ],
     });
     const view = new EditorView({ state, parent: containerRef.current });
     viewRef.current = view;
-    return () => view.destroy();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [forcedTheme, resolvedTheme]);
+    const unsubscribe = binding.subscribe(view);
+    return () => {
+      unsubscribe();
+      view.destroy();
+      viewRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
-    const v = viewRef.current;
-    if (!v) return;
-    if (v.state.doc.toString() !== text) {
-      v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: text } });
-    }
-  }, [text]);
+    viewRef.current?.dispatch({ effects: theme.reconfigure(isDark ? darkTheme : []) });
+  }, [isDark]);
 
   return (
     <div
       ref={containerRef}
-      className="h-[60dvh] min-h-[240px] overflow-auto rounded-md border"
+      className={cn(
+        "min-h-[200px] overflow-auto rounded-md border",
+        "max-lg:[&>.cm-editor]:h-full lg:h-[60dvh] lg:min-h-[240px]",
+        panel ? "h-[calc(100dvh-20.75rem)]" : "h-[calc(100dvh-19rem)]",
+      )}
     />
   );
 }

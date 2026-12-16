@@ -40,6 +40,14 @@ describe("runMatches", () => {
     expect(results.length).toBeLessThan(10);
   });
 
+  it.each(["g", "gu", "gv"])("advances zero-width matches with the %s flags", (flags) => {
+    const input = "💡x";
+    const pattern = new RegExp("(?=.)|$", flags);
+    expect(runMatches(pattern, input).results.map((match) => match.index)).toEqual(
+      Array.from(input.matchAll(pattern), (match) => match.index),
+    );
+  });
+
   it("caps at 10000 matches", () => {
     const input = ".".repeat(MATCH_CAP + 500);
     const { results, capped } = runMatches(/./g, input);

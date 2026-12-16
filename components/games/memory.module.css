@@ -1,0 +1,107 @@
+.layout {
+  display: grid;
+  grid-template-areas: "heading" "score" "board" "controls";
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  padding-top: 66px;
+}
+
+.heading {
+  grid-area: heading;
+  margin-bottom: 10px;
+}
+
+.score {
+  grid-area: score;
+  border-width: 1px 1px 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.board {
+  grid-area: board;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  gap: 6px;
+  padding: 8px;
+  background: hsl(var(--background));
+  border-width: 1px;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.playing {
+  touch-action: pinch-zoom;
+}
+
+.controls {
+  grid-area: controls;
+  margin-top: 8px;
+}
+
+.card,
+.action {
+  scroll-margin-block: 94px 12px;
+}
+
+.card:focus-visible {
+  z-index: 1;
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 1px;
+}
+
+@media (min-width: 768px) {
+  .layout {
+    grid-template-areas: "heading heading" "score controls" "board controls";
+    grid-template-columns: minmax(0, 1fr) 196px;
+    column-gap: 16px;
+  }
+
+  .board {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .controls {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .layout {
+    padding-top: 62px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 480px) {
+  .layout {
+    grid-template-areas: "board heading" "board score" "board controls" "board .";
+    grid-template-columns: clamp(202px, 100dvh - 112px, 312px) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 12px;
+    padding-top: 66px;
+  }
+
+  .heading {
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+
+  .heading h1 {
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+
+  .board {
+    gap: 4px;
+    padding: 6px;
+    border-radius: var(--radius);
+  }
+
+  .score {
+    border-width: 1px;
+    border-radius: var(--radius);
+  }
+
+  .controls {
+    margin-top: 4px;
+  }
+}

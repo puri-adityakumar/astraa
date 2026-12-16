@@ -4,6 +4,33 @@ import type { AspectRatio } from "./types";
 
 export type ExportSize = { width: number; height: number };
 
+const MIN_CAPTURE_FONT_SIZE = 8;
+
+export function fittedCodePadding(
+  canvas: ExportSize,
+  composition: ExportSize,
+  aspect: AspectRatio,
+  padding: number,
+): number {
+  if (composition.width <= canvas.width && composition.height <= canvas.height) return padding;
+
+  const responsive = Math.min(1, canvas.width / aspect.w, canvas.height / aspect.h);
+  const room = Math.min(canvas.width - composition.width, canvas.height - composition.height);
+  const paddingEdges = 4;
+  return Math.max(padding * responsive, padding + room / paddingEdges);
+}
+
+export function fittedCodeScale(
+  canvas: ExportSize,
+  composition: ExportSize,
+  fontSize: number,
+): number | null {
+  if (canvas.width <= 0 || canvas.height <= 0 ||
+      composition.width <= 0 || composition.height <= 0) return null;
+  const scale = Math.min(1, canvas.width / composition.width, canvas.height / composition.height);
+  return fontSize * scale >= MIN_CAPTURE_FONT_SIZE ? scale : null;
+}
+
 /**
  * Legacy export branch: the raster follows the measured on-screen canvas
  * bounds times the scale, so the output size depends on the viewport.

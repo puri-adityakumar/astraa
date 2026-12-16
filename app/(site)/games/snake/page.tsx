@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { gameRobots } from "@/lib/games";
 import { SnakeClient } from "@/components/games/snake-client";
 
 export const metadata: Metadata = {
-  title: "Snake Game",
+  title: "Snake",
   description:
-    "Play the classic Snake game online in your browser. Control the snake, eat food, grow longer, and beat your high score. Free, no download required.",
-  robots: { index: false, follow: true },
+    "Play Snake in your browser with arrow keys or touch controls. " +
+    "Eat diamonds to grow, avoid collisions, and see how much of the board you can fill.",
+  robots: gameRobots("/games/snake"),
   openGraph: {
-    title: "Snake Game",
-    description: "Play classic Snake online. Free browser game.",
+    title: "Snake",
+    description: "Steer, collect diamonds, and fill the board. Play with keyboard or touch.",
     url: "/games/snake",
   },
   alternates: { canonical: "/games/snake" },

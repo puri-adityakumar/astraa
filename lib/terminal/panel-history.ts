@@ -4,7 +4,7 @@
  * each state. The hook in components/terminal applies these to
  * window.history — pushState home→panel, replaceState panel→panel,
  * history.back() on close when we pushed the entry, replaceState("/")
- * otherwise, and popstate carries the panel state for Back/Forward.
+ * otherwise. Fragment navigation on the Regex route can lack panel state.
  */
 import type { Metadata } from "next";
 import { homeMetadata, toolMetadataBySlug } from "@/lib/site-metadata";
@@ -15,6 +15,7 @@ export const PANEL_STATE_KEY = "termPanel";
 
 export interface PanelHistoryState {
   [PANEL_STATE_KEY]?: string;
+  termPushOrigin?: number;
 }
 
 /** Keep in sync with the root layout's title template ("%s | Astraa"). */
@@ -79,14 +80,39 @@ export function closePanelTransition(pushed: boolean): PanelTransition {
 }
 
 /** Where a popstate (Back/Forward) leaves the panel and title. */
-export function popstatePanel(state: unknown): {
+export function popstatePanel(state: unknown, pathname?: string, timeOrigin?: number): {
   panel: TerminalToolSlug | null;
   pushed: boolean;
   title: string;
 } {
-  const slug = (state as PanelHistoryState | null)?.[PANEL_STATE_KEY];
-  if (typeof slug === "string" && isTerminalToolSlug(slug)) {
-    return { panel: slug, pushed: true, title: toolDocTitle(slug) };
+  const marker = state as PanelHistoryState | null;
+  const slug = marker?.[PANEL_STATE_KEY];
+  if (
+    marker && typeof slug === "string" && isTerminalToolSlug(slug) &&
+    (pathname === undefined || pathname === `/tools/${slug}`) &&
+    (marker.termPushOrigin === undefined || Number.isFinite(marker.termPushOrigin))
+  ) {
+    return {
+      panel: slug,
+      pushed: marker.termPushOrigin === timeOrigin,
+      title: toolDocTitle(slug),
+    };
+  }
+  if (pathname === "/tools/regex") {
+    return { panel: "regex", pushed: false, title: toolDocTitle("regex") };
   }
   return { panel: null, pushed: false, title: homeDocTitle() };
+}
+
+export function initialPanel(
+  initialSlug: TerminalToolSlug | undefined,
+  state: unknown = null,
+  pathname = initialSlug ? `/tools/${initialSlug}` : "/",
+  timeOrigin?: number,
+): ReturnType<typeof popstatePanel> {
+  const entry = popstatePanel(state, pathname, timeOrigin);
+  if (entry.panel === null && initialSlug && pathname === `/tools/${initialSlug}`) {
+    return { panel: initialSlug, pushed: false, title: toolDocTitle(initialSlug) };
+  }
+  return entry;
 }

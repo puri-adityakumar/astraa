@@ -6,8 +6,10 @@ import {
   useRef,
   useState,
   type DragEvent,
+  type ReactNode,
 } from "react";
 import { Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -23,8 +25,9 @@ export const DROP_ACCEPT = [
 ] as const;
 
 export interface FileDropZoneProps {
+  children: ReactNode;
+  status: ReactNode;
   onText: (text: string) => void;
-  className?: string;
 }
 
 function hasAcceptedExtension(name: string): boolean {
@@ -32,50 +35,44 @@ function hasAcceptedExtension(name: string): boolean {
   return DROP_ACCEPT.some((ext) => lower.endsWith(ext));
 }
 
-export function FileDropZone({ onText, className }: FileDropZoneProps) {
+function isFileDrag(event: DragEvent<HTMLDivElement>): boolean {
+  const { types } = event.dataTransfer;
+  return types.includes("Files") || types.includes("application/x-moz-file");
+}
+
+export function FileDropZone({ children, status, onText }: FileDropZoneProps) {
   const [active, setActive] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const dragDepthRef = useRef(0);
   const { toast } = useToast();
 
   const handleDragEnter = useCallback((e: DragEvent<HTMLDivElement>) => {
+    if (!isFileDrag(e)) return;
     e.preventDefault();
     e.stopPropagation();
-    if (
-      e.dataTransfer.types.includes("Files") ||
-      e.dataTransfer.types.includes("application/x-moz-file")
-    ) {
-      dragDepthRef.current += 1;
-      setActive(true);
-    }
+    dragDepthRef.current += 1;
+    setActive(true);
   }, []);
 
-  const handleDragLeave = useCallback((e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleDragLeave = useCallback(() => {
+    if (dragDepthRef.current === 0) return;
     dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
     if (dragDepthRef.current === 0) setActive(false);
   }, []);
 
   const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
+    if (!isFileDrag(e)) return;
     e.preventDefault();
     e.stopPropagation();
     e.dataTransfer.dropEffect = "copy";
   }, []);
 
-  const handleDrop = useCallback(
-    (e: DragEvent<HTMLDivElement>) => {
-      e.preventDefault();
-      e.stopPropagation();
-      dragDepthRef.current = 0;
-      setActive(false);
-
-      const file = e.dataTransfer.files[0];
-      if (!file) return;
-
+  const loadFile = useCallback(
+    (file: File) => {
       if (!hasAcceptedExtension(file.name)) {
         toast({
           title: "Unsupported file",
-          description: "Drop a .txt, .log, .csv, .json, .md, or .html file.",
+          description: "Choose a .txt, .log, .csv, .json, .md, or .html file.",
           variant: "destructive",
         });
         return;
@@ -127,30 +124,62 @@ export function FileDropZone({ onText, className }: FileDropZoneProps) {
   }, []);
 
   return (
-    <div
-      onDragEnter={handleDragEnter}
-      onDragLeave={handleDragLeave}
-      onDragOver={handleDragOver}
-      onDrop={handleDrop}
-      className={cn("absolute inset-0", className)}
-      aria-hidden={!active}
-    >
-      {active && (
-        <div
-          className={cn(
-            "absolute inset-0 z-10 flex items-center justify-center",
-            "rounded-md border-2 border-dashed border-primary",
-            "bg-primary/5 backdrop-blur-sm",
-            "text-sm font-medium text-primary",
-            "pointer-events-none",
-          )}
+    <div>
+      <div
+        onDragEnter={handleDragEnter}
+        onDragLeave={handleDragLeave}
+        onDragOver={handleDragOver}
+        onDrop={(e) => {
+          const file = e.dataTransfer.files[0];
+          if (!file && !isFileDrag(e)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          dragDepthRef.current = 0;
+          setActive(false);
+          if (file) loadFile(file);
+        }}
+        className="relative"
+      >
+        {children}
+        {active && (
+          <div
+            className={cn(
+              "pointer-events-none absolute inset-0 z-10 flex items-center justify-center",
+              "rounded-md border-2 border-dashed border-primary",
+              "bg-background/90 text-sm font-medium text-primary",
+            )}
+          >
+            <span className="inline-flex items-center gap-2">
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Drop to replace the test string
+            </span>
+          </div>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <input
+          ref={inputRef}
+          type="file"
+          accept={DROP_ACCEPT.join(",")}
+          hidden
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) loadFile(file);
+          }}
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => inputRef.current?.click()}
+          className="min-h-touch gap-2 px-2 text-xs"
         >
-          <span className="inline-flex items-center gap-2">
-            <Upload className="h-4 w-4" aria-hidden="true" />
-            Drop to load as test string
-          </span>
-        </div>
-      )}
+          <Upload className="h-4 w-4" aria-hidden="true" />
+          Load text file
+        </Button>
+        {status}
+      </div>
     </div>
   );
 }

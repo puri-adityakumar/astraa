@@ -36,7 +36,8 @@ export function runMatches(regex: RegExp, input: string): RunMatchesResult {
     results.push(toMatchResult(m));
 
     if (m[0].length === 0) {
-      re.lastIndex = m.index + 1;
+      const point = (re.unicode || re.unicodeSets) ? input.codePointAt(m.index) : undefined;
+      re.lastIndex = m.index + (point !== undefined && point > 0xffff ? 2 : 1);
     }
 
     if (results.length >= MATCH_CAP) {

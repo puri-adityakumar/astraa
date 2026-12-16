@@ -1,19 +1,26 @@
 import type { Metadata } from "next";
-import { WorkInProgress } from "@/components/wip";
+import { gameRobots } from "@/lib/games";
+import { WayfinderClient } from "@/components/games/wayfinder-client";
 
 export const metadata: Metadata = {
-  title: "Pac-Man",
+  title: "Wayfinder",
   description:
-    "Play Pac-Man online in your browser. Navigate mazes, eat pellets, avoid ghosts, and chase high scores. Classic arcade gameplay, free and no download.",
-  robots: { index: false, follow: true },
+    "Unfold a field map, light three beacons, and find the exit in Wayfinder, "
+    + "an original untimed Astraa maze game for keyboard or touch.",
+  robots: gameRobots("/games/pacman"),
   openGraph: {
-    title: "Pac-Man",
-    description: "Play Pac-Man arcade game online.",
+    title: "Wayfinder",
+    description: "Light three beacons and find your way out of an original field-map maze.",
     url: "/games/pacman",
+  },
+  twitter: {
+    card: "summary",
+    title: "Wayfinder",
+    description: "Light three beacons and find your way out of an original field-map maze.",
   },
   alternates: { canonical: "/games/pacman" },
 };
 
-export default function PacmanPage() {
-  return <WorkInProgress />;
+export default function WayfinderPage() {
+  return <WayfinderClient />;
 }

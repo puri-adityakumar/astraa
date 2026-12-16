@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { useJsonEditor, stripVolatile } from "./json-editor";
+import { documentState, useJsonEditor, stripVolatile } from "./json-editor";
+import { parseJson } from "@/lib/json/numbers";
 import { DEFAULT_STATE } from "@/lib/json/defaults";
 
 describe("useJsonEditor", () => {
@@ -126,6 +127,45 @@ describe("useJsonEditor", () => {
     store.setText("{}");
     expect(store.sortKeysAction()).toBe(true);
     expect(useJsonEditor.getState().text).toBe("{}");
+  });
+
+  it("allows null edits only after a successful, non-empty parse", () => {
+    const store = useJsonEditor.getState();
+    store.setText(" ");
+    store.setParseResult(null, []);
+    expect(documentState(useJsonEditor.getState())).toBe("empty");
+    store.applyPatchAt("", "set", 7);
+    expect(useJsonEditor.getState().text).toBe(" ");
+    store.setText("{");
+    store.setParseResult(null, [{ severity: "error", message: "invalid" }]);
+    expect(documentState(useJsonEditor.getState())).toBe("invalid");
+    store.applyPatchAt("", "set", 7);
+    expect(useJsonEditor.getState().text).toBe("{");
+    store.setText("null");
+    expect(documentState(useJsonEditor.getState())).toBe("pending");
+    store.setParseResult(null, []);
+    expect(documentState(useJsonEditor.getState())).toBe("valid");
+    store.applyPatchAt("", "set", 7);
+    expect(useJsonEditor.getState().text).toBe("7");
+  });
+
+  it("preserves numeric tokens through Tree, format, sort, minify and persistence", () => {
+    const original = "{\"z\":1e400,\"id\":9007199254740993,\"small\":1e-400,\"a\":[-0,1.2300]}";
+    const store = useJsonEditor.getState();
+    store.setText(original);
+    store.setParseResult(structuredClone(parseJson(original)), []);
+    store.applyPatchAt("name", "add", "quoted 1.2300");
+    store.applyPatchAt("name", "set", "changed");
+    expect(useJsonEditor.getState().text).toContain("\"id\": 9007199254740993");
+    store.applyPatchAt("name", "remove");
+    store.format();
+    store.minify();
+    expect(useJsonEditor.getState().text).toBe(original);
+    expect(store.sortKeysAction()).toBe(true);
+    store.minify();
+    expect(stripVolatile(useJsonEditor.getState()).text).toBe(
+      "{\"a\":[-0,1.2300],\"id\":9007199254740993,\"small\":1e-400,\"z\":1e400}",
+    );
   });
 
   it.each(["format", "minify", "sortKeysAction"] as const)(

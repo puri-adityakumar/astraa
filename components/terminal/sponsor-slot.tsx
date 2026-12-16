@@ -4,6 +4,7 @@ import {
   type Sponsor,
 } from "@/lib/terminal/sponsor";
 import { cn } from "@/lib/utils";
+import { FoldoutMark } from "./foldout-mark";
 
 interface SponsorSlotProps {
   compact?: boolean;
@@ -18,14 +19,35 @@ export function SponsorSlot({ compact = false, sponsor = SPONSOR }: SponsorSlotP
         <a
           href={SPONSOR_CONTACT_HREF}
           className={cn(
-            "flex min-h-touch flex-col items-center justify-center gap-2 rounded-lg",
-            "border border-dashed border-term-surface2 px-3 text-center font-mono",
-            "hover:bg-term-surface2 focus-visible:bg-term-surface2",
-            compact ? "h-28" : "h-40",
+            "relative flex min-h-touch flex-col items-center justify-center gap-2 rounded-xl",
+            "border border-dashed border-[var(--term-rim)] px-3 text-center font-mono",
+            "hover:bg-[var(--term-low)] focus-visible:bg-[var(--term-low)]",
+            compact ? "h-16" : "term-sponsor-callout h-40",
           )}
         >
-          <span className="text-sm text-term-muted">Your brand here</span>
-          <span className="text-xs text-term-accent">Sponsor astraa &rarr;</span>
+          {!compact && (
+            <>
+              <svg
+                aria-hidden="true"
+                className="absolute inset-0 size-full text-term-muted opacity-75"
+                viewBox="0 0 190 160"
+                fill="none"
+              >
+                <path
+                  d="M14 24h9m-4-4v9M167 117h9m-4-4v9M16 117h6m-3-3v6M160 31h6m-3-3v6"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                />
+                <path
+                  d="M58 19h3v3h-3zm112 76h3v3h-3zm-151-7h3v3h-3zm128-68h3v3h-3z"
+                  fill="currentColor"
+                />
+                <path d="M10 50v-8h8m154 76h8v-8" stroke="currentColor" opacity=".6" />
+              </svg>
+              <FoldoutMark className="size-20 text-term-accent [shape-rendering:crispEdges]" />
+            </>
+          )}
+          <span className="text-xs text-[var(--term-strong)]">Sponsor astraa &rarr;</span>
         </a>
       ) : (
         <a

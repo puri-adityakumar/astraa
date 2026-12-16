@@ -1,187 +1,275 @@
-"use client"
+"use client";
 
-import { useId } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Slider } from "@/components/ui/slider"
-import { Lock, Unlock, RotateCcw } from "lucide-react"
-import { FormatSelector } from "./format-selector"
-import type { ImageOptions } from "@/lib/image/types"
-import { cn } from "@/lib/utils"
+import { useId } from "react";
+import { Download, Lock, RotateCcw, Unlock } from "lucide-react";
+import { MAX_IMAGE_EDGE } from "@/lib/image/image-utils";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
+import { FormatSelector } from "./format-selector";
+import type { ImageOptions } from "@/lib/image/types";
+
+export type ExportStatus = "idle" | "encoding" | "requested" | "error";
 
 interface ImageControlsProps {
-  dimensions: { width: number; height: number }
-  options: ImageOptions
-  isLocked: boolean
-  originalByteSize: number | null
-  estimatedByteSize: number | null
-  onWidthChange: (value: number) => void
-  onHeightChange: (value: number) => void
-  onLockChange: (locked: boolean) => void
-  onOptionsChange: (options: Partial<ImageOptions>) => void
-  onImageUpload: (e: React.ChangeEvent<HTMLInputElement>) => void
-  onDownload: () => void
-  onReset: () => void
-  disabled: boolean
+  panel: boolean;
+  dimensions: { width: string; height: string };
+  options: ImageOptions;
+  isLocked: boolean;
+  originalByteSize: number | null;
+  estimatedByteSize: number | "unavailable" | null;
+  dimensionError: string;
+  invalidWidth: boolean;
+  invalidHeight: boolean;
+  hasImage: boolean;
+  canDownload: boolean;
+  exportStatus: ExportStatus;
+  onDimensionChange: (axis: "width" | "height", value: string) => void;
+  onLockChange: (locked: boolean) => void;
+  onOptionsChange: (options: Partial<ImageOptions>) => void;
+  onReset: () => void;
 }
 
-function formatBytes(bytes: number | null, decimals = 0) {
-  if (!bytes) return '--'
-  if (bytes === 0) return '0 Bytes'
-  const k = 1024
-  const dm = decimals < 0 ? 0 : decimals
-  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i]
+const TERM_FOCUS = "focus-visible:ring-[var(--term-strong)] focus-visible:ring-offset-term-bg";
+
+const TERM_CONTROL = cn(
+  "border-term-surface2 bg-term-surface text-term-fg hover:bg-term-surface2 hover:text-term-fg",
+  TERM_FOCUS,
+);
+
+function formatBytes(bytes: number | null): string {
+  if (bytes === null) return "—";
+  if (bytes === 0) return "0 Bytes";
+  const units = ["Bytes", "KB", "MB", "GB", "TB"];
+  const unit = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return `${Math.round(bytes / 1024 ** unit)} ${units[unit]}`;
 }
 
 export function ImageControls({
+  panel,
   dimensions,
   options,
   isLocked,
   originalByteSize,
   estimatedByteSize,
-  onWidthChange,
-  onHeightChange,
+  dimensionError,
+  invalidWidth,
+  invalidHeight,
+  hasImage,
+  canDownload,
+  exportStatus,
+  onDimensionChange,
   onLockChange,
   onOptionsChange,
-  onDownload,
   onReset,
-  disabled,
 }: ImageControlsProps) {
-  const widthId = useId()
-  const heightId = useId()
-  const qualityLabelId = useId()
+  const fieldsId = useId();
+  const qualityId = useId();
+  const errorId = useId();
+  const lockLabel = isLocked ? "Unlock aspect ratio" : "Lock aspect ratio";
+  const muted = panel ? "text-term-muted" : "text-muted-foreground";
+  const error = panel ? "text-term-red" : "text-destructive";
+  const sizeIncreased = typeof estimatedByteSize === "number" && originalByteSize !== null
+    && estimatedByteSize > originalByteSize;
+  const sizeDecreased = typeof estimatedByteSize === "number" && originalByteSize !== null
+    && estimatedByteSize < originalByteSize;
+  const newSize = estimatedByteSize === "unavailable" ? "Unavailable"
+    : canDownload && estimatedByteSize === null ? "Estimating…"
+    : formatBytes(estimatedByteSize);
 
   return (
-    <div className="space-y-8">
-      {/* 1. Dimensions Section */}
-      <div className="space-y-4">
-        <div className="flex items-end gap-2">
-          {/* Width */}
-          <div className="flex-1 space-y-2">
-            <Label htmlFor={widthId} className="text-muted-foreground font-normal">Width</Label>
-            <Input
-              id={widthId}
-              type="number"
-              value={dimensions.width}
-              onChange={(e) => onWidthChange(Number(e.target.value))}
-              min={1}
-              disabled={disabled}
-              className="h-10"
-            />
-          </div>
-
-          {/* Lock Button */}
-          <div className="shrink-0 flex items-center">
-            <Button
-              variant="outline"
-              size="icon"
-              className={cn(
-                "h-10 w-10 transition-colors cursor-pointer",
-                isLocked ? "bg-primary text-primary-foreground hover:bg-primary/90" : "text-muted-foreground"
-              )}
-              onClick={() => onLockChange(!isLocked)}
-              disabled={disabled}
-              title={isLocked ? "Unlock aspect ratio" : "Lock aspect ratio"}
-              aria-pressed={isLocked}
-              aria-label={isLocked ? "Unlock aspect ratio" : "Lock aspect ratio"}
-            >
-              {isLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
-            </Button>
-          </div>
-
-          {/* Height */}
-          <div className="flex-1 space-y-2">
-            <Label htmlFor={heightId} className="text-muted-foreground font-normal">Height</Label>
-            <Input
-              id={heightId}
-              type="number"
-              value={dimensions.height}
-              onChange={(e) => onHeightChange(Number(e.target.value))}
-              min={1}
-              disabled={disabled}
-              className="h-10"
-            />
-          </div>
-
-          {/* Unit Display (Static px for now) */}
-          <div className="shrink-0 flex items-center">
-            <div className="h-10 px-3 flex items-center justify-center bg-muted/50 border rounded-md text-sm text-muted-foreground">
-              px
-            </div>
-          </div>
+    <div className={cn("min-w-0", panel ? "space-y-3" : "space-y-5")}>
+      <fieldset className="min-w-0 space-y-2">
+        <legend className={cn("mb-1", panel ? "text-xs text-term-muted" : "font-semibold")}>
+          Dimensions <span className={cn("text-xs font-normal", muted)}>(px)</span>
+        </legend>
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+          {(["width", "height"] as const).map((axis) => {
+            const invalid = axis === "width" ? invalidWidth : invalidHeight;
+            return (
+              <div key={axis} className="min-w-0 space-y-1">
+                <Label htmlFor={`${fieldsId}-${axis}`} className={cn(
+                  "capitalize", muted, panel && "!text-xs !font-normal",
+                )}>
+                  {axis}
+                </Label>
+                <Input
+                  id={`${fieldsId}-${axis}`}
+                  type="number"
+                  inputMode="numeric"
+                  value={dimensions[axis]}
+                  onChange={(event) => onDimensionChange(axis, event.currentTarget.value)}
+                  min={1}
+                  max={MAX_IMAGE_EDGE}
+                  step={1}
+                  disabled={!hasImage}
+                  placeholder="—"
+                  aria-invalid={invalid || undefined}
+                  aria-describedby={invalid ? errorId : undefined}
+                  className={cn(
+                    "min-h-touch min-w-0 px-2 tabular-nums",
+                    panel && TERM_CONTROL,
+                    invalid && (panel ? "border-term-red" : "border-destructive"),
+                  )}
+                />
+              </div>
+            );
+          })}
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={() => onLockChange(!isLocked)}
+            disabled={!hasImage}
+            title={lockLabel}
+            aria-pressed={isLocked}
+            aria-label={lockLabel}
+            className={cn(
+              "min-h-touch min-w-touch",
+              panel && TERM_CONTROL,
+              isLocked && (panel
+                ? "border-term-accent text-[var(--term-strong)]"
+                : "border-primary bg-secondary text-primary"),
+            )}
+          >
+            {isLocked ? <Lock aria-hidden="true" /> : <Unlock aria-hidden="true" />}
+          </Button>
         </div>
-      </div>
+        <p id={errorId} aria-live="polite" className={cn("text-xs empty:sr-only", error)}>
+          {dimensionError}
+        </p>
+        {!panel && !dimensionError && (
+          <p className={cn("text-xs", muted)}>
+            {isLocked
+              ? "Editing either side keeps the original aspect ratio."
+              : "Width and height can be edited independently."}
+          </p>
+        )}
+      </fieldset>
 
-      {/* 2. Format & Quality */}
-      <div className="space-y-6">
+      <div className={cn(
+        "grid min-w-0",
+        panel
+          ? "grid-cols-[minmax(5.5rem,1fr)_minmax(0,1.5fr)] items-end gap-3"
+          : "gap-3 border-t border-border pt-4",
+      )}>
+        {!panel && <h2 className="!text-base !font-semibold !leading-6">Export settings</h2>}
         <FormatSelector
           format={options.format}
           onFormatChange={(format) => onOptionsChange({ format })}
+          panel={panel}
         />
-
-        <div className="space-y-3">
-          <div className="flex justify-between items-center">
-            <Label id={qualityLabelId} className="font-normal text-muted-foreground">Quality</Label>
-            <span className="text-sm font-medium">{options.quality}%</span>
+        <div className="min-w-0">
+          <div className="flex items-center justify-between gap-1">
+            {panel ? (
+              <Label htmlFor={qualityId} className="!text-xs !font-normal text-term-muted">
+                Quality
+              </Label>
+            ) : (
+              <span id={qualityId} className={cn("text-sm font-medium", muted)}>Quality</span>
+            )}
+            <span aria-hidden="true" className="text-xs tabular-nums">{options.quality}%</span>
           </div>
-          <Slider
-            thumbProps={{ "aria-labelledby": qualityLabelId }}
-            value={[options.quality]}
-            onValueChange={([value]) => value !== undefined && onOptionsChange({ quality: value })}
-            min={1}
-            max={100}
-            step={1}
-            disabled={disabled}
-            className="[&_.bg-primary]:bg-foreground"
-          />
+          {panel ? (
+            <input
+              id={qualityId}
+              type="range"
+              min={1}
+              max={100}
+              value={options.quality}
+              aria-valuetext={`${options.quality}%`}
+              onChange={(event) => onOptionsChange({ quality: event.currentTarget.valueAsNumber })}
+              disabled={!hasImage}
+              className={cn(
+                "block min-h-touch w-full accent-term-accent disabled:opacity-50",
+                "focus-visible:outline focus-visible:outline-2",
+                "focus-visible:outline-[var(--term-strong)]",
+              )}
+            />
+          ) : (
+            <Slider
+              thumbProps={{
+                "aria-labelledby": qualityId,
+                "aria-valuetext": `${options.quality}%`,
+              }}
+              value={[options.quality]}
+              onValueChange={([value]) => {
+                if (value !== undefined) onOptionsChange({ quality: value });
+              }}
+              min={1}
+              max={100}
+              step={1}
+              disabled={!hasImage}
+              className="min-h-touch"
+            />
+          )}
+          {!panel && options.format === "image/png" && (
+            <p className={cn("text-xs", muted)}>PNG is lossless; the quality setting is kept.</p>
+          )}
         </div>
       </div>
 
-      {/* 3. Info & Actions */}
-      <div className="space-y-6 pt-2">
-        <div className="flex items-center justify-between text-sm">
-          <div className="space-x-2">
-            <span className="text-muted-foreground">Original size:</span>
-            <span className="font-medium">{formatBytes(originalByteSize)}</span>
+      <div className={cn(
+        "space-y-2 border-t pt-3",
+        panel ? "border-term-surface2" : "border-border",
+      )}>
+        <dl className={cn("flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs", muted)}>
+          <div className="flex gap-1">
+            <dt>Original size:</dt>
+            <dd className={panel ? "text-term-fg" : "text-foreground"}>
+              {formatBytes(originalByteSize)}
+            </dd>
           </div>
+          <div className="flex gap-1">
+            <dt>New size:</dt>
+            <dd className={cn(
+              panel ? "text-term-fg" : "text-foreground",
+              sizeIncreased
+                && (panel ? "text-term-yellow" : "text-yellow-700 dark:text-yellow-400"),
+              sizeDecreased
+                && (panel ? "text-term-green" : "text-emerald-700 dark:text-emerald-400"),
+            )}>
+              {newSize}
+            </dd>
+          </div>
+        </dl>
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
           <Button
-            variant="ghost"
-            size="sm"
+            type="button"
+            variant="outline"
             onClick={onReset}
-            disabled={disabled}
-            className="h-auto p-0 px-2 text-muted-foreground hover:text-foreground hover:bg-transparent"
+            disabled={!hasImage}
+            title="Reset to original dimensions"
+            className={cn("min-h-touch px-3", panel && TERM_CONTROL)}
           >
-            <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+            <RotateCcw aria-hidden="true" />
             Reset
           </Button>
+          <Button
+            type="submit"
+            disabled={!canDownload}
+            aria-disabled={exportStatus === "encoding" || undefined}
+            className={cn(
+              "min-h-touch px-2",
+              panel && "border border-term-accent bg-[var(--term-soft)] text-[var(--term-strong)]",
+              panel && "hover:bg-term-surface2",
+              panel && TERM_FOCUS,
+            )}
+          >
+            <Download aria-hidden="true" />
+            Download
+          </Button>
         </div>
-
-        <div className="flex items-center gap-2 text-sm font-medium">
-          <span>New size:</span>
-          <span className={cn(
-            "transition-colors",
-            estimatedByteSize && originalByteSize && estimatedByteSize > originalByteSize
-              ? "text-yellow-600 dark:text-yellow-400"
-              : estimatedByteSize && originalByteSize && estimatedByteSize < originalByteSize
-                ? "text-emerald-600 dark:text-emerald-400"
-                : ""
-          )}>
-            {formatBytes(estimatedByteSize)}
-          </span>
-        </div>
-
-
-        <Button
-          className="w-full h-11 text-base font-semibold"
-          onClick={onDownload}
-          disabled={disabled}
-        >
-          Download
-        </Button>
+        <p role="status" className={cn(
+          "text-xs empty:sr-only", exportStatus === "error" ? error : muted,
+        )}>
+          {exportStatus === "encoding" && "Preparing download…"}
+          {exportStatus === "requested" && "Download requested."}
+          {exportStatus === "error" && "Could not export. Try a smaller size or another format."}
+        </p>
       </div>
     </div>
-  )
+  );
 }

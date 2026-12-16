@@ -25,6 +25,16 @@ export const LOREM_LIMITS: Record<LoremUnit, { min: number; max: number }> = {
   paragraphs: { min: 1, max: 20 },
 };
 
+export function resolveLoremCount(
+  draft: string,
+  unit: LoremUnit,
+): { count: number; adjusted: boolean } {
+  const { min, max } = LOREM_LIMITS[unit];
+  const value = Number(draft);
+  const count = Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : min;
+  return { count, adjusted: count !== value };
+}
+
 const MIN_SENTENCE_WORDS = 6;
 const MAX_SENTENCE_WORDS = 12;
 const MIN_PARAGRAPH_SENTENCES = 3;

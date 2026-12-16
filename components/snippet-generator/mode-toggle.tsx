@@ -9,36 +9,43 @@ const MODES = [
   { id: "screenshot" as const, label: "Screenshot", Icon: ImageIcon },
 ];
 
-export function ModeToggle() {
+export function ModeToggle({ compact = false }: { compact?: boolean }) {
   const mode = useSnippetGenerator((s) => s.mode);
   const setMode = useSnippetGenerator((s) => s.setMode);
 
   return (
     <div
-      role="tablist"
+      role="group"
       aria-label="Snippet mode"
-      className="inline-flex rounded-md border bg-muted p-0.5"
+      className={cn(
+        "inline-flex rounded-md border p-0.5",
+        compact ? "border-term-surface2 font-mono" : "bg-muted",
+      )}
     >
       {MODES.map(({ id, label, Icon }) => {
         const active = mode === id;
         return (
           <button
             key={id}
-            role="tab"
-            aria-selected={active}
-            aria-label={label}
+            type="button"
+            aria-pressed={active}
             onClick={() => setMode(id)}
             className={cn(
-              "inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-sm min-h-touch",
+              "inline-flex min-h-touch items-center gap-1.5 rounded-sm px-2 py-1.5",
+              "text-xs font-medium sm:px-2.5",
               "transition-colors duration-100 ease-out",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-              active
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
+              compact
+                ? active
+                  ? "bg-term-surface2 text-term-fg"
+                  : "text-term-muted hover:text-term-fg"
+                : active
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
             )}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden />
-            <span className="hidden sm:inline">{label}</span>
+            <span>{label}</span>
           </button>
         );
       })}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
+import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +18,8 @@ export interface MatchesPanelProps {
   hoveredMatchId: number | null;
   onHoverMatch: (id: number | null) => void;
   onJumpToMatch: (matchId: number) => void;
+  emptyMessage: string;
+  compact?: boolean;
 }
 
 function truncate(value: string, max: number): string {
@@ -42,46 +44,40 @@ export function MatchesPanel({
   hoveredMatchId,
   onHoverMatch,
   onJumpToMatch,
+  emptyMessage,
+  compact = false,
 }: MatchesPanelProps) {
   const listRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (hoveredMatchId === null) return;
-    const row = listRef.current?.querySelector<HTMLButtonElement>(
-      `[data-match-id="${hoveredMatchId}"]`,
-    );
-    row?.scrollIntoView({ block: "nearest" });
-  }, [hoveredMatchId]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const tabIndex = Math.min(activeIndex, matches.length - 1);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>) => {
-      if (e.key !== "ArrowUp" && e.key !== "ArrowDown" && e.key !== "Enter") {
-        return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      let nextIndex: number;
+      switch (e.key) {
+        case "ArrowUp":
+          nextIndex = Math.max(0, tabIndex - 1);
+          break;
+        case "ArrowDown":
+          nextIndex = Math.min(matches.length - 1, tabIndex + 1);
+          break;
+        case "Home":
+          nextIndex = 0;
+          break;
+        case "End":
+          nextIndex = matches.length - 1;
+          break;
+        default:
+          return;
       }
       e.preventDefault();
-      const focused = document.activeElement as HTMLElement | null;
-      const focusedId =
-        focused?.dataset.matchId !== undefined
-          ? Number(focused.dataset.matchId)
-          : null;
-      if (e.key === "Enter" && focusedId !== null) {
-        onJumpToMatch(focusedId);
-        return;
-      }
-      const direction = e.key === "ArrowDown" ? 1 : -1;
-      const nextIndex =
-        focusedId === null
-          ? direction === 1
-            ? 0
-            : matches.length - 1
-          : Math.min(matches.length - 1, Math.max(0, focusedId + direction));
       const nextRow = listRef.current?.querySelector<HTMLButtonElement>(
         `[data-match-id="${nextIndex}"]`,
       );
       nextRow?.focus();
-      onHoverMatch(nextIndex);
     },
-    [matches.length, onHoverMatch, onJumpToMatch],
+    [matches.length, tabIndex],
   );
 
   if (matches.length === 0) {
@@ -89,7 +85,7 @@ export function MatchesPanel({
       <div className="space-y-2">
         <p className="text-sm font-medium text-foreground">Matches</p>
         <p className="text-sm italic text-muted-foreground">
-          No matches yet &mdash; try a starter pattern below.
+          {emptyMessage}
         </p>
       </div>
     );
@@ -137,10 +133,13 @@ export function MatchesPanel({
         ref={listRef}
         role="listbox"
         aria-label="Regex matches"
-        tabIndex={matches.length > 0 ? 0 : -1}
         onKeyDown={handleKeyDown}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) onHoverMatch(null);
+        }}
         className={cn(
-          "max-h-48 overflow-y-auto rounded-md border border-border",
+          "overflow-y-auto rounded-md border border-border",
+          compact ? "max-h-36" : "max-h-48",
           "bg-muted/30",
           "focus-within:ring-2 focus-within:ring-ring",
           "focus-within:ring-offset-2 focus-within:ring-offset-background",
@@ -153,14 +152,18 @@ export function MatchesPanel({
               key={matchId}
               type="button"
               role="option"
-              aria-selected={isHovered}
+              aria-selected={matchId === tabIndex}
+              tabIndex={matchId === tabIndex ? 0 : -1}
               data-match-id={matchId}
               onMouseEnter={() => onHoverMatch(matchId)}
               onMouseLeave={() => onHoverMatch(null)}
-              onFocus={() => onHoverMatch(matchId)}
+              onFocus={() => {
+                setActiveIndex(matchId);
+                onHoverMatch(matchId);
+              }}
               onClick={() => onJumpToMatch(matchId)}
               className={cn(
-                "w-full text-left px-3 py-2 text-xs font-mono",
+                "w-full min-h-touch px-3 py-2 text-left font-mono text-xs",
                 "border-b border-border/60 last:border-b-0",
                 "hover:bg-muted/60",
                 "focus:outline-none focus:bg-muted",
@@ -186,7 +189,7 @@ export function MatchesPanel({
                     <span
                       key={`g${groupIdx}`}
                       className={cn(
-                        "rounded bg-background/60 px-1.5 py-0.5",
+                        "max-w-full break-all rounded bg-background/60 px-1.5 py-0.5",
                         "border border-border/60 text-muted-foreground",
                       )}
                     >
@@ -202,7 +205,7 @@ export function MatchesPanel({
                     <span
                       key={`n${name}`}
                       className={cn(
-                        "rounded bg-background/60 px-1.5 py-0.5",
+                        "max-w-full break-all rounded bg-background/60 px-1.5 py-0.5",
                         "border border-border/60 text-muted-foreground",
                       )}
                     >

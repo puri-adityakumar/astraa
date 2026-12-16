@@ -1,60 +1,109 @@
-import type { ImageDimensions, ImageOptions } from './types';
+import type { ImageDimensions, ImageOptions } from "./types";
+
+type DimensionInputs = Record<keyof ImageDimensions, string>;
+
+export const MAX_IMAGE_EDGE = 16_384;
+export const MAX_IMAGE_PIXELS = 64 * 1024 * 1024;
+
+const isValidEdge = (value: number) =>
+  Number.isSafeInteger(value) && value >= 1 && value <= MAX_IMAGE_EDGE;
+
+export function validateDimensions(inputs: DimensionInputs): {
+  dimensions: ImageDimensions | null;
+  invalidWidth: boolean;
+  invalidHeight: boolean;
+  tooManyPixels: boolean;
+} {
+  const width = Number(inputs.width);
+  const height = Number(inputs.height);
+  const invalidWidth = !isValidEdge(width);
+  const invalidHeight = !isValidEdge(height);
+  const tooManyPixels = !invalidWidth && !invalidHeight && width * height > MAX_IMAGE_PIXELS;
+  return {
+    dimensions: invalidWidth || invalidHeight || tooManyPixels ? null : { width, height },
+    invalidWidth,
+    invalidHeight,
+    tooManyPixels,
+  };
+}
 
 /**
  * Calculate new dimensions while maintaining aspect ratio
  */
 export function calculateDimensions(
-    value: number,
-    originalSize: { width: number; height: number },
-    isWidth: boolean
+  value: number,
+  originalSize: ImageDimensions,
+  isWidth: boolean,
 ): ImageDimensions {
-    const aspectRatio = originalSize.width / originalSize.height;
+  const { width, height } = originalSize;
+  return isWidth
+    ? { width: value, height: Math.max(1, Math.round(value * height / width)) }
+    : { width: Math.max(1, Math.round(value * width / height)), height: value };
+}
 
-    if (isWidth) {
-        return {
-            width: value,
-            height: Math.round(value / aspectRatio)
-        };
-    }
+export function editDimensions(
+  inputs: DimensionInputs,
+  axis: keyof ImageDimensions,
+  value: string,
+  originalSize: ImageDimensions,
+  isLocked: boolean,
+): DimensionInputs {
+  if (!isLocked || !isValidEdge(Number(value))) return { ...inputs, [axis]: value };
 
-    return {
-        width: Math.round(value * aspectRatio),
-        height: value
-    };
+  const next = calculateDimensions(Number(value), originalSize, axis === "width");
+  return axis === "width"
+    ? { width: value, height: String(next.height) }
+    : { width: String(next.width), height: value };
 }
 
 /**
  * Resize an image by drawing it to a canvas with new dimensions
  */
 export function resizeImage(
-    canvas: HTMLCanvasElement,
-    ctx: CanvasRenderingContext2D,
-    image: HTMLImageElement,
-    dimensions: ImageDimensions
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  dimensions: ImageDimensions,
 ): void {
-    canvas.width = dimensions.width;
-    canvas.height = dimensions.height;
-    ctx.drawImage(image, 0, 0, dimensions.width, dimensions.height);
+  canvas.width = dimensions.width;
+  canvas.height = dimensions.height;
+  ctx.drawImage(image, 0, 0, dimensions.width, dimensions.height);
 }
 
-/**
- * Download the canvas content as an image file
- */
-export function downloadImage(
-    canvas: HTMLCanvasElement,
-    options: ImageOptions
-): void {
-    canvas.toBlob(
-        (blob) => {
-            if (!blob) return;
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `resized-image.${options.format.split('/')[1]}`;
-            a.click();
-            URL.revokeObjectURL(url);
-        },
-        options.format,
-        options.quality / 100
-    );
+export async function encodeImage(
+  image: HTMLImageElement,
+  dimensions: ImageDimensions,
+  options: ImageOptions,
+): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas is unavailable");
+
+  try {
+    resizeImage(canvas, context, image, dimensions);
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (!blob?.size || blob.type !== options.format) {
+          reject(new Error("Image encoder did not produce the requested format"));
+          return;
+        }
+        resolve(blob);
+      }, options.format, options.quality / 100);
+    });
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
+export function downloadImage(blob: Blob, options: ImageOptions): void {
+  const url = URL.createObjectURL(blob);
+  try {
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `resized-image.${options.format.split("/")[1]}`;
+    link.click();
+  } finally {
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }

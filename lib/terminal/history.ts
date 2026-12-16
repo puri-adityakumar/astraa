@@ -4,6 +4,7 @@
  * line; `draft` preserves the in-progress input from the moment recall
  * started so ArrowDown can restore it at the end of the walk.
  */
+import { passwordRecall } from "./commands/password";
 import { parseInput } from "./parse";
 
 export const PROMPT_HISTORY_LIMIT = 500;
@@ -35,24 +36,18 @@ export function recallNext(nav: HistoryNav, history: readonly string[]): History
   return { index: null, draft: nav.draft };
 }
 
-/**
- * The password command (any alias, any case): its arguments name a length,
- * and recall must re-run the bare command, so history stores "/password"
- * without args and a generated secret can never ride along.
- */
-const BARE_HISTORY_COMMANDS = new Set(["password", "pw", "pass"]);
+const PASSWORD_COMMANDS = new Set(["password", "pw", "pass"]);
 
-/** The history entry for a submitted line: /password is stored without args. */
 export function historyEntryFor(input: string): string {
-  const trimmed = input.trim();
-  const parsed = parseInput(trimmed);
+  const parsed = parseInput(input);
   if (
     parsed.kind === "command" &&
-    BARE_HISTORY_COMMANDS.has(parsed.name.toLowerCase())
+    PASSWORD_COMMANDS.has(parsed.name.toLowerCase())
   ) {
-    return "/password";
+    return passwordRecall(parsed.args);
   }
-  return trimmed;
+  if (parsed.kind === "command") return parsed.raw;
+  return parsed.kind === "text" ? parsed.text : "";
 }
 
 export function appendHistoryEntry(history: readonly string[], input: string): string[] {

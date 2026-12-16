@@ -1,6 +1,7 @@
 "use client";
 
 import { forwardRef, useMemo } from "react";
+import { buildHighlightSegments } from "@/lib/regex-tester/highlight-segments";
 import type { MatchResult } from "@/lib/regex-tester/types";
 import { cn } from "@/lib/utils";
 
@@ -8,7 +9,6 @@ export interface HighlightOverlayProps {
   text: string;
   matches: MatchResult[];
   hoveredMatchId: number | null;
-  onHoverMatch: (id: number | null) => void;
   className?: string;
 }
 
@@ -19,45 +19,6 @@ const GROUP_COLORS = [
   "bg-sky-500/15",
   "bg-rose-500/15",
 ] as const;
-
-type Segment =
-  | { kind: "text"; text: string }
-  | { kind: "match"; matchId: number; match: MatchResult };
-
-function buildSegments(text: string, matches: MatchResult[]): Segment[] {
-  if (matches.length === 0) {
-    return [{ kind: "text", text }];
-  }
-
-  const sorted = matches
-    .map((m, idx) => ({ match: m, matchId: idx }))
-    .sort((a, b) => a.match.index - b.match.index);
-
-  const segments: Segment[] = [];
-  let cursor = 0;
-
-  for (const { match, matchId } of sorted) {
-    if (match.index < cursor) {
-      // overlapping match (e.g. lookahead / zero-length advance) — skip
-      continue;
-    }
-    if (match.index > cursor) {
-      segments.push({ kind: "text", text: text.slice(cursor, match.index) });
-    }
-    if (match.length > 0) {
-      segments.push({ kind: "match", matchId, match });
-      cursor = match.index + match.length;
-    } else {
-      // zero-length match — no segment, keep cursor in place
-    }
-  }
-
-  if (cursor < text.length) {
-    segments.push({ kind: "text", text: text.slice(cursor) });
-  }
-
-  return segments;
-}
 
 type MatchPart =
   | { kind: "outside"; text: string }
@@ -114,17 +75,18 @@ function partitionMatch(match: MatchResult): MatchPart[] {
 
 export const HighlightOverlay = forwardRef<HTMLPreElement, HighlightOverlayProps>(
   function HighlightOverlay(
-    { text, matches, hoveredMatchId, onHoverMatch, className },
+    { text, matches, hoveredMatchId, className },
     ref,
   ) {
-    const segments = useMemo(() => buildSegments(text, matches), [text, matches]);
+    const segments = useMemo(() => buildHighlightSegments(text, matches), [text, matches]);
 
     return (
       <pre
         ref={ref}
         aria-hidden="true"
         className={cn(
-          "absolute inset-0 m-0 px-3 py-2 overflow-auto pointer-events-none",
+          "absolute inset-0 m-0 overflow-hidden px-3 py-2 pointer-events-none",
+          "rounded-md border border-transparent [scrollbar-gutter:stable]",
           "font-mono text-sm leading-relaxed whitespace-pre-wrap break-words",
           "text-foreground select-none",
           className,
@@ -143,12 +105,10 @@ export const HighlightOverlay = forwardRef<HTMLPreElement, HighlightOverlayProps
             <mark
               key={`m-${matchId}`}
               data-match-id={matchId}
-              onMouseEnter={() => onHoverMatch(matchId)}
-              onMouseLeave={() => onHoverMatch(null)}
               className={cn(
-                "rounded-sm pointer-events-auto bg-primary/15 text-foreground",
+                "rounded-sm bg-primary/15 text-foreground",
                 "transition-shadow",
-                isHovered && "ring-2 ring-primary",
+                (isHovered || match.length === 0) && "ring-1 ring-primary",
               )}
             >
               {parts.map((part, partIndex) => {
@@ -172,8 +132,7 @@ export const HighlightOverlay = forwardRef<HTMLPreElement, HighlightOverlayProps
             </mark>
           );
         })}
-        {/* Trailing newline so the overlay matches textarea height when text ends with \n */}
-        {text.endsWith("\n") ? <span>{"​"}</span> : null}
+        {text.endsWith("\n") && <span className="inline-block h-px w-0" />}
       </pre>
     );
   },

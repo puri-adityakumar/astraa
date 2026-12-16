@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { passwordCommand } from "./password";
 import type { CommandContext, CommandResult } from "../types";
 
 const ctx: CommandContext = { theme: "auto", commands: [passwordCommand] };
 
 const SYMBOLS = "!@#$%^&*()_+-=[]{}|;:,.<>?";
+const CORRECTION = "Use a whole number from 8 to 128, e.g. /password 24.";
 
 function expectSecret(result: CommandResult): string {
   if (result.type !== "answer") {
@@ -19,11 +20,11 @@ function expectSecret(result: CommandResult): string {
 
 async function expectFallback(args: string): Promise<string> {
   const result = await passwordCommand.run(args, ctx);
-  if (result.type !== "fallback") {
-    throw new Error(`Expected a fallback for "${args}", got ${result.type}`);
+  if (result.type !== "answer" || result.output[0]?.type !== "error") {
+    throw new Error("Expected an inline correction");
   }
-  expect(result.slug).toBe("password");
-  return result.message;
+  expect(result.output).toHaveLength(1);
+  return result.output[0].text;
 }
 
 describe("password command", () => {
@@ -37,7 +38,7 @@ describe("password command", () => {
     expect(secret).toHaveLength(16);
     expect(result.output[1]).toEqual({
       type: "text",
-      text: "Use /password <8-128> or open the generator",
+      text: "Try /password 24 or /help password.",
     });
   });
 
@@ -75,20 +76,90 @@ describe("password command", () => {
   });
 
   it("falls back below the lower bound", async () => {
-    expect(await expectFallback("7")).toBe('I don\'t understand "7". Opening Password…');
+    expect(await expectFallback("7")).toBe(CORRECTION);
   });
 
   it("falls back above the upper bound", async () => {
-    expect(await expectFallback("129")).toBe('I don\'t understand "129". Opening Password…');
-    expect(await expectFallback("999")).toBe('I don\'t understand "999". Opening Password…');
+    expect(await expectFallback("129")).toBe(CORRECTION);
+    expect(await expectFallback("999")).toBe(CORRECTION);
   });
 
-  it("falls back on non-numeric lengths", async () => {
-    expect(await expectFallback("abc")).toBe('I don\'t understand "abc". Opening Password…');
+  it("falls back on non-numeric lengths without repeating the argument", async () => {
+    expect(await expectFallback("invalid-sample-input")).toBe(CORRECTION);
   });
 
   it("falls back on non-integer lengths", async () => {
-    expect(await expectFallback("24.5")).toBe('I don\'t understand "24.5". Opening Password…');
+    expect(await expectFallback("24.5")).toBe(CORRECTION);
+  });
+
+  it("turns the legacy panel entry into an inline guide without generating", async () => {
+    expect(passwordCommand.usage).toContain("/password --pin 6");
+    expect(await passwordCommand.run(" open ", ctx)).toEqual({
+      type: "answer",
+      guide: "password",
+      output: [{ type: "text", text: expect.stringContaining("/password --length 24") }],
+    });
+  });
+
+  it("guides users to retry inline if secure generation throws", async () => {
+    const random = vi.spyOn(crypto, "getRandomValues").mockImplementationOnce(() => {
+      throw new Error("Fixture: secure random unavailable");
+    });
+    try {
+      expect(await expectFallback("24")).toBe(
+        "Generation failed. Run the command again.",
+      );
+      expect(expectSecret(await passwordCommand.run("24", ctx)).length).toBe(24);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it.each([6, 7, 8, 24, 128])("supports explicit length %i and toggles", async (n) => {
+    const flags = `--length ${n} --symbols --numbers`;
+    const mixed = expectSecret(await passwordCommand.run(flags, ctx));
+    expect(mixed.length).toBe(n);
+    expect(/\d/.test(mixed) && /[^a-zA-Z0-9]/.test(mixed)).toBe(true);
+    const plain = `--no-numbers --length ${n} --no-symbols`;
+    expect(/^[a-zA-Z]+$/.test(expectSecret(await passwordCommand.run(plain, ctx)))).toBe(true);
+  });
+
+  it.each(["--pin 3", "--pin --length 12", "--pin"])("makes digits only for %s", async (args) => {
+    const pin = expectSecret(await passwordCommand.run(args, ctx));
+    expect(/^\d+$/.test(pin)).toBe(true);
+    expect(pin.length).toBe(Number(args.match(/\d+/)?.[0] ?? 4));
+  });
+
+  it.each([
+    "--length", "--length 5", "--length 129", "--length 8.5", "--length 12 8",
+    "8 9", "1e2", "0x18", "--numbers --no-numbers", "--symbols --symbols",
+    "--unknown", "--pin 2", "--pin 13", "--pin --words 3", "--pin --no-symbols",
+    "--memorable --length 12", "--memorable --pin", "--words 2", "--words 16",
+    "--words 5 --numbers", "--words", "--capitalize", "--help 24", "open 16",
+  ])("rejects %s before requesting randomness", async (args) => {
+    const random = vi.spyOn(crypto, "getRandomValues");
+    try {
+      expect((await expectFallback(args)).length).toBeGreaterThan(0);
+      expect(random.mock.calls.length).toBe(0);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  describe("memorable", () => {
+    beforeAll(() => vi.stubGlobal("window", { Uint8Array }));
+    afterAll(() => vi.unstubAllGlobals());
+
+    it.each(Array.from({ length: 13 }, (_, i) => i + 3))("honours %i words", async (count) => {
+      const flags = `--memorable --words ${count} --capitalize`;
+      const words = expectSecret(await passwordCommand.run(flags, ctx)).split("-");
+      expect(words.length).toBe(count);
+      expect(words.every((word) => /^[A-Z]/.test(word))).toBe(true);
+      const lower = expectSecret(
+        await passwordCommand.run(`--words ${count} --no-capitalize`, ctx),
+      );
+      expect(lower === lower.toLowerCase()).toBe(true);
+    });
   });
 
   it("is registered with the /pw and /pass aliases", () => {

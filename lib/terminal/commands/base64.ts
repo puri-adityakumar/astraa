@@ -5,30 +5,41 @@ import {
 } from "@/lib/base64";
 import type { CommandContext, CommandResult, TerminalCommand } from "../types";
 
-function fallbackMessage(args: string): string {
-  return `I don't understand "${args}". Opening Base64…`;
+const WORKSPACE = "/base64 --open";
+const ENCODE_EXAMPLE = "/base64 encode hello";
+const DECODE_EXAMPLE = "/base64 decode aGVsbG8=";
+
+function base64Error(text: string): CommandResult {
+  return { type: "answer", output: [{ type: "error", text }] };
 }
 
-/**
- * /base64 (alias /b64): bare or empty args open the panel. The default
- * action encodes the whole args as UTF-8; "encode <text>" is the explicit
- * form. "decode <b64>" and "-d <b64>" validate with the lib's
- * validateBase64 (the raw decoder alone is lenient) and decode to text.
- * Anything else falls back with the "I don't understand" message and opens
- * the panel.
- */
 export const base64Command: TerminalCommand = {
   name: "base64",
   aliases: ["b64"],
-  summary: "Encode text to Base64 or decode Base64 inline",
-  usage: ["/base64", "/base64 hello", "/base64 decode aGVsbG8=", "/base64 -d aGVsbG8="],
+  summary: "Encode or decode inline; use /base64 --open for files or private text",
+  usage: [
+    "/base64 hello",
+    ENCODE_EXAMPLE,
+    DECODE_EXAMPLE,
+    "/base64 -d aGVsbG8=",
+    WORKSPACE,
+  ],
   category: "Developer Tools",
   slug: "base64",
   status: "live",
   run(args: string, _ctx: CommandContext): CommandResult {
     const input = args.trim();
-    if (input === "") {
+    if (input === "--open") {
       return { type: "open", slug: "base64" };
+    }
+    if (input === "") {
+      return {
+        type: "answer",
+        output: [
+          { type: "text", text: `Try ${ENCODE_EXAMPLE} or ${DECODE_EXAMPLE}.` },
+          { type: "text", text: `For files, URL-safe Base64, or private text, use ${WORKSPACE}.` },
+        ],
+      };
     }
 
     const encoding = (text: string): CommandResult => ({
@@ -45,13 +56,18 @@ export const base64Command: TerminalCommand = {
 
     if (keywordLower === "encode") {
       if (rest === "") {
-        return { type: "fallback", slug: "base64", message: fallbackMessage(input) };
+        return base64Error(`Add text to encode. Try ${ENCODE_EXAMPLE}.`);
       }
       return encoding(rest);
     }
     if (keywordLower === "decode" || keywordLower === "-d") {
-      if (rest === "" || !validateBase64(rest, { urlSafe: false }).ok) {
-        return { type: "fallback", slug: "base64", message: fallbackMessage(input) };
+      if (rest === "") return base64Error(`Add Base64 to decode. Try ${DECODE_EXAMPLE}.`);
+      const validation = validateBase64(rest, { urlSafe: false });
+      if (!validation.ok) {
+        const reason = validation.reason === "bad padding"
+          ? "Check the Base64 length and trailing = padding."
+          : `Use standard Base64 characters. For URL-safe input, use ${WORKSPACE}.`;
+        return base64Error(`${reason} Try ${DECODE_EXAMPLE}.`);
       }
       return {
         type: "answer",

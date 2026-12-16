@@ -3,6 +3,8 @@ import {
   measuredExportSize,
   selectedExportSize,
   fittedDisplaySize,
+  fittedCodePadding,
+  fittedCodeScale,
 } from "./capture";
 import { DEFAULT_STATE } from "./defaults";
 
@@ -18,6 +20,39 @@ describe("measuredExportSize (legacy branch)", () => {
       width: 719.5,
       height: 404.75,
     });
+  });
+});
+
+describe("code composition fit", () => {
+  const aspect = { w: 1200, h: 675 };
+  const phone = { width: 256, height: 144 };
+
+  it("preserves selected padding whenever the full composition fits", () => {
+    expect(fittedCodePadding(phone, { width: 240, height: 130 }, aspect, 16)).toBe(16);
+    expect(fittedCodePadding({ width: 888, height: 499.5 },
+      { width: 480, height: 339 }, aspect, 64)).toBe(64);
+  });
+
+  it("uses spare space for padding without pushing the code out of the image", () => {
+    expect(fittedCodePadding(phone, { width: 445, height: 339 }, aspect, 64)).toBe(15.25);
+  });
+
+  it("keeps a larger saved margin distinct on a constrained Web canvas", () => {
+    expect(fittedCodePadding(phone, { width: 720, height: 595 }, aspect, 128))
+      .toBeCloseTo(128 * 256 / 1200);
+  });
+
+  it("keeps absolute padding at canonical Terminal size", () => {
+    expect(fittedCodePadding({ width: 100, height: 100 }, { width: 456, height: 580 },
+      { w: 100, h: 100 }, 128)).toBe(128);
+  });
+
+  it("fits both axes without upscaling and declines an unreadably small capture", () => {
+    expect(fittedCodeScale(phone, { width: 210, height: 100 }, 14)).toBe(1);
+    expect(fittedCodeScale(phone, { width: 300, height: 180 }, 14)).toBe(0.8);
+    expect(fittedCodeScale(phone, { width: 448, height: 130 }, 14)).toBe(8 / 14);
+    expect(fittedCodeScale(phone, { width: 449, height: 130 }, 14)).toBeNull();
+    expect(fittedCodeScale({ width: 0, height: 0 }, phone, 14)).toBeNull();
   });
 });
 

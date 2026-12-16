@@ -5,7 +5,18 @@ export const SCROLLBACK_ENTRY_LIMIT = 200;
 export interface ScrollbackEntry {
   id: number;
   input: string;
+  output: Exclude<OutputBlock, { type: "secret" }>[];
+}
+
+export interface PrivateResult {
+  id: number;
   output: OutputBlock[];
+}
+
+export function rememberedOutput(output: OutputBlock[]): ScrollbackEntry["output"] {
+  return output.map((block) => block.type === "secret"
+    ? { type: "text", text: "Hidden result cleared." }
+    : block);
 }
 
 export function appendScrollbackEntry(
@@ -19,6 +30,9 @@ export function completeScrollbackEntry(
   entries: readonly ScrollbackEntry[],
   id: number,
   output: OutputBlock[],
+  input?: string,
 ): ScrollbackEntry[] {
-  return entries.map((entry) => (entry.id === id ? { ...entry, output } : entry));
+  return entries.map((entry) =>
+    entry.id === id ? { id, input: input ?? entry.input, output: rememberedOutput(output) } : entry,
+  );
 }

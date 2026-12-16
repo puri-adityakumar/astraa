@@ -12,6 +12,17 @@ function entry(id: number): ScrollbackEntry {
 }
 
 describe("scrollback entries", () => {
+  it("keeps generated values out of remembered scrollback", () => {
+    const result = completeScrollbackEntry([entry(1)], 1, [
+      { type: "secret", secret: "fixture" },
+    ], "/password --pin 4");
+    expect(result).toEqual([{
+      id: 1,
+      input: "/password --pin 4",
+      output: [{ type: "text", text: "Hidden result cleared." }],
+    }]);
+  });
+
   it("keeps submission order when commands complete in reverse order", () => {
     const first = entry(1);
     const second = entry(2);

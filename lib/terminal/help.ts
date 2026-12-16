@@ -24,7 +24,7 @@ export function findHelpTopic(
   commands: readonly TerminalCommand[],
   topic: string,
 ): TerminalCommand | undefined {
-  const needle = topic.trim().toLowerCase();
+  const needle = topic.trim().replace(/^\//, "").toLowerCase();
   if (needle === "") return undefined;
   return commands.find(
     (c) =>
@@ -68,18 +68,39 @@ export function buildHelpOutput(commands: readonly TerminalCommand[]): OutputBlo
     type: "list",
     items: [
       "↑ / ↓ recall previous inputs",
-      "Tab completes the command name",
+      "Tab completes commands and flags",
       "Ctrl+L clears the screen",
     ],
   });
-  blocks.push({ type: "text", text: 'Run /help <command> for usage examples.' });
+  blocks.push({ type: "text", text: "Run /help <command> for usage. Try an example:" });
+  const examples = commands
+    .filter((command) => ["calculator", "units", "base64", "json"].includes(command.name))
+    .flatMap((command) => {
+      const example = inlineExample(command);
+      return example ? [example] : [];
+    });
+  if (examples.length) blocks.push({ type: "list", items: examples, runnable: true });
   return blocks;
+}
+
+export function inlineExample(command: TerminalCommand): string | undefined {
+  if (!command.slug || command.status !== "live") return undefined;
+  return command.usage.find((usage) => usage.startsWith(`/${command.name} `));
 }
 
 /** /help <command> output: the command row plus its usage examples. */
 export function buildCommandHelp(command: TerminalCommand): OutputBlock[] {
+  if (command.help) {
+    return [
+      { type: "text", text: commandKey(command) },
+      { type: "text", text: command.help },
+      { type: "text", text: command.usage.join("\n") },
+    ];
+  }
   return [
     { type: "kv", entries: [{ key: commandKey(command), value: commandValue(command) }] },
-    { type: "list", items: command.usage },
+    command.slug && command.status === "live"
+      ? { type: "list", items: command.usage, runnable: true }
+      : { type: "list", items: command.usage },
   ];
 }

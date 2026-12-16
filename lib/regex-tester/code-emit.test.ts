@@ -16,6 +16,14 @@ describe("emitCode", () => {
     expect(out).toContain("/a\\/b/g");
   });
 
+  it.each([
+    ["a\\/b", "/a\\/b/g"],
+    ["a\nb", "/a\\nb/g"],
+    ["[/]", "/[/]/g"],
+  ])("serializes %j without changing its meaning", (input, expected) => {
+    expect(emitCode(input, "g", "js")).toContain(`const re = ${expected};`);
+  });
+
   it("emits Python with mapped flags", () => {
     const out = emitCode(pattern, flags, "python");
     expect(out).toContain("import re");

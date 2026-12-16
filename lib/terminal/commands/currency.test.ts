@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { currencyCommand, runCurrency } from "@/lib/terminal/commands/currency";
 import { getExchangeRate, getCryptoPrice } from "@/lib/api";
 import type { CommandContext } from "@/lib/terminal/types";
@@ -21,10 +21,24 @@ function run(args: string) {
 const ctx: CommandContext = { theme: "auto", commands: [] };
 
 describe("runCurrency (injected fetcher)", () => {
-  it("opens the panel for bare and whitespace args without fetching", async () => {
-    fetchRate.mockClear();
-    await expect(run("")).resolves.toEqual({ type: "open", slug: "currency" });
-    await expect(run("   ")).resolves.toEqual({ type: "open", slug: "currency" });
+  beforeEach(() => {
+    fetchRate.mockReset();
+  });
+
+  it("opens the workspace only on the standalone flag and does not fetch", async () => {
+    await expect(run(" --open  ")).resolves.toEqual({ type: "open", slug: "currency" });
+    await expect(run("--open data")).resolves.toMatchObject({ type: "answer" });
+    expect(fetchRate).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "   ", "help", "--HELP"])("gives inline usage for %j without fetching", async (input) => {
+    await expect(run(input)).resolves.toEqual({
+      type: "answer",
+      output: [
+        { type: "text", text: "Use fiat codes, e.g. /currency 100 USD to EUR." },
+        { type: "text", text: "For comparisons, swaps, or crypto-to-fiat, use /currency --open." },
+      ],
+    });
     expect(fetchRate).not.toHaveBeenCalled();
   });
 
@@ -67,86 +81,88 @@ describe("runCurrency (injected fetcher)", () => {
     });
   });
 
-  it("opens the panel with the crypto message when the FROM code is crypto", async () => {
-    fetchRate.mockClear();
-    const result = await run("1 btc to usd");
-    expect(result).toEqual({
-      type: "open",
-      slug: "currency",
-      output: [{ type: "text", text: "Crypto rates open in the Currency panel." }],
+  it.each(["1 btc to usd", "1 BtC to USD"])("explains how to quote %j without fetching", async (input) => {
+    await expect(run(input)).resolves.toEqual({
+      type: "answer",
+      output: [{
+        type: "error",
+        text: "For crypto-to-fiat, run /currency --open, select Cryptocurrency, then set BTC and USD.",
+      }],
     });
     expect(fetchRate).not.toHaveBeenCalled();
   });
 
-  it("opens the panel with the crypto message when the TO code is crypto", async () => {
-    fetchRate.mockClear();
-    const result = await run("100 usd to eth");
-    expect(result.type).toBe("open");
-    expect(fetchRate).not.toHaveBeenCalled();
-  });
-
-  it("classifies crypto codes case-insensitively", async () => {
-    fetchRate.mockClear();
-    const result = await run("1 BtC to USD");
-    expect(result.type).toBe("open");
-    expect(fetchRate).not.toHaveBeenCalled();
-  });
-
-  it("falls back on an unknown code with the exact message", async () => {
-    fetchRate.mockClear();
-    const result = await run("100 xyz to eur");
-    expect(result).toEqual({
-      type: "fallback",
-      slug: "currency",
-      message: `I don't understand "100 xyz to eur". Opening Currency…`,
+  it.each(["100 usd to eth", "1 btc to eth"])("explains the supported direction for %j", async (input) => {
+    await expect(run(input)).resolves.toMatchObject({
+      type: "answer",
+      output: [{ type: "error", text: expect.stringContaining("only quotes crypto into fiat") }],
     });
     expect(fetchRate).not.toHaveBeenCalled();
-  });
-
-  it("falls back on an unknown target code", async () => {
-    const result = await run("100 usd to zorp");
-    expect(result).toEqual({
-      type: "fallback",
-      slug: "currency",
-      message: `I don't understand "100 usd to zorp". Opening Currency…`,
-    });
   });
 
   it.each([
-    "abc usd to eur",
-    "lots usd to eur",
-    "usd to eur",
-    "100 usd eur",
-    "100 usd into eur",
-    "100 usd to eur extra",
-  ])("falls back on malformed input %q", async (input) => {
-    const result = await run(input);
-    expect(result).toEqual({
-      type: "fallback",
-      slug: "currency",
-      message: `I don't understand "${input}". Opening Currency…`,
+    ["100 xyz to eur", "Unknown currency code"],
+    ["100 usd to zorp", "Unknown currency code"],
+    ["1 btc to zorp", "Unknown currency code"],
+    ["abc usd to eur", "numeric amount"],
+    ["lots usd to eur", "numeric amount"],
+    ["usd to eur", "source code"],
+    ["100 usd eur", "source code"],
+    ["100 usd into eur", "source code"],
+    ["100 usd to eur extra", "source code"],
+  ])("shows useful inline feedback for malformed input %j", async (input, reason) => {
+    await expect(run(input)).resolves.toMatchObject({
+      type: "answer",
+      output: [{ type: "error", text: expect.stringContaining(reason) }],
     });
     expect(fetchRate).not.toHaveBeenCalled();
   });
 
-  it("opens the panel with an error line when the rate fetch returns null", async () => {
-    fetchRate.mockResolvedValue(null);
-    const result = await run("100 usd to eur");
-    expect(result.type).toBe("open");
-    if (result.type === "open") {
-      expect(result.slug).toBe("currency");
-      expect(result.output?.[0]?.type).toBe("error");
+  it.each([null, -1, NaN, Infinity])("gives an inline error for an unusable rate %s", async (rate) => {
+    fetchRate.mockResolvedValue(rate);
+    await expect(run("100 usd to eur")).resolves.toMatchObject({
+      type: "answer",
+      output: [{ type: "error", text: expect.stringContaining("No usable USD → EUR quote") }],
+    });
+  });
+
+  it("reports provider failure inline", async () => {
+    fetchRate.mockRejectedValue(new Error("offline"));
+    await expect(run("100 usd to eur")).resolves.toMatchObject({
+      type: "answer",
+      output: [{ type: "error", text: expect.stringContaining("Check your connection") }],
+    });
+  });
+
+  it("bounds a stalled provider and accepts the next command", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchRate.mockReturnValueOnce(new Promise(() => {})).mockResolvedValueOnce(1.5);
+      const result = run("100 usd to eur");
+      await vi.advanceTimersByTimeAsync(8000);
+      await expect(result).resolves.toEqual({
+        type: "answer",
+        output: [{ type: "error", text: "The USD → EUR quote timed out. Try again." }],
+      });
+      await expect(run("1 usd to eur")).resolves.toMatchObject({
+        type: "answer",
+        output: [{ type: "text", text: "1 USD = 1.50 EUR" }],
+      });
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
     }
   });
 
-  it("opens the panel with an error line when the rate fetch throws", async () => {
-    fetchRate.mockRejectedValue(new Error("offline"));
-    const result = await run("100 usd to eur");
-    expect(result.type).toBe("open");
-    if (result.type === "open") {
-      expect(result.slug).toBe("currency");
-      expect(result.output?.[0]?.type).toBe("error");
-    }
+  it("does not show Infinity when the conversion overflows", async () => {
+    fetchRate.mockResolvedValue(10);
+    await expect(run("1e308 usd to eur")).resolves.toEqual({
+      type: "answer",
+      output: [{
+        type: "error",
+        text: "The conversion exceeds the supported number range. Try a smaller amount.",
+      }],
+    });
   });
 });
 
@@ -170,8 +186,10 @@ describe("currencyCommand", () => {
 
   it("never calls getCryptoPrice — even for crypto codes", async () => {
     vi.mocked(getCryptoPrice).mockClear();
+    vi.mocked(getExchangeRate).mockClear();
     const result = await currencyCommand.run("1 btc to usd", ctx);
-    expect(result.type).toBe("open");
+    expect(result.type).toBe("answer");
     expect(getCryptoPrice).not.toHaveBeenCalled();
+    expect(getExchangeRate).not.toHaveBeenCalled();
   });
 });

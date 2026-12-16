@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useJsonEditor } from "@/lib/stores/json-editor";
+import { documentState, useJsonEditor } from "@/lib/stores/json-editor";
+import { MAX_PERSIST_BYTES } from "@/lib/json/defaults";
 import { useJsonTerminal } from "./terminal/json-terminal-context";
 
 function formatBytes(n: number): string {
@@ -16,11 +17,11 @@ function formatBytes(n: number): string {
  * aria-live region in the tool.
  */
 export function StatusBar() {
-  const text = useJsonEditor((s) => s.text);
+  const draftReady = useJsonEditor((s) => s.draftReady);
+  const text = useJsonEditor((s) => s.draftReady ? s.text : "");
   const diagnostics = useJsonEditor((s) => s.diagnostics);
-  const parsedAt = useJsonEditor((s) => s.parsedAt);
+  const state = useJsonEditor(documentState);
   const { lastMessage } = useJsonTerminal();
-  const valid = diagnostics.length === 0 && parsedAt > 0;
   const lines = text.split("\n").length;
   const bytes = new Blob([text]).size;
 
@@ -30,11 +31,21 @@ export function StatusBar() {
       aria-live="polite"
       className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 rounded-b-md bg-muted px-3 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] font-mono text-xs text-muted-foreground"
     >
-      {valid ? (
-        <span className="shrink-0 text-success">● Valid</span>
-      ) : diagnostics.length > 0 ? (
+      {!draftReady ? (
+        <span>Loading draft…</span>
+      ) : state === "valid" ? (
+        <span
+          className="shrink-0 text-success"
+          style={{ color: "color-mix(in srgb, hsl(var(--success)) 70%, hsl(var(--foreground)))" }}
+        >
+          ● Valid
+        </span>
+      ) : state === "empty" ? (
+        <span>Empty</span>
+      ) : state === "invalid" ? (
         <span
           className="min-w-0 truncate text-destructive"
+          style={{ color: "color-mix(in srgb, hsl(var(--destructive)), hsl(var(--foreground)))" }}
           title={diagnostics[0]?.message ?? ""}
         >
           ✗ Invalid
@@ -46,7 +57,7 @@ export function StatusBar() {
         <span
           data-testid="json-status-message"
           title={lastMessage}
-          className="min-w-[min(100%,9rem)] flex-1 truncate"
+          className="min-w-[min(100%,9rem)] flex-1 break-words line-clamp-2"
         >
           {lastMessage}
         </span>
@@ -67,6 +78,11 @@ export function StatusBar() {
         </span>
         <span>100% local</span>
       </span>
+      {text.length > MAX_PERSIST_BYTES && (
+        <span className="basis-full text-foreground">
+          Draft too large to save in full. Download before reloading.
+        </span>
+      )}
     </div>
   );
 }

@@ -125,6 +125,28 @@ describe("popstatePanel", () => {
     expect(popstatePanel({ [PANEL_STATE_KEY]: "garbage" }).panel).toBeNull();
     expect(popstatePanel(null).pushed).toBe(false);
   });
+
+  it("keeps the Regex inspector on native fragment history entries", () => {
+    const next = popstatePanel(null, "/tools/regex");
+    expect(next).toEqual({
+      panel: "regex",
+      pushed: false,
+      title: "Regex Tester | Astraa",
+    });
+    expect(closePanelTransition(next.pushed)).toEqual({
+      kind: "replace",
+      url: "/",
+      state: {},
+      title: homeDocTitle(),
+      panel: null,
+    });
+  });
+
+  it("preserves pushed Regex entries and does not open other unmarked routes", () => {
+    expect(popstatePanel({ [PANEL_STATE_KEY]: "regex" }, "/tools/regex").pushed).toBe(true);
+    expect(popstatePanel(null, "/tools/json").panel).toBeNull();
+    expect(popstatePanel(null, "/").panel).toBeNull();
+  });
 });
 
 describe("document titles from shared metadata", () => {

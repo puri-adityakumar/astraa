@@ -1,4 +1,4 @@
-import type { TerminalCommand } from "@/lib/terminal/types";
+import { isCommandOnly, type TerminalCommand } from "@/lib/terminal/types";
 import { cn } from "@/lib/utils";
 import { toolDisplayName } from "./tool-names";
 
@@ -9,16 +9,15 @@ interface ToolRowProps {
   compact?: boolean;
   /** Overrides the derived label — used by rows without a tool slug. */
   displayName?: string;
-  /** Runs the bare command in place; the href stays for no-JS/crawlers. */
+  /** Runs the catalogue command in place; the href stays for native navigation. */
   onRun?: ((input: string) => void) | undefined;
 }
 
 /**
  * One registry-driven row: key chip + display name, with the summary
  * stacked under the name (`showSummary`) so it wraps instead of truncating.
- * Commands with a tool page render an <a href="/tools/<slug>>; with `onRun`
- * the plain left click (or Enter on the focused link) runs the bare command —
- * the same path as typing it — instead of navigating. Modified clicks
+ * Commands with a tool page render a native link. With `onRun`, a plain
+ * left click or Enter runs its catalogue command in place. Modified clicks
  * (Cmd/Ctrl/Shift/Alt) and middle clicks fall through so the browser opens
  * /tools/<slug> in a new tab as usual. Commands without a tool page
  * (coming-soon tools, the slug-less browser) render a button that runs the
@@ -34,9 +33,9 @@ export function ToolRow({
   const label =
     displayName ?? (command.slug !== null ? toolDisplayName(command.slug) : command.name);
   const className = cn(
-    "group flex min-h-touch items-center rounded-md py-2",
+    "group flex min-h-touch items-center rounded-lg py-2",
     "font-mono text-term-fg no-underline",
-    "hover:bg-term-surface2 focus-visible:bg-term-surface2",
+    "hover:bg-[var(--term-low)] focus-visible:bg-[var(--term-low)]",
     compact ? "gap-2 px-2 text-xs" : "gap-3 px-3 text-sm",
   );
   const content = (
@@ -45,10 +44,9 @@ export function ToolRow({
           every list starts at the same x regardless of chip text length. */}
       <span
         className={cn(
-          "inline-flex shrink-0 items-center justify-center rounded",
-          "border border-term-surface2 py-0.5 font-mono text-term-accent",
-          "transition-colors duration-200 group-hover:text-term-fg motion-reduce:transition-none",
-          compact ? "w-24 px-1.5 text-[11px]" : "w-24 px-1.5 text-xs",
+          "term-chip inline-flex w-24 shrink-0 items-center justify-center rounded",
+          "border py-0.5 font-mono text-xs",
+          compact && "text-[11px] leading-4",
         )}
       >
         {`/${command.name}`}
@@ -109,7 +107,7 @@ export function ToolRow({
           return;
         }
         event.preventDefault();
-        onRun(`/${command.name}`);
+        onRun(`/${command.name}${isCommandOnly(command.slug) ? " open" : ""}`);
       }}
       className={className}
     >

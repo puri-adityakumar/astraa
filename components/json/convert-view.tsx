@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Copy, Download, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
-import { useJsonEditor } from "@/lib/stores/json-editor";
+import { documentState, useJsonEditor } from "@/lib/stores/json-editor";
+import { serialize } from "@/lib/json/serialize";
 import { jsonToYaml, yamlToJson } from "@/lib/json/convert/yaml";
 import { jsonToCsv, isCsvCompatible } from "@/lib/json/convert/csv";
 import { jsonToMarkdown } from "@/lib/json/convert/markdown";
@@ -21,6 +22,7 @@ const FORMATS: { id: ConvertFormat; label: string; ext: string }[] = [
 
 export function ConvertView() {
   const parsedValue = useJsonEditor((s) => s.parsedValue);
+  const state = useJsonEditor(documentState);
   const convertFormat = useJsonEditor((s) => s.convertFormat);
   const setConvertFormat = useJsonEditor((s) => s.setConvertFormat);
   const setText = useJsonEditor((s) => s.setText);
@@ -35,11 +37,9 @@ export function ConvertView() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (parsedValue === null) {
-        if (!cancelled) {
-          setError(null);
-          setOutput("");
-        }
+      setOutput("");
+      if (state !== "valid") {
+        setError(state === "invalid" ? "Fix the JSON in Text before converting." : null);
         return;
       }
       setError(null);
@@ -69,7 +69,7 @@ export function ConvertView() {
     return () => {
       cancelled = true;
     };
-  }, [parsedValue, convertFormat]);
+  }, [parsedValue, state, convertFormat]);
 
   const ext = FORMATS.find((f) => f.id === convertFormat)?.ext ?? "txt";
 
@@ -95,7 +95,7 @@ export function ConvertView() {
 
   return (
     <div className="space-y-3">
-      <div className="inline-flex rounded-md border bg-muted p-0.5">
+      <div className="inline-flex max-w-full flex-wrap rounded-md border bg-muted p-0.5">
         {FORMATS.map((f) => (
           <button
             key={f.id}
@@ -130,7 +130,7 @@ export function ConvertView() {
           value={output}
           spellCheck={false}
           aria-label={`${formatLabel} output`}
-          placeholder="Output will appear here…"
+          placeholder={state === "empty" ? "Paste JSON in Text first." : "Preparing output…"}
           wrap="off"
           className={cn(
             "w-full h-[50dvh] min-h-[220px] p-3 rounded-md border bg-muted/30",
@@ -176,7 +176,7 @@ export function ConvertView() {
             onClick={async () => {
               const r = await yamlToJson(yamlInput);
               if (r.ok) {
-                setText(JSON.stringify(r.value, null, 2));
+                setText(serialize(r.value, { indent: 2, sortKeys: false }));
                 toast({ title: "YAML imported" });
               } else {
                 toast({

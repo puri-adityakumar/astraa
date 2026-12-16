@@ -1,7 +1,5 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-
 export interface Base64StatusFooterProps {
   inputBytes: number;
   outputBytes: number;
@@ -18,13 +16,7 @@ export function Base64StatusFooter({
   outputBytes,
 }: Base64StatusFooterProps) {
   return (
-    <p
-      aria-live="polite"
-      className={cn(
-        "text-xs text-muted-foreground tabular-nums",
-        "pt-3 border-t border-border",
-      )}
-    >
+    <p aria-live="polite" className="tabular-nums">
       {formatBytes(inputBytes)} in → {formatBytes(outputBytes)} out · UTF-8
     </p>
   );

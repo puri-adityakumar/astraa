@@ -1,8 +1,16 @@
-import { convertUnit, unitCategories, type Unit } from "@/lib/unit-conversions";
+import {
+  evaluateUnitConversion,
+  UNIT_RANGE_ERROR,
+  unitCategories,
+  type Unit,
+} from "@/lib/unit-conversions";
 import type { CommandContext, CommandResult, TerminalCommand } from "../types";
 
-function fallbackMessage(args: string): string {
-  return `I don't understand "${args}". Opening Units…`;
+const EXAMPLE = "/units 10 km to mi";
+const WORKSPACE = "/units --open";
+
+function usageError(reason: string): CommandResult {
+  return { type: "answer", output: [{ type: "error", text: `${reason} Try ${EXAMPLE}.` }] };
 }
 
 /**
@@ -67,54 +75,56 @@ function resolveUnitToken(token: string): ResolvedUnit | undefined {
   return undefined;
 }
 
-/** At most 4 decimals with trailing zeros trimmed (212.0000 → "212"). */
 function formatNumber(value: number): string {
+  if (value !== 0 && Math.abs(value) < 1e-4) return value.toExponential();
   return String(Number(value.toFixed(4)));
 }
 
-/**
- * /units (aliases /unit, /convert): bare or empty args open the panel;
- * "<number> <from> to <to>" answers inline with canonical unit symbols.
- * Unknown units, cross-category pairs and non-numeric amounts fall back
- * with the "I don't understand" message and open the panel.
- */
 export const unitsCommand: TerminalCommand = {
   name: "units",
   aliases: ["unit", "convert"],
-  summary: "Convert between units of measurement inline",
-  usage: ["/units", "/units 10 km to mi", "/units 100 c to f"],
+  summary: "Convert inline or open the Units panel",
+  usage: [EXAMPLE, "/units 100 c to f", WORKSPACE],
   category: "Utilities",
   slug: "units",
   status: "live",
   run(args: string, _ctx: CommandContext): CommandResult {
     const input = args.trim();
-    if (input === "") {
+    if (input === "--open") {
       return { type: "open", slug: "units" };
+    }
+    if (input === "") {
+      return {
+        type: "answer",
+        output: [
+          { type: "text", text: `Try ${EXAMPLE}. Browse unit categories with ${WORKSPACE}.` },
+        ],
+      };
     }
     const tokens = input.split(/\s+/);
     if (tokens.length !== 4 || tokens[2]?.toLowerCase() !== "to") {
-      return { type: "fallback", slug: "units", message: fallbackMessage(input) };
+      return usageError("Use an amount, a source unit, then “to” and a target unit.");
     }
-    const amount = Number(tokens[0]);
     const from = resolveUnitToken(tokens[1] ?? "");
     const to = resolveUnitToken(tokens[3] ?? "");
-    if (
-      !Number.isFinite(amount) ||
-      from === undefined ||
-      to === undefined ||
-      from.category !== to.category
-    ) {
-      return { type: "fallback", slug: "units", message: fallbackMessage(input) };
+    if (!from || !to) {
+      return usageError(`Unknown unit. Browse unit categories with ${WORKSPACE}.`);
     }
-    const result = convertUnit(amount, from.unit, to.unit, from.category);
+    if (from.category !== to.category) {
+      return usageError("Choose two units from the same category.");
+    }
+    const result = evaluateUnitConversion(tokens[0] ?? "", from.unit, to.unit, from.category);
+    if (result.type === "range") {
+      return { type: "answer", output: [{ type: "error", text: UNIT_RANGE_ERROR }] };
+    }
+    if (result.type !== "result") {
+      return usageError("Enter a numeric amount.");
+    }
+    const source = `${formatNumber(result.amount)} ${from.unit.symbol}`;
+    const target = `${formatNumber(result.value)} ${to.unit.symbol}`;
     return {
       type: "answer",
-      output: [
-        {
-          type: "text",
-          text: `${formatNumber(amount)} ${from.unit.symbol} = ${formatNumber(result)} ${to.unit.symbol}`,
-        },
-      ],
+      output: [{ type: "text", text: `${source} = ${target}` }],
     };
   },
 };

@@ -3,6 +3,7 @@ import {
   LOREM_LIMITS,
   generateLorem,
   parseLoremUnit,
+  resolveLoremCount,
   type RandomGenerator,
 } from "@/lib/text/lorem";
 
@@ -46,6 +47,33 @@ describe("LOREM_LIMITS", () => {
     expect(LOREM_LIMITS.words).toEqual({ min: 1, max: 1000 });
     expect(LOREM_LIMITS.sentences).toEqual({ min: 1, max: 100 });
     expect(LOREM_LIMITS.paragraphs).toEqual({ min: 1, max: 20 });
+  });
+});
+
+describe("resolveLoremCount", () => {
+  it.each(["words", "sentences", "paragraphs"] as const)(
+    "uses the minimum for blank, invalid, or low counts in %s",
+    (unit) => {
+      for (const draft of ["", " ", "not a count", "1e999", "0", "-5"]) {
+        expect(resolveLoremCount(draft, unit)).toEqual({ count: 1, adjusted: true });
+      }
+      expect(resolveLoremCount("1", unit)).toEqual({ count: 1, adjusted: false });
+    },
+  );
+
+  it.each([
+    ["words", 1000],
+    ["sentences", 100],
+    ["paragraphs", 20],
+  ] as const)("enforces the %s maximum of %i when used", (unit, max) => {
+    expect(resolveLoremCount(`${max + 1}`, unit)).toEqual({ count: max, adjusted: true });
+    expect(resolveLoremCount(`${max}`, unit)).toEqual({ count: max, adjusted: false });
+  });
+
+  it("rounds fractional counts and reports even an in-range adjustment", () => {
+    expect(resolveLoremCount("5.49", "words")).toEqual({ count: 5, adjusted: true });
+    expect(resolveLoremCount("5.5", "words")).toEqual({ count: 6, adjusted: true });
+    expect(resolveLoremCount(" 50 ", "words")).toEqual({ count: 50, adjusted: false });
   });
 });
 

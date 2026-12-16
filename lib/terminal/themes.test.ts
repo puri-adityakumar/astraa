@@ -9,11 +9,18 @@ import {
   isSchemeId,
   relativeLuminance,
   resolveScheme,
+  schemeSurfaces,
   shadcnTokens,
 } from "@/lib/terminal/themes";
 import type { ShadcnToken, TerminalScheme } from "@/lib/terminal/themes";
 
 const BASE_BG: Record<string, string> = {
+  supabase: "#171717",
+  vercel: "#000000",
+  firecrawl: "#161616",
+  foldout: "#0e1220",
+  cobalt: "#11236d",
+  paper: "#faf9f2",
   mocha: "#1e1e2e",
   dracula: "#282a36",
   "tokyo-night": "#1a1b26",
@@ -23,6 +30,12 @@ const BASE_BG: Record<string, string> = {
 };
 
 const BASE_SURFACE: Record<string, string> = {
+  supabase: "#121312",
+  vercel: "#090909",
+  firecrawl: "#111110",
+  foldout: "#0a0e19",
+  cobalt: "#101f5c",
+  paper: "#f2f1ea",
   mocha: "#181825",
   dracula: "#21222c",
   "tokyo-night": "#16161e",
@@ -32,6 +45,12 @@ const BASE_SURFACE: Record<string, string> = {
 };
 
 const BASE_SURFACE2: Record<string, string> = {
+  supabase: "#323735",
+  vercel: "#303030",
+  firecrawl: "#393532",
+  foldout: "#2b3245",
+  cobalt: "#465aa6",
+  paper: "#ccd2e3",
   mocha: "#313244",
   dracula: "#44475a",
   "tokyo-night": "#292e42",
@@ -50,6 +69,30 @@ const UNADJUSTED: Record<string, string[]> = {
 };
 
 const BASE_TEXT: Record<string, Record<string, string>> = {
+  supabase: {
+    fg: "#f4f6f5", muted: "#a6b1ac", accent: "#3ecf8e", green: "#3ecf8e",
+    red: "#ff9f95", yellow: "#ffce4b", cyan: "#65e4ac",
+  },
+  vercel: {
+    fg: "#ffffff", muted: "#b0b0b0", accent: "#ffffff", green: "#a2f7c0",
+    red: "#ff9696", yellow: "#ffce4b", cyan: "#9bcaff",
+  },
+  firecrawl: {
+    fg: "#f9f9f9", muted: "#bdb6b0", accent: "#fa5d19", green: "#9ae6ad",
+    red: "#ffa595", yellow: "#ffce4b", cyan: "#9bdbff",
+  },
+  foldout: {
+    fg: "#f1f3f9", muted: "#a6afc4", accent: "#ffce4b", green: "#86e5ad",
+    red: "#ff9d92", yellow: "#ffce4b", cyan: "#8ddcfd",
+  },
+  cobalt: {
+    fg: "#f1f3f9", muted: "#c2cffd", accent: "#ffce4b", green: "#86e5ad",
+    red: "#ffb8aa", yellow: "#ffce4b", cyan: "#8ddcfd",
+  },
+  paper: {
+    fg: "#101d4a", muted: "#52617f", accent: "#1b3098", green: "#226345",
+    red: "#af3a26", yellow: "#916214", cyan: "#236192",
+  },
   mocha: { fg: "#cdd6f4", muted: "#a6adc8", accent: "#cba6f7", green: "#a6e3a1", red: "#f38ba8", yellow: "#f9e2af", cyan: "#89b4fa" },
   dracula: { fg: "#f8f8f2", muted: "#6272a4", accent: "#bd93f9", green: "#50fa7b", red: "#ff5555", yellow: "#f1fa8c", cyan: "#8be9fd" },
   "tokyo-night": { fg: "#c0caf5", muted: "#565f89", accent: "#7aa2f7", green: "#9ece6a", red: "#f7768e", yellow: "#e0af68", cyan: "#7dcfff" },
@@ -65,6 +108,12 @@ function colors(scheme: TerminalScheme): Record<string, string> {
 describe("scheme table", () => {
   it("exports the six schemes in architecture order with the right kind", () => {
     expect(SCHEME_IDS).toEqual([
+      "supabase",
+      "vercel",
+      "firecrawl",
+      "foldout",
+      "cobalt",
+      "paper",
       "mocha",
       "dracula",
       "tokyo-night",
@@ -73,6 +122,12 @@ describe("scheme table", () => {
       "rose-pine-dawn",
     ]);
     expect(SCHEMES.map((s) => s.kind)).toEqual([
+      "dark",
+      "dark",
+      "dark",
+      "dark",
+      "dark",
+      "light",
       "dark",
       "dark",
       "dark",
@@ -120,6 +175,20 @@ describe("scheme table", () => {
 });
 
 describe("WCAG contrast (VAL-THEME-009)", () => {
+  it.each(SCHEMES)("keeps suggestions readable in all states for $id", (scheme) => {
+    const { card, low, soft, strong, tone, chip, onAccent, field, control } =
+      schemeSurfaces(scheme);
+    for (const background of [card, low, soft]) {
+      for (const text of [strong, scheme.colors.muted]) {
+        expect(contrastRatio(text, background)).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contrastRatio(scheme.colors.accent, background)).toBeGreaterThanOrEqual(3);
+    }
+    expect(contrastRatio(chip, tone)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(onAccent, scheme.colors.accent)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(control, field)).toBeGreaterThanOrEqual(3);
+  });
+
   it("gives fg and muted at least 4.5:1 vs bg and surface in every scheme", () => {
     for (const scheme of SCHEMES) {
       for (const role of ["fg", "muted"] as const) {

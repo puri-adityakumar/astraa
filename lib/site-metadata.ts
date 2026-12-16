@@ -11,18 +11,19 @@ export const homeMetadata: Metadata = {
   // title template would otherwise add a suffix the old home page never had.
   title: { absolute: "Free Online Utility Tools for Developers & Creators" },
   description:
-    "Astraa is a free utility toolkit with 15+ tools: scientific calculator, currency converter, password generator, hash generator, unit converter, markdown viewer, image resizer, and browser games. All processing happens locally in your browser.",
+    "Astraa offers free browser tools for calculations, passwords, hashing, Markdown, and images. "
+    + "Play arcade games and puzzles in Web. Currency conversion uses online rates.",
   openGraph: {
     title: "Astraa - Free Online Utility Tools",
     description:
-      "15+ free browser-based utility tools for developers and creators.",
+      "Free browser tools, arcade games and puzzles for developers and creators.",
     url: "/",
     images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
     card: "summary_large_image",
     title: "Astraa - Free Online Utility Tools",
-    description: "15+ free browser-based tools. No signup required.",
+    description: "Free browser tools, arcade games and puzzles. No signup required.",
   },
   alternates: {
     canonical: "/",
@@ -96,13 +97,14 @@ export const calculatorMetadata: Metadata = {
 export const currencyMetadata: Metadata = {
   title: "Currency Converter",
   description:
-    "Convert between world currencies and cryptocurrencies using real-time exchange rates. Fast, free, and accurate currency conversion tool with 150+ currencies.",
+    "Convert between supported currencies using online exchange rates. "
+    + "Look up crypto prices in a supported currency when data is available.",
   keywords: [
     "currency converter",
     "exchange rate",
     "forex converter",
     "cryptocurrency converter",
-    "real-time exchange rates",
+    "online exchange rates",
     "money converter",
     "USD to EUR",
     "currency calculator",
@@ -110,7 +112,7 @@ export const currencyMetadata: Metadata = {
   openGraph: {
     title: "Currency Converter",
     description:
-      "Convert currencies and crypto with real-time exchange rates. Free and accurate.",
+      "Convert currencies with online exchange rates and look up crypto prices when available.",
     url: "/tools/currency",
     images: ["/assets/astraa_banner.jpg"],
   },
@@ -118,7 +120,7 @@ export const currencyMetadata: Metadata = {
     card: "summary",
     title: "Currency Converter",
     description:
-      "Convert currencies and crypto with real-time exchange rates. Free and accurate.",
+      "Convert currencies with online exchange rates and look up crypto prices when available.",
   },
   alternates: {
     canonical: "/tools/currency",
@@ -235,7 +237,7 @@ export const markdownMetadata: Metadata = {
   openGraph: {
     title: "Markdown Editor",
     description:
-      "Write Markdown with live preview, math, diagrams, and PDF export. All local in your browser.",
+      "Write and preview Markdown in your browser, with math, diagrams, and PDF export.",
     url: "/tools/markdown",
     images: ["/assets/astraa_banner.jpg"],
   },
@@ -249,17 +251,16 @@ export const markdownMetadata: Metadata = {
   },
 };
 
+const musicDescription =
+  "Plan a session with a Pomodoro timer, tasks and optional locally generated Still Air audio.";
+
 export const musicMetadata: Metadata = {
   title: "Lofi Focus Studio",
-  description:
-    "Stay productive with lofi beats, a built-in pomodoro timer, and task management. Free browser-based focus tool to boost concentration and workflow.",
+  description: musicDescription,
   keywords: [
-    "lofi music",
-    "focus music",
     "pomodoro timer",
     "productivity tool",
-    "study music",
-    "lofi beats",
+    "ambient audio",
     "task manager",
     "focus studio",
   ],
@@ -269,16 +270,14 @@ export const musicMetadata: Metadata = {
   },
   openGraph: {
     title: "Lofi Focus Studio",
-    description:
-      "Lofi beats, pomodoro timer, and task management in one free productivity tool.",
+    description: musicDescription,
     url: "/tools/music",
     images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
     card: "summary",
     title: "Lofi Focus Studio",
-    description:
-      "Lofi beats, pomodoro timer, and task management in one free productivity tool.",
+    description: musicDescription,
   },
   alternates: {
     canonical: "/tools/music",
@@ -379,10 +378,12 @@ export const snippetGeneratorMetadata: Metadata = {
   },
 };
 
+const sqlDescription =
+  "Format one SQL statement or check for basic syntax issues in your browser, without running SQL.";
+
 export const sqlMetadata: Metadata = {
   title: "SQL Formatter",
-  description:
-    "Format and beautify SQL queries instantly in your browser. Supports SELECT, JOIN, WHERE, and more. Free online SQL formatting tool for developers.",
+  description: sqlDescription,
   keywords: [
     "SQL formatter",
     "SQL beautifier",
@@ -393,22 +394,17 @@ export const sqlMetadata: Metadata = {
     "SQL tool",
     "developer tools",
   ],
-  robots: {
-    index: false,
-    follow: true,
-  },
+  robots: { index: false, follow: true },
   openGraph: {
     title: "SQL Formatter",
-    description:
-      "Format and beautify SQL queries instantly. Free browser-based developer tool.",
+    description: sqlDescription,
     url: "/tools/sql",
     images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
     card: "summary",
     title: "SQL Formatter",
-    description:
-      "Format and beautify SQL queries instantly. Free browser-based developer tool.",
+    description: sqlDescription,
   },
   alternates: {
     canonical: "/tools/sql",
@@ -418,7 +414,7 @@ export const sqlMetadata: Metadata = {
 export const textMetadata: Metadata = {
   title: "Lorem Ipsum Generator",
   description:
-    "Generate classic lorem ipsum placeholder text by words, sentences, or paragraphs. Free local lorem ipsum generator — nothing leaves your browser.",
+    "Generate classic lorem ipsum by words, sentences, or paragraphs in your browser.",
   keywords: [
     "lorem ipsum generator",
     "placeholder text",

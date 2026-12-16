@@ -31,7 +31,7 @@ export function GamesClient() {
         <h1 className="text-fluid-4xl font-bold">Games</h1>
         <p className="text-muted-foreground max-w-2xl mx-auto text-fluid-base">
           {hasShippedGames
-            ? "Take a break with our collection of games"
+            ? "Play arcade games and puzzles with keyboard or touch."
             : "Our collection of browser games is in the works"}
         </p>
         {hasShippedGames && (

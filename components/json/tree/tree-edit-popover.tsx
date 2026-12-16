@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import { TreePopoverContent } from "./tree-popover-content";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { isNumberInput, parseNumber } from "@/lib/json/numbers";
 import type { JsonType, JsonValue } from "@/lib/json/types";
 
 type Props = {
@@ -25,10 +27,8 @@ function coerce(input: string, target: JsonType): JsonValue {
   switch (target) {
     case "string":
       return input;
-    case "number": {
-      const n = Number(input);
-      return Number.isFinite(n) ? n : 0;
-    }
+    case "number":
+      return parseNumber(input);
     case "boolean":
       return input === "true";
     case "null":
@@ -44,12 +44,11 @@ export function TreeEditPopover({ open, trigger, ...props }: Props) {
   return (
     <Popover open={open} onOpenChange={props.onOpenChange}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent
-        collisionPadding={8}
-        className="w-72 space-y-3 font-mono text-xs"
-      >
-        {open && <TreeEditFields {...props} />}
-      </PopoverContent>
+      {open && (
+        <TreePopoverContent>
+          <TreeEditFields {...props} />
+        </TreePopoverContent>
+      )}
     </Popover>
   );
 }
@@ -66,6 +65,8 @@ function TreeEditFields({
       ? ""
       : String(initialValue);
   const [draft, setDraft] = useState(initialDraft);
+  const value = type === "boolean" && draft !== "false" ? "true" : draft;
+  const invalidNumber = type === "number" && !isNumberInput(draft);
 
   return (
     <>
@@ -100,7 +101,7 @@ function TreeEditFields({
           {type === "boolean" ? (
             <select
               id="edit-value"
-              value={draft}
+              value={value}
               onChange={(e) => setDraft(e.target.value)}
               className="w-full mt-1 border rounded-md px-2 py-1.5 bg-background min-h-touch"
             >
@@ -112,20 +113,28 @@ function TreeEditFields({
               id="edit-value"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              type={type === "number" ? "number" : "text"}
+              type="text"
+              aria-invalid={invalidNumber}
+              aria-describedby={invalidNumber ? "number-hint" : undefined}
               className="mt-1"
             />
           )}
+          {invalidNumber && (
+            <p id="number-hint" className="mt-1 text-destructive">
+              Enter a JSON number, e.g. -12.5 or 1e3.
+            </p>
+          )}
         </div>
       )}
-      <div className="flex justify-end gap-2">
+      <div className="sticky bottom-0 col-span-full flex justify-end gap-2 bg-popover">
         <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
           Cancel
         </Button>
         <Button
           size="sm"
+          disabled={invalidNumber}
           onClick={() => {
-            if (type !== initialType || draft !== initialDraft) onSave(coerce(draft, type));
+            if (type !== initialType || value !== initialDraft) onSave(coerce(value, type));
             onOpenChange(false);
           }}
         >
