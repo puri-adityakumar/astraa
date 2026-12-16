@@ -12,11 +12,29 @@ import { logError } from "@/lib/error-handler";
 
 type Props = {
   dataUrl: string | null;
-  onChange: (dataUrl: string | null) => void;
   padding: number;
 };
 
-export function ScreenshotPreview({ dataUrl, onChange, padding }: Props) {
+export function ScreenshotPreview({ dataUrl, padding }: Props) {
+  return (
+    <div style={{ padding }}>
+      {dataUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={dataUrl} alt="Uploaded screenshot" className="h-auto max-w-full" />
+      ) : (
+        <p className="text-sm text-zinc-400">No screenshot uploaded</p>
+      )}
+    </div>
+  );
+}
+
+export function ScreenshotSource({
+  dataUrl,
+  onChange,
+}: {
+  dataUrl: string | null;
+  onChange: (dataUrl: string | null) => void;
+}) {
   const fileInput = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -43,31 +61,19 @@ export function ScreenshotPreview({ dataUrl, onChange, padding }: Props) {
     }
   };
 
-  if (dataUrl) {
-    return (
-      <div style={{ padding }} className="flex flex-col items-center gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={dataUrl} alt="Uploaded screenshot" className="max-w-full h-auto" />
-        <Button variant="secondary" size="sm" onClick={() => onChange(null)}>
-          Replace image
-        </Button>
-      </div>
-    );
-  }
-
   return (
-    <div style={{ padding }}>
-      <button
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <Button
         type="button"
-        onClick={() => fileInput.current?.click()}
-        className={
-          "w-full min-h-touch border-2 border-dashed border-white/20 rounded-lg p-8 " +
-          "text-zinc-400 hover:border-white/40 hover:text-zinc-200 focus:outline-none " +
-          "focus:ring-2 focus:ring-white/40"
-        }
+        variant="outline"
+        onClick={() => {
+          if (dataUrl) onChange(null);
+          else fileInput.current?.click();
+        }}
       >
-        Click to upload screenshot (PNG / JPG / WebP, max 5 MB)
-      </button>
+        {dataUrl ? "Replace image" : "Upload screenshot"}
+      </Button>
+      <p className="text-xs text-muted-foreground">PNG / JPG / WebP, max 5 MB</p>
       <input
         ref={fileInput}
         type="file"

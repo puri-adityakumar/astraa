@@ -17,21 +17,24 @@ import type { Base64Mode, Base64Status } from "@/lib/base64";
 export interface Base64OutputProps {
   mode: Base64Mode;
   output: string;
+  canDownload: boolean;
   status: Base64Status;
   onCopy: () => void;
   onDownload: () => void;
   onSwap: () => void;
   onClear: () => void;
+  compact: boolean;
 }
 
 function StatusPill({ status }: { status: Base64Status }) {
+  if (status.kind === "pending") {
+    return <span className="text-xs text-muted-foreground">{status.message}</span>;
+  }
   if (status.kind === "valid") {
     return (
       <span
-        role="status"
-        aria-live="polite"
         className={cn(
-          "inline-flex items-center gap-1 rounded-full",
+          "inline-flex items-center gap-1 rounded-md",
           "border border-success/40 bg-success/10 text-success",
           "px-2 py-0.5 text-xs",
         )}
@@ -44,10 +47,8 @@ function StatusPill({ status }: { status: Base64Status }) {
   if (status.kind === "invalid") {
     return (
       <span
-        role="status"
-        aria-live="polite"
         className={cn(
-          "inline-flex items-center gap-1 rounded-full",
+          "inline-flex items-center gap-1 rounded-md",
           "border border-destructive/40 bg-destructive/10 text-destructive",
           "px-2 py-0.5 text-xs",
         )}
@@ -60,10 +61,8 @@ function StatusPill({ status }: { status: Base64Status }) {
   if (status.kind === "error") {
     return (
       <span
-        role="status"
-        aria-live="polite"
         className={cn(
-          "inline-flex items-center gap-1 rounded-full",
+          "inline-flex items-center gap-1 rounded-md",
           "border border-destructive/40 bg-destructive/10 text-destructive",
           "px-2 py-0.5 text-xs",
         )}
@@ -79,53 +78,79 @@ function StatusPill({ status }: { status: Base64Status }) {
 export function Base64Output({
   mode,
   output,
+  canDownload,
   status,
   onCopy,
   onDownload,
   onSwap,
   onClear,
+  compact,
 }: Base64OutputProps) {
   const isEmpty = output.length === 0;
+  const placeholder = status.kind === "invalid" || status.kind === "error" || status.kind === "pending"
+    ? ""
+    : mode === "encode"
+      ? "Encoded base64 will appear here."
+      : isEmpty && canDownload
+        ? "No decoded text to preview."
+        : "Decoded text will appear here.";
+  const actionClass = cn(
+    "min-h-touch gap-2 px-2.5 font-[500]",
+    compact && "border-term-surface2 bg-term-bg font-mono text-sm text-term-fg"
+      + " px-3 hover:bg-term-surface2 hover:text-term-fg focus-visible:ring-term-accent",
+  );
+
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label htmlFor="base64-output" className="text-sm font-medium">
-          Output
-        </Label>
-        {(mode === "decode" || status.kind === "error") && (
-          <StatusPill status={status} />
-        )}
+    <div className="min-w-0 space-y-2">
+      <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-2">
+          <Label
+            htmlFor="base64-output"
+            className={cn("font-[500]", compact ? "text-xs" : "text-sm")}
+          >
+            Output
+          </Label>
+          <span
+            id="base64-output-format"
+            className={cn("text-xs", compact ? "text-term-muted" : "text-muted-foreground")}
+          >
+            {mode === "encode" ? "Base64 text" : "UTF-8 preview"}
+          </span>
+        </div>
+        <div id="base64-result-status" role="status" aria-atomic="true">
+          {(mode === "decode" || status.kind === "pending" || status.kind === "error") && (
+            <StatusPill status={status} />
+          )}
+        </div>
       </div>
 
       <Textarea
         id="base64-output"
         readOnly
         value={output}
-        placeholder={
-          mode === "encode"
-            ? "Encoded base64 will appear here."
-            : status.kind === "invalid" || status.kind === "error"
-              ? ""
-              : "Decoded text will appear here."
-        }
+        placeholder={placeholder}
         aria-label="Output"
+        aria-describedby="base64-output-format"
         className={cn(
-          "font-mono text-sm leading-relaxed min-h-[8rem] resize-y",
-          "bg-muted/30",
+          "resize-y font-mono text-base leading-relaxed sm:text-sm",
+          compact
+            ? "min-h-20 border-[var(--term-control)] bg-[var(--term-field)] text-term-fg"
+              + " placeholder:text-term-muted focus-visible:ring-term-accent"
+            : "min-h-36 bg-muted/30 sm:min-h-48",
         )}
       />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
-          variant="outline"
+          variant={compact ? "outline" : "default"}
           size="sm"
           onClick={onCopy}
           disabled={isEmpty}
           aria-label="Copy output"
-          className="min-h-touch"
+          className={actionClass}
         >
-          <Copy className="h-4 w-4 mr-2" aria-hidden="true" />
+          <Copy className="size-4" aria-hidden="true" />
           Copy
         </Button>
         <Button
@@ -133,11 +158,11 @@ export function Base64Output({
           variant="outline"
           size="sm"
           onClick={onDownload}
-          disabled={isEmpty}
+          disabled={!canDownload}
           aria-label="Download output as file"
-          className="min-h-touch"
+          className={actionClass}
         >
-          <Download className="h-4 w-4 mr-2" aria-hidden="true" />
+          <Download className="size-4" aria-hidden="true" />
           Download
         </Button>
         <Button
@@ -147,20 +172,20 @@ export function Base64Output({
           onClick={onSwap}
           disabled={isEmpty}
           aria-label="Use output as input and flip mode"
-          className="min-h-touch"
+          className={actionClass}
         >
-          <ArrowLeftRight className="h-4 w-4 mr-2" aria-hidden="true" />
+          <ArrowLeftRight className="size-4" aria-hidden="true" />
           Swap
         </Button>
         <Button
           type="button"
-          variant="outline"
+          variant={compact ? "outline" : "ghost"}
           size="sm"
           onClick={onClear}
           aria-label="Clear input and output"
-          className="min-h-touch"
+          className={actionClass}
         >
-          <Trash2 className="h-4 w-4 mr-2" aria-hidden="true" />
+          <Trash2 className="size-4" aria-hidden="true" />
           Clear
         </Button>
       </div>

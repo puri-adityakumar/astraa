@@ -1,14 +1,16 @@
 import { compileRegex } from "@/lib/regex-tester/compile";
 import { MATCH_CAP } from "@/lib/regex-tester/match";
-import { runMatchesSafe } from "@/lib/regex-tester/redos-client";
+import { runMatchesSafe, type SafeMatchResult } from "@/lib/regex-tester/redos-client";
 import type { CommandContext, CommandResult, OutputBlock, TerminalCommand } from "../types";
 
-function fallbackMessage(args: string): string {
-  return `I don't understand "${args}". Opening Regex…`;
-}
-
-/** How many (index, value) rows are listed before the output truncates. */
 const LIST_CAP = 50;
+const EXAMPLE = "/regex /\\d+/g a1b22";
+const WORKSPACE = "/regex --open";
+const INSPECTOR_HINT = `Use ${WORKSPACE} for captures, multiline text, and replacement.`;
+
+function regexError(text: string): CommandResult {
+  return { type: "answer", output: [{ type: "error", text }] };
+}
 
 export type ParsedRegexArgs = {
   pattern: string;
@@ -20,24 +22,30 @@ export type ParsedRegexArgs = {
  * Splits "/<pattern>/<flags> <text>" into its parts. The pattern may contain
  * escaped forward slashes; the text is everything after the first whitespace
  * following the flags, kept verbatim. Returns null when the shape does not
- * match (missing delimiter) so the caller can fall back.
+ * match (missing delimiter).
  */
 export function parseRegexArgs(input: string): ParsedRegexArgs | null {
   if (!input.startsWith("/") || input.length < 2) return null;
   let i = 1;
   let close = -1;
+  let classSlash = -1;
+  let inClass = false;
   while (i < input.length) {
     const ch = input.charAt(i);
     if (ch === "\\") {
       i += 2;
       continue;
     }
-    if (ch === "/") {
+    if (ch === "[") inClass = true;
+    if (ch === "]") inClass = false;
+    if (ch === "/" && !inClass) {
       close = i;
       break;
     }
+    if (ch === "/" && classSlash === -1) classSlash = i;
     i += 1;
   }
+  if (close === -1) close = classSlash;
   if (close === -1) return null;
   const pattern = input.slice(1, close);
   const rest = input.slice(close + 1);
@@ -52,51 +60,57 @@ export function parseRegexArgs(input: string): ParsedRegexArgs | null {
   };
 }
 
-/**
- * /regex (alias /re): bare or empty args open the panel.
- * "/<pattern>/<flags> <text>" reports the match count and lists every match
- * with its index and value. Matching runs through runMatchesSafe — the
- * ReDoS-safe worker route with a hard timeout — so catastrophic patterns
- * fall back instead of freezing the page. An invalid pattern, invalid flags
- * or missing test text also falls back.
- */
 export const regexCommand: TerminalCommand = {
   name: "regex",
   aliases: ["re"],
   summary: "Match a regular expression against text inline",
-  usage: ["/regex", "/regex /\\d+/g a1b22c333", "/regex /[a-z]+/i Find Me"],
+  usage: [EXAMPLE, "/regex /[a-z]+/i Find Me", WORKSPACE],
   category: "Developer Tools",
   slug: "regex",
   status: "live",
   async run(args: string, _ctx: CommandContext): Promise<CommandResult> {
-    const input = args.trim();
-    if (input === "") {
+    const input = args.trimStart();
+    if (input.trimEnd() === "--open") {
       return { type: "open", slug: "regex" };
+    }
+    if (input === "") {
+      return {
+        type: "answer",
+        output: [{ type: "text", text: `Try ${EXAMPLE}. ${INSPECTOR_HINT}` }],
+      };
     }
 
     const parsed = parseRegexArgs(input);
-    const compiled = parsed ? compileRegex(parsed.pattern, parsed.flags) : null;
-    if (!parsed || !compiled?.ok || parsed.text.trim() === "") {
-      return { type: "fallback", slug: "regex", message: fallbackMessage(input) };
+    if (!parsed) return regexError(`Use /pattern/flags and test text. Try ${EXAMPLE}.`);
+    const compiled = compileRegex(parsed.pattern, parsed.flags);
+    if (!compiled.ok) {
+      return regexError(`${compiled.error}. Check the pattern and flags.`);
+    }
+    if (parsed.text === "" && !/\s$/.test(input)) {
+      return regexError(`Add a space and the text to test. Try ${EXAMPLE}.`);
     }
 
-    const safe = await runMatchesSafe(parsed.pattern, parsed.flags, parsed.text);
-    if (safe.timedOut || safe.hardTimeout) {
-      return { type: "fallback", slug: "regex", message: fallbackMessage(input) };
+    let safe: SafeMatchResult;
+    try {
+      safe = await runMatchesSafe(parsed.pattern, parsed.flags, parsed.text);
+    } catch {
+      return regexError("Could not run the Regex worker. Try again or reload this page.");
     }
-    if (safe.results.length === 0) {
-      return { type: "answer", output: [{ type: "text", text: "No matches." }] };
+    if (safe.timedOut || safe.hardTimeout) {
+      return regexError("Matching exceeded its time limit. Try a simpler pattern.");
     }
 
     const total = safe.results.length;
     const shown = safe.results.slice(0, LIST_CAP);
     const output: OutputBlock[] = [
-      { type: "text", text: `${total} match${total === 1 ? "" : "es"}` },
-      {
+      { type: "text", text: total ? `${total} match${total === 1 ? "" : "es"}` : "No matches." },
+    ];
+    if (total) {
+      output.push({
         type: "list",
         items: shown.map((m) => `${JSON.stringify(m.full)} at index ${m.index}`),
-      },
-    ];
+      });
+    }
     if (shown.length < total) {
       output.push({
         type: "text",

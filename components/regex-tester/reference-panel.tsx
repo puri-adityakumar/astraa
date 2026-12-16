@@ -96,12 +96,12 @@ export function ReferencePanel({ onInsertAtCaret }: ReferencePanelProps) {
       }
       className="w-full"
     >
-      <TabsList className="grid grid-cols-5 w-full">
-        <TabsTrigger value="starters">Starters</TabsTrigger>
-        <TabsTrigger value="cheatsheet">Cheatsheet</TabsTrigger>
-        <TabsTrigger value="explain">Explain</TabsTrigger>
-        <TabsTrigger value="tests">Tests</TabsTrigger>
-        <TabsTrigger value="code">Code</TabsTrigger>
+      <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
+        <TabsTrigger className="min-h-touch flex-1" value="starters">Starters</TabsTrigger>
+        <TabsTrigger className="min-h-touch flex-1" value="cheatsheet">Cheatsheet</TabsTrigger>
+        <TabsTrigger className="min-h-touch flex-1" value="explain">Explain</TabsTrigger>
+        <TabsTrigger className="min-h-touch flex-1" value="tests">Tests</TabsTrigger>
+        <TabsTrigger className="min-h-touch flex-1" value="code">Code</TabsTrigger>
       </TabsList>
 
       <TabsContent value="starters" className="mt-4 space-y-3">

@@ -64,9 +64,13 @@ export function Base64HexPanel({ bytes }: Base64HexPanelProps) {
       {open && (
         <div
           id="base64-hex-body"
+          role="region"
+          aria-label="Hex bytes"
+          tabIndex={0}
           className={cn(
             "overflow-x-auto rounded-md border border-border bg-muted/20 p-3",
             "font-mono text-xs leading-relaxed tabular-nums",
+            "focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring",
           )}
         >
           {rows.map((row) => (

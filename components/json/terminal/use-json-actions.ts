@@ -54,7 +54,14 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
   const setConvertFormat = useJsonEditor((s) => s.setConvertFormat);
   const setGenerateFormat = useJsonEditor((s) => s.setGenerateFormat);
 
+  const draftPending = useCallback(() => {
+    if (useJsonEditor.getState().draftReady) return false;
+    setLastMessage("Command skipped during draft loading. Try again.");
+    return true;
+  }, [setLastMessage]);
+
   const format = useCallback(() => {
+    if (draftPending()) return;
     const before = useJsonEditor.getState().text;
     formatAction();
     const after = useJsonEditor.getState().text;
@@ -68,9 +75,10 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
     } catch {
       setLastMessage("cannot format — invalid JSON");
     }
-  }, [formatAction, setLastMessage]);
+  }, [draftPending, formatAction, setLastMessage]);
 
   const minify = useCallback(() => {
+    if (draftPending()) return;
     const before = useJsonEditor.getState().text;
     minifyAction();
     const after = useJsonEditor.getState().text;
@@ -84,11 +92,14 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
     } catch {
       setLastMessage("cannot minify — invalid JSON");
     }
-  }, [minifyAction, setLastMessage]);
+  }, [draftPending, minifyAction, setLastMessage]);
 
   const repairAction = useCallback(() => {
+    if (draftPending()) return;
     void (async () => {
-      const result = await repair(useJsonEditor.getState().text);
+      const { text } = useJsonEditor.getState();
+      const result = await repair(text);
+      if (useJsonEditor.getState().text !== text) return;
       if (result.ok) {
         setText(result.text);
         setLastMessage("repaired");
@@ -100,9 +111,10 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
         });
       }
     })();
-  }, [setText, toast, setLastMessage]);
+  }, [draftPending, setText, toast, setLastMessage]);
 
   const sortKeys = useCallback(() => {
+    if (draftPending()) return;
     const before = useJsonEditor.getState().text;
     if (!sortKeysAction()) {
       setLastMessage("sort: invalid JSON");
@@ -111,9 +123,10 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
     } else {
       setLastMessage("keys already sorted");
     }
-  }, [sortKeysAction, setLastMessage]);
+  }, [draftPending, sortKeysAction, setLastMessage]);
 
   const copy = useCallback(() => {
+    if (draftPending()) return;
     void (async () => {
       const result = await copyToClipboard(useJsonEditor.getState().text);
       if (result.success) {
@@ -126,9 +139,10 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
         });
       }
     })();
-  }, [toast, setLastMessage]);
+  }, [draftPending, toast, setLastMessage]);
 
   const download = useCallback(() => {
+    if (draftPending()) return;
     const { text, filename } = useJsonEditor.getState();
     const blob = new Blob([text], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -140,7 +154,7 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 0);
     setLastMessage(`saved ${filename}`);
-  }, [setLastMessage]);
+  }, [draftPending, setLastMessage]);
 
   const upload = useCallback(
     (file: File) => {
@@ -171,6 +185,7 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
   );
 
   const validate = useCallback(() => {
+    if (draftPending()) return;
     const { text } = useJsonEditor.getState();
     if (text.trim() === "") {
       setLastMessage("nothing to validate — empty document");
@@ -183,7 +198,7 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
       const reason = e instanceof Error ? e.message : String(e);
       setLastMessage(`invalid — ${reason}`);
     }
-  }, [setLastMessage]);
+  }, [draftPending, setLastMessage]);
 
   const setView = useCallback(
     (view: View) => {
@@ -212,9 +227,10 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
   );
 
   const clear = useCallback(() => {
+    if (draftPending()) return;
     useJsonEditor.getState().reset();
     setLastMessage("cleared");
-  }, [setLastMessage]);
+  }, [draftPending, setLastMessage]);
 
   const runCommand = useCallback(
     (input: string): string | null => {
@@ -251,7 +267,7 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
           return null;
         case "upload":
           // The command bar intercepts "upload" to open its file picker.
-          setLastMessage("upload: pick a file with the upload chip");
+          setLastMessage("upload: choose a JSON file");
           return null;
         case "tree":
           setView("tree");

@@ -123,9 +123,23 @@ describe("findHelpTopic", () => {
     const commands = [fixtureCommand(), ...BUILTIN_COMMANDS];
     expect(findHelpTopic(commands, "calculator")?.name).toBe("calculator");
     expect(findHelpTopic(commands, "CALC")?.name).toBe("calculator");
+    expect(findHelpTopic(commands, "/CALC")?.name).toBe("calculator");
     expect(findHelpTopic(commands, "  Theme ")?.name).toBe("theme");
     expect(findHelpTopic(commands, " SETTINGS ")?.name).toBe("config");
     expect(findHelpTopic(commands, "nope")).toBeUndefined();
+  });
+});
+
+describe("runnable help", () => {
+  it("uses registered examples without turning settings or unavailable tools into actions", () => {
+    const calculator = fixtureCommand({ usage: ["/calculator", "/calculator 2+2"] });
+    const music = fixtureCommand({ name: "music", usage: ["/music"], status: "coming-soon" });
+    const blocks = buildHelpOutput([...BUILTIN_COMMANDS, calculator, music]);
+    expect(blocks.at(-1)).toEqual({ type: "list", items: ["/calculator 2+2"], runnable: true });
+    expect(buildCommandHelp(calculator)[1]).toMatchObject({ runnable: true });
+    for (const command of [...BUILTIN_COMMANDS, music]) {
+      expect(buildCommandHelp(command)[1]).not.toHaveProperty("runnable");
+    }
   });
 });
 
@@ -136,7 +150,12 @@ describe("config help", () => {
     if (!config) return;
     expect(buildCommandHelp(config)).toContainEqual({
       type: "list",
-      items: ["/config", "/config theme <name>", "/config interface legacy"],
+      items: [
+        "/config",
+        "/config theme <name>",
+        "/config interface web",
+        "/config interface legacy",
+      ],
     });
   });
 });

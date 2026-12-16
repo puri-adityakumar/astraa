@@ -96,4 +96,13 @@ describe("decodeToBytes", () => {
       new Uint8Array([1, 2, 3]),
     );
   });
+
+  it("round-trips non-UTF-8 file bytes through wrapped URL-safe base64", () => {
+    const bytes = Uint8Array.from({ length: 97 }, (_, i) => (255 + i * 79) % 256);
+    const options = { urlSafe: true, wrap76: true };
+    const encoded = encodeBytes(bytes, options);
+    expect(encoded.split("\n").map((line) => line.length)).toEqual([76, 54]);
+    expect(encoded).not.toMatch(/[+/=]/);
+    expect(decodeToBytes(encoded, options)).toEqual(bytes);
+  });
 });

@@ -18,6 +18,9 @@ const COPIED_RESET_MS = 2000;
 function SecretBlock({ secret }: { secret: string }) {
   const [revealed, setRevealed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const copyRef = useRef<HTMLButtonElement>(null);
   const copiedResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -27,8 +30,17 @@ function SecretBlock({ secret }: { secret: string }) {
   }, []);
 
   const handleCopy = async () => {
+    if (copying) return;
+    setCopying(true);
+    setCopyFailed(false);
+    setCopied(false);
     const result = await copyToClipboard(secret);
-    if (!result.success) return;
+    if (!copyRef.current) return;
+    setCopying(false);
+    if (!result.success) {
+      setCopyFailed(true);
+      return;
+    }
     setCopied(true);
     if (copiedResetRef.current) clearTimeout(copiedResetRef.current);
     copiedResetRef.current = setTimeout(() => setCopied(false), COPIED_RESET_MS);
@@ -38,6 +50,7 @@ function SecretBlock({ secret }: { secret: string }) {
     <div className="space-y-2">
       <span
         data-sentry-mask
+        data-sentry-block
         className="sentry-mask block whitespace-pre-wrap break-all font-mono text-sm tracking-widest text-term-fg"
       >
         {revealed ? secret : "•".repeat(secret.length)}
@@ -52,16 +65,21 @@ function SecretBlock({ secret }: { secret: string }) {
           {revealed ? "Hide" : "Reveal"}
         </button>
         <button
+          ref={copyRef}
           type="button"
+          aria-disabled={copying}
           onClick={handleCopy}
           className={cn(
             "flex min-h-touch min-w-[7.5ch] items-center justify-center rounded-md border border-term-surface2 px-3 font-mono text-sm hover:bg-term-surface2",
             copied ? "text-term-green" : "text-term-muted hover:text-term-fg",
           )}
         >
-          {copied ? "Copied" : "Copy"}
+          {copying ? "Copying…" : copied ? "Copied" : "Copy"}
         </button>
       </div>
+      <p role="status" className={cn("font-mono text-sm text-term-red", !copyFailed && "sr-only")}>
+        {copyFailed ? "Copy failed. Allow clipboard access and retry." : copied ? "Copied." : ""}
+      </p>
     </div>
   );
 }
@@ -86,11 +104,16 @@ function renderValue(value: string): ReactNode {
   );
 }
 
-function SingleBlock({ block }: { block: OutputBlock }) {
+type RunExample = (input: string) => void;
+
+function SingleBlock({ block, onRun }: { block: OutputBlock; onRun: RunExample }) {
   switch (block.type) {
     case "text":
       return (
-        <p className="whitespace-pre-wrap break-words font-mono text-sm leading-6 text-term-fg">
+        <p className={cn(
+          "whitespace-pre-wrap break-words font-mono text-sm leading-6 text-term-fg",
+          "only-of-type:text-[var(--term-result)]",
+        )}>
           {block.text}
         </p>
       );
@@ -125,6 +148,26 @@ function SingleBlock({ block }: { block: OutputBlock }) {
         </pre>
       );
     case "list":
+      if (block.runnable) {
+        return (
+          <ul className="space-y-0.5 font-mono text-sm">
+            {block.items.map((item) => (
+              <li key={item}>
+                <button
+                  type="button"
+                  onClick={() => onRun(item)}
+                  className={cn(
+                    "min-h-touch w-full rounded-md px-2 text-left [overflow-wrap:anywhere]",
+                    "text-[var(--term-strong)] hover:bg-[var(--term-low)]",
+                  )}
+                >
+                  {item}
+                </button>
+              </li>
+            ))}
+          </ul>
+        );
+      }
       return (
         <ul
           className={cn(
@@ -143,11 +186,14 @@ function SingleBlock({ block }: { block: OutputBlock }) {
 }
 
 /** Renders a command result's output blocks in the scrollback. */
-export function OutputBlocks({ blocks }: { blocks: readonly OutputBlock[] }) {
+export function OutputBlocks({ blocks, onRun }: {
+  blocks: readonly OutputBlock[];
+  onRun: RunExample;
+}) {
   return (
     <div className="space-y-2">
       {blocks.map((block, index) => (
-        <SingleBlock key={index} block={block} />
+        <SingleBlock key={index} block={block} onRun={onRun} />
       ))}
     </div>
   );

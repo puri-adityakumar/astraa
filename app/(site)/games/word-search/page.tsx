@@ -1,19 +1,27 @@
 import type { Metadata } from "next";
-import { WorkInProgress } from "@/components/wip";
+import { gameRobots } from "@/lib/games";
+
+import { WordSearchClient } from "@/components/games/word-search-client";
 
 export const metadata: Metadata = {
   title: "Word Search",
   description:
-    "Find hidden words in letter grids. Search horizontally, vertically, and diagonally to discover all words. Free online word search puzzle game.",
-  robots: { index: false, follow: true },
+    "Find five themed words in each six-by-six grid. Play Astraa’s free, untimed "
+    + "Word Search with a mouse, keyboard, or touch.",
+  robots: gameRobots("/games/word-search"),
   openGraph: {
     title: "Word Search",
-    description: "Find hidden words in letter grids.",
+    description: "Find five hidden words on each themed board. No timer, just you and the grid.",
     url: "/games/word-search",
+  },
+  twitter: {
+    card: "summary",
+    title: "Word Search",
+    description: "Find five themed words in Astraa’s untimed Word Search.",
   },
   alternates: { canonical: "/games/word-search" },
 };
 
 export default function WordSearchPage() {
-  return <WorkInProgress />;
+  return <WordSearchClient />;
 }

@@ -1,53 +1,86 @@
 "use client";
 
-import { forwardRef } from "react";
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from "react";
+import { cn } from "@/lib/utils";
+import { fitCodeCanvas } from "@/lib/snippet-generator/code-composition";
 import { BackgroundLayer } from "./background-layer";
 import { Frame } from "./frame";
 import { CodePreview } from "./code-preview";
 import { ScreenshotPreview } from "./screenshot-preview";
 import { useSnippetGenerator } from "@/lib/stores/snippet-generator";
+import type { HighlightResult } from "@/lib/snippet-generator/types";
 
-export const Canvas = forwardRef<HTMLDivElement>((_, ref) => {
-  const s = useSnippetGenerator();
+type Props = {
+  canonical?: boolean;
+  result: HighlightResult | null;
+  palette: HighlightResult | null;
+  onCodeFit: (fits: boolean) => void;
+};
 
-  return (
-    <div
-      ref={ref}
-      className="relative w-full max-w-[1200px] mx-auto"
-      style={{ aspectRatio: `${s.aspect.w} / ${s.aspect.h}` }}
-    >
-      <BackgroundLayer bg={s.background} />
+export const Canvas = forwardRef<HTMLDivElement, Props>(
+  ({ canonical, result, palette, onCodeFit }, ref) => {
+    const s = useSnippetGenerator();
+    const { aspect, mode, padding, font: { size } } = s;
+    const canvas = useRef<HTMLDivElement>(null);
+    const composition = useRef<HTMLDivElement>(null);
+    useImperativeHandle(ref, () => canvas.current!, []);
+
+    useLayoutEffect(() => {
+      const node = canvas.current;
+      const frame = composition.current;
+      if (mode !== "code" || !node || !frame) return;
+      const fit = () => onCodeFit(fitCodeCanvas(node, frame, aspect, padding, size));
+      fit();
+      const observer = new ResizeObserver(fit);
+      observer.observe(node);
+      observer.observe(frame);
+      return () => observer.disconnect();
+    }, [aspect, mode, onCodeFit, padding, size]);
+
+    return (
       <div
-        className="absolute inset-0 flex items-center justify-center"
-        style={{ padding: s.padding }}
+        ref={canvas}
+        data-snippet-canvas=""
+        className={cn("relative mx-auto w-full overflow-hidden", !canonical && "max-w-[1200px]")}
+        style={canonical
+          ? { width: aspect.w, height: aspect.h }
+          : { aspectRatio: `${aspect.w} / ${aspect.h}` }}
       >
-        <Frame
-          chrome={s.windowChrome}
-          filename={s.filename}
-          onFilenameChange={s.setFilename}
-          dropShadow={s.dropShadow}
+        <BackgroundLayer bg={s.background} />
+        <div
+          className="absolute inset-0 flex items-center justify-center"
+          style={mode === "screenshot" ? { padding } : undefined}
         >
-          {s.mode === "code" ? (
-            <CodePreview
-              code={s.code}
-              language={s.language}
-              theme={s.theme}
-              fontFamily={s.font.family}
-              fontSize={s.font.size}
-              padding={s.padding}
-              lineNumbers={s.lineNumbers}
-              onChange={s.setCode}
-            />
+          {mode === "code" ? (
+            <div
+              ref={composition}
+              data-snippet-composition=""
+              className="w-max flex-none p-[var(--snippet-padding)]"
+            >
+              <Frame
+                chrome={s.windowChrome}
+                filename={s.filename}
+                dropShadow={s.dropShadow}
+                naturalWidth
+              >
+                <CodePreview
+                  code={s.code}
+                  result={result}
+                  palette={palette}
+                  fontFamily={s.font.family}
+                  fontSize={size}
+                  lineNumbers={s.lineNumbers}
+                />
+              </Frame>
+            </div>
           ) : (
-            <ScreenshotPreview
-              dataUrl={s.screenshotDataUrl}
-              onChange={s.setScreenshot}
-              padding={s.padding}
-            />
+            <Frame chrome={s.windowChrome} filename={s.filename} dropShadow={s.dropShadow}>
+              <ScreenshotPreview dataUrl={s.screenshotDataUrl} padding={padding} />
+            </Frame>
           )}
-        </Frame>
+        </div>
       </div>
-    </div>
-  );
-});
+    );
+  },
+);
 Canvas.displayName = "Canvas";

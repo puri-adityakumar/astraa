@@ -4,17 +4,24 @@ import {
   createContext,
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
-import { serializeTermThemeCookie, type TermTheme } from "@/lib/terminal/cookies";
+import {
+  isTermTheme,
+  serializeTermThemeCookie,
+  TERM_THEME_COOKIE_NAME,
+  type TermTheme,
+} from "@/lib/terminal/cookies";
 import { forcedThemeOf } from "@/lib/terminal/themes";
 
 interface TerminalThemeContextValue {
   theme: TermTheme;
   setTheme: (theme: TermTheme) => void;
+  setPreview: (theme: TermTheme | null) => void;
 }
 
 const TerminalThemeContext = createContext<TerminalThemeContextValue | null>(null);
@@ -45,17 +52,29 @@ export function TerminalThemeProvider({
   initialTheme,
   children,
 }: TerminalThemeProviderProps) {
-  const [theme, setThemeState] = useState<TermTheme>(initialTheme);
+  const [savedTheme, setThemeState] = useState<TermTheme>(() => {
+    if (typeof document === "undefined") return initialTheme;
+    const prefix = `${TERM_THEME_COOKIE_NAME}=`;
+    const saved = document.cookie.split(/;\s*/).find((pair) => pair.startsWith(prefix));
+    const value = saved?.slice(prefix.length);
+    return isTermTheme(value) ? value : initialTheme;
+  });
+  const [preview, setPreview] = useState<TermTheme | null>(null);
+  const theme = preview ?? savedTheme;
 
   const setTheme = useCallback((next: TermTheme) => {
     setThemeState(next);
+    setPreview(null);
     document.cookie = serializeTermThemeCookie(next);
-    document
-      .querySelector("[data-flavour='terminal']")
-      ?.setAttribute("data-term-theme", next);
   }, []);
 
-  const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme]);
+  useLayoutEffect(() => {
+    document
+      .querySelector("[data-flavour='terminal']")
+      ?.setAttribute("data-term-theme", theme);
+  }, [theme]);
+
+  const value = useMemo(() => ({ theme, setTheme, setPreview }), [theme, setTheme]);
 
   return (
     <TerminalThemeContext.Provider value={value}>

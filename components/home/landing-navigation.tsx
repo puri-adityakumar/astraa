@@ -1,228 +1,131 @@
-"use client"
+"use client";
 
-import { CommandMenu } from '@/components/command-menu'
-import { Logo } from '@/components/logo'
-import { ThemeToggle } from '@/components/theme-toggle'
-import { TryTerminalButton, switchToTerminalFlavour } from '@/components/try-terminal'
-import Link from 'next/link'
-import { Github, Menu, X, Home, Compass, Terminal } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { cn } from '@/lib/utils'
+import { Compass, Github, Home, Menu, Wrench } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 
-// Mobile navigation - simplified list
-const mobileNavigationLinks = [
-  { href: '/', label: 'Home', icon: Home },
-  { href: '/explore', label: 'Explore', icon: Compass },
-  { href: '/contribute', label: 'Contribute', icon: Github },
-]
+import { cn } from "@/lib/utils";
+import { restoreWebFocus } from "@/lib/web/navigation-focus";
+import { SearchButton, type SearchTriggerProps } from "@/components/command-menu";
+import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { TryTerminalButton } from "@/components/try-terminal";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
-export function LandingNavigation() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [isScrolled, setIsScrolled] = useState(false)
+const MOBILE_LINKS = [
+  { href: "/", label: "Home", icon: Home },
+  { href: "/explore", label: "Explore", icon: Compass },
+  { href: "/tools", label: "Tools Arsenal", icon: Wrench },
+  { href: "/contribute", label: "Contribute", icon: Github },
+];
+
+function MobileMenu({ onSearch }: SearchTriggerProps) {
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button
+          ref={trigger}
+          variant="ghost"
+          size="icon"
+          className="lg:hidden"
+          data-open-menu
+          aria-label="Open menu"
+        >
+          <Menu aria-hidden="true" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        data-web-menu
+        aria-describedby={undefined}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (trigger.current) restoreWebFocus(trigger.current);
+        }}
+        className={cn(
+          "w-[calc(100%-2rem)] max-w-sm gap-2 rounded-lg bg-card p-4",
+          "max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain",
+          "[&>button:last-child]:right-2 [&>button:last-child]:top-2",
+          "[&>button:last-child]:grid [&>button:last-child]:place-items-center",
+        )}
+      >
+        <DialogTitle className="mb-2 pl-2">Menu</DialogTitle>
+        <SearchButton onSearch={onSearch} />
+        <nav aria-label="Mobile navigation" className="grid gap-1 landscape:grid-cols-2">
+          {MOBILE_LINKS.map(({ href, label, icon: Icon }) => (
+            <DialogClose asChild key={href}>
+              <Button variant="ghost" className="justify-start gap-3 landscape:px-2" asChild>
+                <Link href={href}>
+                  <Icon aria-hidden="true" />
+                  {label}
+                </Link>
+              </Button>
+            </DialogClose>
+          ))}
+          <TryTerminalButton
+            className="justify-start gap-3 px-4 landscape:col-span-2 landscape:px-2"
+          />
+        </nav>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function LandingNavigation({ onSearch }: SearchTriggerProps) {
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10)
-    }
-
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
-  // Close menu when clicking outside or pressing Escape
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsMenuOpen(false)
-    }
-
-    if (isMenuOpen) {
-      document.addEventListener('keydown', handleEscape)
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-
-    return () => {
-      document.removeEventListener('keydown', handleEscape)
-      document.body.style.overflow = ''
-    }
-  }, [isMenuOpen])
+    const handleScroll = () => setScrolled(window.scrollY > 10);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   return (
     <nav
-      className={cn(
-        "sticky top-0 z-50 transition-all duration-300",
-        isScrolled
-          ? "bg-background/90 backdrop-blur-md border-b border-border shadow-sm"
-          : "bg-transparent border-b border-transparent"
-      )}
-      role="navigation"
       aria-label="Main navigation"
+      className={cn(
+        "sticky top-0 z-40 border-b",
+        scrolled ? "bg-background" : "border-transparent",
+      )}
     >
-      <div className="container mx-auto px-4 md:px-6 max-w-7xl">
-        <div className="flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4 lg:grid lg:grid-cols-3">
-          {/* Left Section: Logo */}
-          <div className="flex items-center justify-start gap-4">
-            <div className="flex-shrink-0">
-              <Logo />
-            </div>
-          </div>
-
-          {/* Center Section: Command Menu (Search) */}
-          <div className="hidden md:flex justify-center">
-            <CommandMenu />
-          </div>
-
-          {/* Right Section: Actions */}
-          <div className="flex items-center justify-end gap-2 sm:gap-3">
-            <TryTerminalButton className="hidden sm:inline-flex min-h-touch gap-2 hover:bg-primary/10 hover:text-primary transition-colors duration-200" />
-
-            <ThemeToggle />
-
-            {/* GitHub Link - Desktop */}
-            <Button
-              variant="ghost"
-              size="icon"
-              asChild
-              className="hidden sm:inline-flex min-h-touch min-w-touch hover:bg-primary/10 hover:text-primary transition-colors duration-200"
-            >
-              <Link href="/contribute" aria-label="Contribute on GitHub">
-                <Github className="h-5 w-5" aria-hidden="true" />
-              </Link>
-            </Button>
-
-            {/* Mobile Menu Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden min-h-touch min-w-touch hover:bg-primary/10 transition-colors duration-200"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-              aria-expanded={isMenuOpen}
-              aria-controls="mobile-menu"
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                {isMenuOpen ? (
-                  <motion.div
-                    key="close"
-                    initial={{ rotate: -90, opacity: 0 }}
-                    animate={{ rotate: 0, opacity: 1 }}
-                    exit={{ rotate: 90, opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <X className="h-5 w-5" aria-hidden="true" />
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="menu"
-                    initial={{ rotate: 90, opacity: 0 }}
-                    animate={{ rotate: 0, opacity: 1 }}
-                    exit={{ rotate: -90, opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <Menu className="h-5 w-5" aria-hidden="true" />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </Button>
-          </div>
+      <div
+        className={cn(
+          "mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-4",
+          "sm:h-16 md:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]",
+        )}
+      >
+        <div className="flex">
+          <Logo />
+        </div>
+        <div className="hidden md:flex md:w-44 lg:w-64">
+          <SearchButton onSearch={onSearch} />
+        </div>
+        <div className="flex items-center justify-end gap-2 sm:gap-1 xl:gap-3">
+          <Button variant="ghost" className="hidden px-0 lg:inline-flex xl:px-4" asChild>
+            <Link href="/tools" title="Tools">
+              <Wrench aria-hidden="true" />
+              <span className="sr-only xl:not-sr-only">Tools</span>
+            </Link>
+          </Button>
+          <TryTerminalButton className="hidden sm:inline-flex" />
+          <ThemeToggle />
+          <Button variant="ghost" size="icon" className="hidden sm:inline-flex" asChild>
+            <Link href="/contribute" aria-label="Contribute on GitHub">
+              <Github aria-hidden="true" />
+            </Link>
+          </Button>
+          <MobileMenu onSearch={onSearch} />
         </div>
       </div>
-
-      {/* Mobile Menu */}
-      <AnimatePresence>
-        {isMenuOpen && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-background/80 backdrop-blur-sm lg:hidden"
-              style={{ top: 'var(--nav-height, 64px)' }}
-              onClick={() => setIsMenuOpen(false)}
-              aria-hidden="true"
-            />
-
-            {/* Menu Panel */}
-            <motion.div
-              id="mobile-menu"
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-              className="fixed left-0 right-0 lg:hidden bg-background border-b border-border shadow-lg"
-              style={{ top: 'var(--nav-height, 64px)' }}
-            >
-              <div className="container mx-auto px-4 py-4 space-y-2 max-h-[calc(100vh-var(--nav-height,64px))] overflow-y-auto">
-                {/* Command Menu - Mobile */}
-                <div className="md:hidden mb-4">
-                  <CommandMenu />
-                </div>
-
-                {/* Navigation Links - Using mobile-specific list */}
-                <nav className="space-y-1" aria-label="Mobile navigation">
-                  {mobileNavigationLinks.map((link, index) => (
-                    <motion.div
-                      key={link.href}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.05, duration: 0.2 }}
-                    >
-                      <Link
-                        href={link.href}
-                        className={cn(
-                          "flex items-center gap-3 px-4 py-3 rounded-lg text-base font-medium",
-                          "hover:bg-primary/10 hover:text-primary transition-all duration-200",
-                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                          "min-h-touch group"
-                        )}
-                        onClick={() => setIsMenuOpen(false)}
-                      >
-                        <link.icon
-                          className="h-5 w-5 transition-transform duration-200 group-hover:scale-110"
-                          aria-hidden="true"
-                        />
-                        <span>{link.label}</span>
-                      </Link>
-                    </motion.div>
-                  ))}
-                </nav>
-
-                {/* Try terminal - switches to the terminal flavour */}
-                <motion.div
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: mobileNavigationLinks.length * 0.05, duration: 0.2 }}
-                >
-                  <button
-                    type='button'
-                    onClick={() => {
-                      setIsMenuOpen(false)
-                      switchToTerminalFlavour()
-                    }}
-                    className={cn(
-                      'flex items-center gap-3 px-4 py-3 rounded-lg text-base font-medium w-full',
-                      'hover:bg-primary/10 hover:text-primary transition-all duration-200',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      'min-h-touch group'
-                    )}
-                  >
-                    <Terminal
-                      className='h-5 w-5 transition-transform duration-200 group-hover:scale-110'
-                      aria-hidden='true'
-                    />
-                    <span>Try terminal</span>
-                  </button>
-                </motion.div>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
     </nav>
-  )
+  );
 }

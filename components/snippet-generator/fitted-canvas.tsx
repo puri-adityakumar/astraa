@@ -3,17 +3,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { BackgroundLayer } from "./background-layer";
-import { Frame } from "./frame";
-import { CodePreview } from "./code-preview";
-import { ScreenshotPreview } from "./screenshot-preview";
+import { Canvas } from "./canvas";
 import { fittedDisplaySize } from "@/lib/snippet-generator/capture";
 import { useSnippetGenerator } from "@/lib/stores/snippet-generator";
+import type { HighlightResult } from "@/lib/snippet-generator/types";
 
 const DISPLAY_MAX_HEIGHT = 560;
 
 type Props = {
   captureRef: RefObject<HTMLDivElement | null>;
+  result: HighlightResult | null;
+  palette: HighlightResult | null;
+  onCodeFit: (fits: boolean) => void;
 };
 
 /**
@@ -22,8 +23,8 @@ type Props = {
  * to fit the host column. The scaled wrapper only affects the display —
  * exports target the composition's own size, never this transformed bounds.
  */
-export function FittedCanvas({ captureRef }: Props) {
-  const s = useSnippetGenerator();
+export function FittedCanvas({ captureRef, result, palette, onCodeFit }: Props) {
+  const aspect = useSnippetGenerator((s) => s.aspect);
   const hostRef = useRef<HTMLDivElement>(null);
   const [hostWidth, setHostWidth] = useState(0);
 
@@ -37,7 +38,7 @@ export function FittedCanvas({ captureRef }: Props) {
     return () => observer.disconnect();
   }, []);
 
-  const fit = fittedDisplaySize(hostWidth, DISPLAY_MAX_HEIGHT, s.aspect);
+  const fit = fittedDisplaySize(hostWidth, DISPLAY_MAX_HEIGHT, aspect);
 
   return (
     <div ref={hostRef} className="relative w-full" style={{ height: fit.height }}>
@@ -51,49 +52,19 @@ export function FittedCanvas({ captureRef }: Props) {
       >
         <div
           style={{
-            width: s.aspect.w,
-            height: s.aspect.h,
+            width: aspect.w,
+            height: aspect.h,
             transform: `scale(${fit.scale})`,
             transformOrigin: "top left",
           }}
         >
-          <div
+          <Canvas
             ref={captureRef}
-            className="relative overflow-hidden"
-            style={{ width: s.aspect.w, height: s.aspect.h }}
-          >
-            <BackgroundLayer bg={s.background} />
-            <div
-              className="absolute inset-0 flex items-center justify-center"
-              style={{ padding: s.padding }}
-            >
-              <Frame
-                chrome={s.windowChrome}
-                filename={s.filename}
-                onFilenameChange={s.setFilename}
-                dropShadow={s.dropShadow}
-              >
-                {s.mode === "code" ? (
-                  <CodePreview
-                    code={s.code}
-                    language={s.language}
-                    theme={s.theme}
-                    fontFamily={s.font.family}
-                    fontSize={s.font.size}
-                    padding={s.padding}
-                    lineNumbers={s.lineNumbers}
-                    onChange={s.setCode}
-                  />
-                ) : (
-                  <ScreenshotPreview
-                    dataUrl={s.screenshotDataUrl}
-                    onChange={s.setScreenshot}
-                    padding={s.padding}
-                  />
-                )}
-              </Frame>
-            </div>
-          </div>
+            canonical
+            result={result}
+            palette={palette}
+            onCodeFit={onCodeFit}
+          />
         </div>
       </div>
     </div>

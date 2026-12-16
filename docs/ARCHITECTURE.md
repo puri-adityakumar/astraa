@@ -53,7 +53,7 @@ app/
 │   ├── page.tsx            # Landing page
 │   ├── tools/              # Tool pages (password, hash, currency, text, image,
 │   │                       #   units, calculator, json, sql, music, …)
-│   ├── games/              # Game pages (snake, memory, dino, pacman, sudoku, word-search)
+│   ├── games/              # Game pages (including Wayfinder at /games/pacman)
 │   ├── explore/            # Activity feed
 │   ├── contribute/         # Contribution page
 │   └── privacy/            # Privacy policy
@@ -129,7 +129,7 @@ graph LR
         Snake["/games/snake"]
         Memory["/games/memory"]
         Dino["/games/dino"]
-        Pacman["/games/pacman"]
+        Wayfinder["Wayfinder · /games/pacman"]
         Sudoku["/games/sudoku"]
         WordSearch["/games/word-search"]
     end

@@ -3,10 +3,11 @@
  * empty history shows the home view and must stay at its top (fresh load
  * and /clear), nonempty scrollback chases its newest entry, a newly opened
  * or switched panel scrolls to the top of the column so its header (and
- * Esc hint) stays visible, and everything else — entries added while a
- * panel stays open, direct panel loads — must not scroll at all.
+ * Esc hint) stays visible. A mounted panel stays put unless the user
+ * explicitly requests an answer or reopens that panel.
  */
-export type ScrollAction = "top" | "bottom" | "panel" | "none";
+export type ScrollRequest = "answer" | "refocus";
+export type ScrollAction = "top" | "bottom" | "panel" | "none" | ScrollRequest;
 
 export interface ScrollState {
   /** A tool panel is currently open. */
@@ -15,6 +16,7 @@ export interface ScrollState {
   panelChanged: boolean;
   /** The scrollback holds at least one entry. */
   hasEntries: boolean;
+  request?: ScrollRequest | null;
 }
 
 /** The scroll action the shell performs for the given column state. */
@@ -22,9 +24,10 @@ export function scrollAction({
   panelOpen,
   panelChanged,
   hasEntries,
+  request,
 }: ScrollState): ScrollAction {
   if (panelOpen) {
-    return panelChanged ? "panel" : "none";
+    return panelChanged ? "panel" : (request ?? "none");
   }
   return hasEntries ? "bottom" : "top";
 }

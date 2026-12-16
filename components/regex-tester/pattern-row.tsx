@@ -18,6 +18,7 @@ import { useRegexTester } from "@/lib/stores/regex-tester";
 
 export interface PatternRowProps {
   error: string | null;
+  literal: string;
   onShare?: () => void;
   exportSlot?: React.ReactNode;
 }
@@ -25,9 +26,8 @@ export interface PatternRowProps {
 export const PatternRow = forwardRef<
   PatternHighlightInputHandle,
   PatternRowProps
->(function PatternRow({ error, onShare, exportSlot }, ref) {
+>(function PatternRow({ error, literal, onShare, exportSlot }, ref) {
   const pattern = useRegexTester((s) => s.pattern);
-  const flags = useRegexTester((s) => s.flags);
   const setPattern = useRegexTester((s) => s.setPattern);
 
   const handleChange = useCallback(
@@ -35,11 +35,13 @@ export const PatternRow = forwardRef<
     [setPattern],
   );
 
-  const literal = `/${pattern}/${flags}`;
   const hasError = Boolean(error);
 
   return (
     <div className="space-y-3">
+      <label htmlFor="regex-pattern" className="text-sm font-medium text-foreground">
+        Regular expression pattern
+      </label>
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"
@@ -48,11 +50,11 @@ export const PatternRow = forwardRef<
           /
         </span>
         <PatternHighlightInput
+          id="regex-pattern"
           ref={ref}
           value={pattern}
           onChange={handleChange}
           placeholder="Enter a regular expression"
-          aria-label="Regular expression pattern"
           aria-invalid={hasError}
           aria-describedby={hasError ? "pattern-error" : undefined}
           invalid={hasError}

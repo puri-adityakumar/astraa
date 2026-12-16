@@ -2,7 +2,7 @@ import type { JsonValue, PatchOp } from "./types";
 import { parsePath } from "./paths";
 
 function clone<T>(v: T): T {
-  return JSON.parse(JSON.stringify(v));
+  return structuredClone(v);
 }
 
 export function applyPatch(

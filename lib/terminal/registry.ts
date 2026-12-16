@@ -6,7 +6,7 @@
  */
 import { parseInput } from "./parse";
 import { BUILTIN_COMMANDS } from "./builtins";
-import { calculatorCommand } from "./commands/calculator";
+import { calculate, calculatorCommand, isArithmetic } from "./commands/calculator";
 import { unitsCommand } from "./commands/units";
 import { base64Command } from "./commands/base64";
 import { hashCommand } from "./commands/hash";
@@ -18,8 +18,8 @@ import { textCommand } from "./commands/text";
 import { imageCommand } from "./commands/image";
 import { markdownCommand } from "./commands/markdown";
 import { snippetCommand } from "./commands/snippet";
-import { musicCommand } from "./commands/music";
-import { sqlCommand } from "./commands/sql";
+import { lofiCommand } from "./commands/music";
+import { sqlReadyCommand } from "./commands/sql";
 import { browserCommand } from "./commands/browser";
 import type { CommandContext, CommandResult, OutputBlock, TerminalCommand, ToolSlug } from "./types";
 
@@ -37,8 +37,8 @@ const commands: TerminalCommand[] = [
   imageCommand,
   markdownCommand,
   snippetCommand,
-  musicCommand,
-  sqlCommand,
+  lofiCommand,
+  sqlReadyCommand,
   browserCommand,
 ];
 
@@ -98,6 +98,32 @@ export function suggest(prefix: string): TerminalCommand[] {
   return suggestIn(commands, prefix);
 }
 
+export interface PromptSuggestion {
+  name: string;
+  summary: string;
+  aliases: string[];
+  input: string;
+}
+
+export function promptSuggestions(value: string): PromptSuggestion[] {
+  const line = value.trimStart();
+  if (!line.startsWith("/")) return [];
+  if (!/\s/.test(line)) {
+    return suggest(line.slice(1)).map(({ name, summary, aliases }) => ({
+      name: `/${name}`, summary, aliases, input: `/${name}`,
+    }));
+  }
+  const prefix = /\s(-\S*)$/.exec(line)?.[1];
+  if (!prefix) return [];
+  const before = line.slice(0, -prefix.length);
+  const parsed = parseInput(before);
+  if (parsed.kind !== "command") return [];
+  const flags = resolveCommand(parsed.name)?.flags?.(parsed.args) ?? [];
+  return flags
+    .filter(({ name }) => name.startsWith(prefix))
+    .map(({ name, summary }) => ({ name, summary, aliases: [], input: `${before}${name} ` }));
+}
+
 /** Classic Levenshtein edit distance on lowercased inputs. */
 function editDistance(a: string, b: string): number {
   const previous = new Array<number>(b.length + 1);
@@ -153,10 +179,12 @@ export const NON_SLASH_MESSAGE = `Commands start with "/". ${HELP_HINT}`;
 export async function runInput(
   raw: string,
   theme: CommandContext["theme"],
+  ans = 0,
 ): Promise<CommandResult | null> {
   const parsed = parseInput(raw);
   if (parsed.kind === "empty") return null;
   if (parsed.kind === "text") {
+    if (isArithmetic(parsed.text)) return calculate(parsed.text, ans, true);
     return { type: "answer", output: [{ type: "error", text: NON_SLASH_MESSAGE }] };
   }
   const command = resolveCommand(parsed.name);
@@ -169,7 +197,7 @@ export async function runInput(
     output.push({ type: "text", text: HELP_HINT });
     return { type: "answer", output };
   }
-  const ctx: CommandContext = { theme, commands };
+  const ctx: CommandContext = { theme, commands, ans };
   try {
     return await command.run(parsed.args, ctx);
   } catch {

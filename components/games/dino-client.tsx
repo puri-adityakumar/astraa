@@ -1,150 +1,254 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { useEffect, useId, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
+import { ArrowLeft, ArrowUp, ArrowUpRight, Globe2, Pause, Play, RotateCcw } from "lucide-react";
 import { useDinoGame } from "@/lib/games/dino/useDinoGame";
-import { Gamepad2, Globe } from "lucide-react";
-import { WorkInProgress } from "@/components/wip";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { DinoCourse } from "./dino-course";
+
+const SHORT_LANDSCAPE_GRID =
+  "[@media(orientation:landscape)_and_(max-height:450px)]:grid-cols-[minmax(0,1fr)_10.5rem]";
+const SHORT_LANDSCAPE_BUTTON = "[@media(orientation:landscape)_and_(max-height:450px)]:px-2";
+const CONTROL = "min-h-11 min-w-11 touch-manipulation rounded-lg";
+const STATUS_TEXT = {
+  ready: "Ready",
+  running: "Running",
+  paused: "Paused",
+  over: "Run ended",
+};
 
 export function DinoClient() {
-  const [mode, setMode] = useState<"custom" | "original">("original");
-  const { gameState, startGame, jump, gameContainerRef, config } = useDinoGame(
-    mode === "custom" && process.env.NEXT_PUBLIC_ENV !== "prod",
-  );
-  const { score, highScore, isPlaying, isGameOver, dinoY, obstacles, groundX } =
-    gameState;
+  const [external, setExternal] = useState(false);
+  const { gameState, startGame, jump, pause } = useDinoGame();
+  const { phase, score, highScore } = gameState;
+  const running = phase === "running";
+  const actionLabel = running ? "Jump"
+    : phase === "paused" ? "Resume"
+    : phase === "over" ? "Play again"
+    : "Start run";
+  const ActionIcon = running ? ArrowUp : phase === "over" ? RotateCcw : Play;
+  const instructions = useId();
+  const field = useRef<HTMLButtonElement>(null);
+  const action = useRef<HTMLButtonElement>(null);
+  const local = useRef<HTMLDivElement>(null);
+  const externalHeading = useRef<HTMLHeadingElement>(null);
+  const returningToLocal = useRef(false);
+
+  useEffect(() => {
+    if (external) {
+      externalHeading.current?.focus();
+    } else if (returningToLocal.current) {
+      returningToLocal.current = false;
+      action.current?.focus();
+    }
+  }, [external]);
+
+  useEffect(() => {
+    if (phase === "over" && local.current?.contains(document.activeElement)) {
+      action.current?.focus({ preventScroll: true });
+    }
+  }, [phase]);
+
+  function act(): void {
+    if (running) {
+      jump();
+    } else {
+      startGame();
+      field.current?.focus({ preventScroll: true });
+    }
+  }
+
+  function pauseLocally(): void {
+    pause();
+    action.current?.focus({ preventScroll: true });
+  }
+
+  function handleKeys(event: KeyboardEvent<HTMLDivElement>): void {
+    if (!running || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (event.key === "Escape" && !event.defaultPrevented) {
+      event.preventDefault();
+      pauseLocally();
+    } else if (
+      (event.target === field.current || event.target === action.current) &&
+      (event.code === "Space" || event.key === "ArrowUp" || event.key === "Enter")
+    ) {
+      event.preventDefault();
+      if (!event.repeat) jump();
+    }
+  }
 
   return (
-    <WorkInProgress>
-      <div className="max-w-4xl mx-auto space-y-8">
-        <motion.div
-          className="text-center space-y-4"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <h1 className="text-4xl font-bold">Chrome Dino</h1>
-          <p className="text-muted-foreground">
-            The famous Chrome dinosaur game. Choose between the original or
-            our custom version!
-          </p>
+    <section
+      aria-labelledby="dino-title"
+      className="mx-auto mt-[4.125rem] max-w-3xl sm:mt-14"
+    >
+      <header
+        className="mb-2 flex items-baseline justify-between gap-2 sm:mb-4
+          [@media(orientation:landscape)_and_(max-height:450px)]:mb-2"
+      >
+        <h1 id="dino-title" className="text-[1.7rem] leading-tight font-semibold sm:text-4xl">
+          Dino Jump
+        </h1>
+        <p className="text-right font-mono text-[0.65rem] tracking-[0.14em] text-muted-foreground">
+          ASTRAA ARCADE
+        </p>
+      </header>
 
-          <div className="flex items-center justify-center gap-4">
-            <Button
-              variant={mode === "original" ? "default" : "outline"}
-              onClick={() => setMode("original")}
-              className="gap-2"
-            >
-              <Globe className="h-4 w-4" />
-              Original
-            </Button>
-            <Button
-              variant={mode === "custom" ? "default" : "outline"}
-              onClick={() => setMode("custom")}
-              className="gap-2"
-            >
-              <Gamepad2 className="h-4 w-4" />
-              Custom
-            </Button>
+      {external ? (
+        <div className="rounded-xl border border-border bg-card">
+          <div className="border-b border-border px-4 py-2 font-mono text-xs text-muted-foreground">
+            EXTERNAL GAME
           </div>
-        </motion.div>
+          <div className="space-y-4 p-4 sm:p-6">
+            <h2
+              ref={externalHeading}
+              tabIndex={-1}
+              className="text-xl font-semibold focus-visible:outline-none"
+            >
+              Play on chromedino.com
+            </h2>
+            <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
+              We don&apos;t embed this game: the site restricts framing without permission.
+              The link opens a new tab on a separate site, which may use cookies,
+              analytics and ads.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild className={CONTROL}>
+                <a
+                  href="https://chromedino.com/"
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                >
+                  Open external site <ArrowUpRight aria-hidden="true" />
+                </a>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className={CONTROL}
+                onClick={() => {
+                  returningToLocal.current = true;
+                  setExternal(false);
+                }}
+              >
+                <ArrowLeft aria-hidden="true" /> Back to local play
+              </Button>
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              If the site is blocked or doesn&apos;t load, close that tab and return to local play.
+              You can try the link again at any time.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div
+          ref={local}
+          onKeyDown={handleKeys}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) pause();
+          }}
+          className={cn(
+            "grid items-start gap-2 sm:gap-3 md:grid-cols-[minmax(0,1fr)_11rem]",
+            SHORT_LANDSCAPE_GRID,
+          )}
+        >
+          <div className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 px-3 py-1.5">
+              <p role="status" className="flex items-center gap-2 text-xs sm:text-sm">
+                <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary" />
+                {STATUS_TEXT[phase]}
+                {phase === "over" && <span className="sr-only">. Final score: {score}.</span>}
+              </p>
+              <div className="flex gap-x-3 font-mono text-xs tabular-nums sm:text-sm">
+                <span>Score <strong>{score}</strong></span>
+                <span className="text-muted-foreground">Best <strong>{highScore}</strong></span>
+              </div>
+            </div>
+            <button
+              ref={field}
+              type="button"
+              aria-label={`${actionLabel} on the playfield`}
+              aria-describedby={instructions}
+              onClick={act}
+              className={cn(
+                "relative block w-full cursor-pointer overflow-hidden border-t border-border",
+                "focus-visible:outline-2 focus-visible:-outline-offset-4",
+                "focus-visible:outline-ring",
+                running ? "touch-none" : "touch-manipulation",
+              )}
+            >
+              <DinoCourse state={gameState} />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-2 left-3 font-mono
+                  text-[0.625rem] tracking-[0.14em] text-muted-foreground sm:top-3 sm:text-xs"
+              >
+                01 / BASIN SURVEY
+              </span>
+            </button>
+            <p
+              className="flex justify-between gap-2 border-t border-border px-3 py-1.5 font-mono
+                text-[0.65rem] tracking-wide text-muted-foreground
+                [@media(orientation:landscape)_and_(max-height:450px)]:hidden"
+            >
+              <span>FIELD NOTES</span>
+              <span>STRATA TRAIL</span>
+            </p>
+          </div>
 
-        {mode === "original" ? (
-          <Card className="aspect-[2/1] relative overflow-hidden">
-            <iframe
-              src="https://chromedino.com/"
-              className="absolute inset-0 w-full h-full"
-              style={{ border: "none" }}
-            />
-          </Card>
-        ) : (
-          <Card
-            ref={gameContainerRef}
-            className="p-6 relative h-[400px] overflow-hidden cursor-pointer"
-            onClick={() => (!isPlaying || isGameOver ? startGame() : jump())}
-          >
-            {/* Score Display */}
-            <div className="absolute top-4 right-4 font-mono text-lg">
-              Score: {score}
-              {highScore > 0 && (
-                <div className="text-sm text-muted-foreground">
-                  High Score: {highScore}
-                </div>
+          <div className="space-y-2 rounded-xl border border-border bg-card p-2.5 sm:p-3">
+            <div
+              className={cn(
+                "grid gap-2 md:grid-cols-1",
+                running && "grid-cols-[minmax(0,1fr)_auto]",
+              )}
+            >
+              <Button
+                ref={action}
+                type="button"
+                className={cn(CONTROL, SHORT_LANDSCAPE_BUTTON, "w-full")}
+                aria-describedby={instructions}
+                onClick={act}
+              >
+                <ActionIcon aria-hidden="true" /> {actionLabel}
+              </Button>
+              {running && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={cn(CONTROL, SHORT_LANDSCAPE_BUTTON)}
+                  onClick={pauseLocally}
+                >
+                  <Pause aria-hidden="true" /> Pause
+                </Button>
               )}
             </div>
-
-            {/* Game Over Screen */}
-            {isGameOver && (
-              <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center">
-                <div className="text-center">
-                  <h2 className="text-2xl font-bold mb-4">Game Over!</h2>
-                  <p className="text-muted-foreground mb-4">
-                    Score: {score}
-                    {score === highScore && score > 0 && (
-                      <span className="block text-primary">
-                        New High Score!
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-sm">
-                    Press Space or click to play again
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* Dino Character */}
-            <motion.div
-              className="absolute left-12 bottom-0 w-10 h-[60px] bg-primary"
-              animate={{ y: -dinoY }}
-              transition={{ type: "spring", stiffness: 500, damping: 30 }}
-              style={{ bottom: config.groundHeight }}
-            />
-
-            {/* Obstacles */}
-            {obstacles.map((obstacle, index) => (
-              <motion.div
-                key={index}
-                className="absolute bottom-0 bg-destructive"
-                style={{
-                  left: obstacle.x,
-                  width: obstacle.width,
-                  height: obstacle.height,
-                  bottom: config.groundHeight + obstacle.y,
-                }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-              />
-            ))}
-
-            {/* Ground */}
-            <div
-              className="absolute bottom-0 left-0 right-0 h-[20px] bg-muted"
-              style={{
-                backgroundImage:
-                  "linear-gradient(to right, #ccc 50%, transparent 50%)",
-                backgroundSize: "20px 100%",
-                backgroundPosition: `${groundX}px 0`,
+            <p id={instructions} className="text-xs leading-relaxed text-muted-foreground">
+              {phase === "over" ? (
+                <>Pip hit a marker. Play again to start at the trailhead.</>
+              ) : (
+                <>Help Pip hop the markers. Tap the trail or use Space or ↑. Esc pauses.</>
+              )}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              className={cn(
+                CONTROL,
+                "w-full justify-start rounded-none border-t border-border px-1 text-xs",
+              )}
+              onClick={() => {
+                pause();
+                setExternal(true);
               }}
-            />
-          </Card>
-        )}
-
-        <div className="text-center text-sm text-muted-foreground">
-          {mode === "custom" ? (
-            <p>
-              Tip: Use the spacebar to jump, or click/tap the game area
-            </p>
-          ) : (
-            <p>
-              Tip: Press Space to start and jump. The game works just like
-              in Chrome!
-            </p>
-          )}
+            >
+              <Globe2 aria-hidden="true" /> External game
+            </Button>
+          </div>
         </div>
-      </div>
-    </WorkInProgress>
+      )}
+    </section>
   );
 }

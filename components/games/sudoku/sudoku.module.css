@@ -1,0 +1,388 @@
+.arcade {
+  --sudoku-line: hsl(var(--input) / 0.55);
+  --sudoku-box-line: hsl(var(--foreground) / 0.62);
+  --sudoku-warning: hsl(var(--destructive));
+  display: grid;
+  align-items: start;
+  gap: 8px;
+  padding-top: 66px;
+}
+
+:global(.dark) .arcade {
+  --sudoku-warning: #ff9e98;
+}
+
+.heading,
+.strip,
+.selection,
+.selection > div,
+.zoomBar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.label,
+.strip {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  color: hsl(var(--muted-foreground));
+}
+
+.sheet,
+.desk {
+  min-width: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  background: hsl(var(--card));
+}
+
+.sheet {
+  padding: 0 5px 5px;
+}
+
+.strip {
+  align-items: center;
+  min-height: 29px;
+  padding-inline: 5px;
+}
+
+.strip b,
+.progress {
+  color: hsl(var(--foreground));
+}
+
+.progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: 0;
+}
+
+.progress svg {
+  width: 14px;
+  height: 14px;
+  color: hsl(var(--primary));
+}
+
+.grid {
+  display: grid;
+  border: 1px solid var(--sudoku-box-line);
+  touch-action: manipulation;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+
+.zoomGrid {
+  width: min(100%, 11.375rem);
+  margin-inline: auto;
+}
+
+.zoomGrid .row {
+  grid-template-columns: repeat(3, minmax(44px, 1fr));
+}
+
+.zoomBar {
+  align-items: center;
+  padding: 0 3px 5px;
+}
+
+.steps,
+.pad,
+.actions,
+.confirmActions {
+  display: grid;
+  gap: 4px;
+}
+
+.steps {
+  grid-template-columns: repeat(4, 44px);
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  border-inline-end: 1px solid var(--sudoku-line);
+  border-block-end: 1px solid var(--sudoku-line);
+  color: hsl(var(--primary));
+  font-size: clamp(1rem, 4.75vw, 1.625rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  background: hsl(var(--card));
+  cursor: pointer;
+  scroll-margin-block: 94px 12px;
+  user-select: none;
+}
+
+.zoomGrid .cell {
+  font-size: clamp(1.25rem, 5vw, 1.75rem);
+}
+
+.grid:not(.zoomGrid) .cell:nth-child(3n):not(:last-child) {
+  border-inline-end: 2px solid var(--sudoku-box-line);
+}
+
+.grid:not(.zoomGrid) .row:nth-child(3n):not(:last-child) .cell {
+  border-block-end: 2px solid var(--sudoku-box-line);
+}
+
+.grid .row .cell:last-child {
+  border-inline-end: 0;
+}
+
+.grid .row:last-child .cell {
+  border-block-end: 0;
+}
+
+.cell[aria-readonly="true"] {
+  color: hsl(var(--foreground));
+  background: hsl(var(--muted));
+}
+
+.cell[data-clue] {
+  font-weight: 700;
+}
+
+.cell[data-context] {
+  background: color-mix(in srgb, hsl(var(--primary)) 11%, hsl(var(--card)));
+}
+
+.cell[data-conflict] {
+  color: var(--sudoku-warning);
+}
+
+.marker {
+  position: absolute;
+  inset: 2px 2px auto auto;
+  font-size: 0.625rem;
+  font-weight: 800;
+}
+
+.cell[aria-selected="true"] {
+  box-shadow: inset 0 0 0 2px hsl(var(--primary));
+  background: color-mix(in srgb, hsl(var(--primary)) 19%, hsl(var(--card)));
+}
+
+.cell:focus-visible {
+  z-index: 1;
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 1px;
+}
+
+.desk {
+  padding: 4px 5px 7px;
+}
+
+.selection {
+  align-items: center;
+  min-height: 28px;
+  padding: 0 3px 4px;
+  font-size: 0.8125rem;
+}
+
+.selection .label {
+  flex-shrink: 0;
+  letter-spacing: 0.04em;
+}
+
+.selection strong {
+  font-weight: 600;
+}
+
+.warning {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--sudoku-warning);
+}
+
+.pad {
+  grid-template-columns: repeat(5, minmax(44px, 1fr));
+}
+
+.actions {
+  grid-auto-columns: minmax(44px, 1fr);
+  grid-auto-flow: column;
+  margin-top: 4px;
+}
+
+.control {
+  min-width: 44px;
+  min-height: 44px;
+  height: auto;
+  padding: 0 3px;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  scroll-margin-block: 94px 12px;
+  touch-action: manipulation;
+}
+
+.control[aria-disabled="true"] {
+  color: hsl(var(--muted-foreground));
+  cursor: default;
+}
+
+.digit {
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.replay {
+  width: 100%;
+  font-size: 1rem;
+}
+
+.rules {
+  padding: 6px 3px 0;
+  border-top: 1px solid hsl(var(--border));
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.dialog {
+  width: min(25rem, calc(100% - 32px));
+  border-radius: var(--radius);
+}
+
+.confirmActions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.confirmActions .control {
+  margin-top: 0;
+}
+
+@media (min-width: 768px) {
+  .arcade {
+    grid-template-columns: minmax(0, 1fr) 248px;
+    gap: 10px 12px;
+  }
+
+  .heading {
+    grid-column: 1 / -1;
+  }
+
+  .strip {
+    min-height: 35px;
+  }
+
+  .desk {
+    padding-block: 8px;
+  }
+
+  .selection {
+    min-height: 33px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .arcade {
+    padding-top: 62px;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 360px) and (max-height: 640px) {
+  .arcade {
+    gap: 5px;
+  }
+
+  .heading h1 {
+    font-size: 1.625rem;
+    line-height: 1.2;
+  }
+
+  .strip,
+  .selection {
+    min-height: 25px;
+  }
+
+  .zoomGrid {
+    width: min(100%, 10.375rem);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 480px) {
+  .arcade {
+    grid-template-columns: min(clamp(158px, 100dvh - 146px, 296px), 100% - 260px)
+      minmax(0, 1fr);
+    gap: 5px 12px;
+  }
+
+  .heading {
+    grid-column: 1 / -1;
+  }
+
+  .heading h1 {
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+
+  .strip {
+    min-height: 24px;
+    padding-inline: 2px;
+    letter-spacing: 0.04em;
+  }
+
+  .cell {
+    font-size: clamp(0.875rem, 4.6dvh, 1.25rem);
+  }
+
+  .marker {
+    inset: 1px 1px auto auto;
+    font-size: 0.5rem;
+  }
+
+  .zoomBar {
+    flex-wrap: wrap;
+  }
+
+  .steps {
+    width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 544px) {
+  .zoomed {
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+
+  .zoomed .sheet {
+    display: grid;
+    grid-template-columns: 134px minmax(92px, 1fr);
+    column-gap: 6px;
+  }
+
+  .zoomed .strip {
+    grid-column: 1 / -1;
+  }
+
+  .zoomBar {
+    grid-area: 2 / 2;
+    display: grid;
+    align-content: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .steps {
+    grid-template-columns: repeat(2, 44px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control,
+  .dialog {
+    animation: none !important;
+    transition: none;
+  }
+}

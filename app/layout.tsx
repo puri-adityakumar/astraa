@@ -17,7 +17,8 @@ export const metadata: Metadata = {
     template: "%s | Astraa",
   },
   description:
-    "Discover 15+ free online utility tools including calculator, currency converter, password generator, hash tools, and markdown viewer. No signup required.",
+    "Use free browser tools for calculations, editing and conversion, or take a break with an "
+    + "arcade game or puzzle. No signup required.",
   creator: "Aditya Kumar",
   keywords: [
     "utility tools",
@@ -53,7 +54,7 @@ export const metadata: Metadata = {
     siteName: "Astraa",
     title: "Astraa - Free Online Utility Tools",
     description:
-      "15+ free online utility tools for developers and creators. No signup required.",
+      "Free browser tools, arcade games and puzzles. No signup required.",
     images: [
       {
         url: "/assets/astraa_banner.jpg",
@@ -66,7 +67,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Astraa - Free Online Utility Tools",
-    description: "15+ free online utility tools for developers and creators.",
+    description: "Free browser tools, arcade games and puzzles.",
     images: ["/assets/astraa_banner.jpg"],
   },
   alternates: {

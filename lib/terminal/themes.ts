@@ -1,5 +1,5 @@
 /**
- * The six terminal colour schemes + auto, per architecture §6. Pure data and
+ * Terminal colour schemes + auto. Pure data and
  * helpers — no React, no next/* — so both the command layer and the CSS
  * feature can consume them.
  *
@@ -39,9 +39,190 @@ export interface TerminalScheme {
   id: SchemeId;
   kind: SchemeKind;
   colors: SchemeColors;
+  surfaces?: SchemeSurfaces;
 }
 
+interface SchemeSurfaces {
+  onAccent: string;
+  soft: string;
+  low: string;
+  card: string;
+  field: string;
+  control: string;
+  strong: string;
+  tone: string;
+  chipLine: string;
+  chip: string;
+  result: string;
+}
+
+const FOLDOUT_COLORS: SchemeColors = {
+  bg: "#0e1220",
+  surface: "#0a0e19",
+  surface2: "#2b3245",
+  fg: "#f1f3f9",
+  muted: "#a6afc4",
+  accent: "#ffce4b",
+  green: "#86e5ad",
+  red: "#ff9d92",
+  yellow: "#ffce4b",
+  cyan: "#8ddcfd",
+};
+
+const FOLDOUT_SURFACES: SchemeSurfaces = {
+  onAccent: "#0e1220",
+  soft: "#2b2930",
+  low: "#1a2031",
+  card: "#131928",
+  field: "#101626",
+  control: "#606d8a",
+  strong: "#ffce4b",
+  tone: "#151a2b",
+  chipLine: "#3d4151",
+  chip: "#ffce4b",
+  result: "#fff0c6",
+};
+
 export const SCHEMES: readonly TerminalScheme[] = [
+  {
+    id: "supabase",
+    kind: "dark",
+    colors: {
+      bg: "#171717",
+      surface: "#121312",
+      surface2: "#323735",
+      fg: "#f4f6f5",
+      muted: "#a6b1ac",
+      accent: "#3ecf8e",
+      green: "#3ecf8e",
+      red: "#ff9f95",
+      yellow: "#ffce4b",
+      cyan: "#65e4ac",
+    },
+    surfaces: {
+      onAccent: "#071d14",
+      soft: "#19382b",
+      low: "#202d27",
+      card: "#1b1e1c",
+      field: "#111412",
+      control: "#606f66",
+      strong: "#65e4ac",
+      tone: "#14231c",
+      chipLine: "#25523f",
+      chip: "#52dfa1",
+      result: "#cefae3",
+    },
+  },
+  {
+    id: "vercel",
+    kind: "dark",
+    colors: {
+      bg: "#000000",
+      surface: "#090909",
+      surface2: "#303030",
+      fg: "#ffffff",
+      muted: "#b0b0b0",
+      accent: "#ffffff",
+      green: "#a2f7c0",
+      red: "#ff9696",
+      yellow: "#ffce4b",
+      cyan: "#9bcaff",
+    },
+    surfaces: {
+      onAccent: "#000000",
+      soft: "#252525",
+      low: "#1c1c1c",
+      card: "#101010",
+      field: "#050505",
+      control: "#646464",
+      strong: "#ffffff",
+      tone: "#101010",
+      chipLine: "#464646",
+      chip: "#ffffff",
+      result: "#ffffff",
+    },
+  },
+  {
+    id: "firecrawl",
+    kind: "dark",
+    colors: {
+      bg: "#161616",
+      surface: "#111110",
+      surface2: "#393532",
+      fg: "#f9f9f9",
+      muted: "#bdb6b0",
+      accent: "#fa5d19",
+      green: "#9ae6ad",
+      red: "#ffa595",
+      yellow: "#ffce4b",
+      cyan: "#9bdbff",
+    },
+    surfaces: {
+      onAccent: "#0e0e0d",
+      soft: "#382319",
+      low: "#28221e",
+      card: "#1c1b1a",
+      field: "#141312",
+      control: "#71675f",
+      strong: "#ff8956",
+      tone: "#211a16",
+      chipLine: "#513327",
+      chip: "#ff8047",
+      result: "#fff0e6",
+    },
+  },
+  { id: "foldout", kind: "dark", colors: FOLDOUT_COLORS, surfaces: FOLDOUT_SURFACES },
+  {
+    id: "cobalt",
+    kind: "dark",
+    colors: {
+      ...FOLDOUT_COLORS,
+      bg: "#11236d",
+      surface: "#101f5c",
+      surface2: "#465aa6",
+      muted: "#c2cffd",
+      red: "#ffb8aa",
+    },
+    surfaces: {
+      ...FOLDOUT_SURFACES,
+      soft: "#263c8c",
+      low: "#213885",
+      card: "#172d7b",
+      field: "#152768",
+      control: "#7c8edd",
+      tone: "#1b3283",
+      chipLine: "#5166bb",
+    },
+  },
+  {
+    id: "paper",
+    kind: "light",
+    colors: {
+      bg: "#faf9f2",
+      surface: "#f2f1ea",
+      surface2: "#ccd2e3",
+      fg: "#101d4a",
+      muted: "#52617f",
+      accent: "#1b3098",
+      green: "#226345",
+      red: "#af3a26",
+      yellow: "#916214",
+      cyan: "#236192",
+    },
+    surfaces: {
+      onAccent: "#ffffff",
+      soft: "#e2e8ff",
+      low: "#f2f4fc",
+      card: "#ffffff",
+      field: "#ffffff",
+      control: "#848ba4",
+      strong: "#1b3098",
+      tone: "#f1f3ff",
+      chipLine: "#abb7e0",
+      chip: "#1b3098",
+      result: "#1b3098",
+    },
+  },
   {
     id: "mocha",
     kind: "dark",
@@ -174,6 +355,29 @@ export function getScheme(id: SchemeId): TerminalScheme {
   return scheme;
 }
 
+export function schemeSurfaces(scheme: TerminalScheme): SchemeSurfaces {
+  const c = scheme.colors;
+  return scheme.surfaces ?? {
+    onAccent: textOn(c.accent, scheme),
+    soft: c.bg,
+    low: c.bg,
+    card: c.surface,
+    field: c.bg,
+    control: c.muted,
+    strong: c.accent,
+    tone: c.bg,
+    chipLine: c.surface2,
+    chip: c.accent,
+    result: c.fg,
+  };
+}
+
+export function themeName(theme: TermTheme): string {
+  return theme.replace(/(^|-)([a-z])/g, (_, separator: string, letter: string) =>
+    (separator ? " " : "") + letter.toUpperCase(),
+  );
+}
+
 /** Explicit ids ignore the system preference; auto picks mocha or latte. */
 export function resolveScheme(theme: TermTheme, prefersDark: boolean): TerminalScheme {
   return getScheme(theme === "auto" ? (prefersDark ? AUTO.dark : AUTO.light) : theme);
@@ -296,24 +500,28 @@ function textOn(baseHex: string, scheme: TerminalScheme): string {
 export function shadcnTokens(id: SchemeId): ShadcnTokenMap {
   const scheme = getScheme(id);
   const c = scheme.colors;
+  const surfaces = schemeSurfaces(scheme);
   const fg = hexToHslString(c.fg);
   const surface = hexToHslString(c.surface);
   const surface2 = hexToHslString(c.surface2);
+  const card = hexToHslString(surfaces.card);
+  const hover = hexToHslString(scheme.surfaces?.low ?? c.surface2);
+  const hoverText = scheme.surfaces ? fg : hexToHslString(textOn(c.surface2, scheme));
   return {
     background: hexToHslString(c.bg),
     foreground: fg,
-    card: surface,
+    card,
     "card-foreground": fg,
-    popover: surface,
+    popover: card,
     "popover-foreground": fg,
     primary: hexToHslString(c.accent),
-    "primary-foreground": hexToHslString(textOn(c.accent, scheme)),
-    secondary: surface2,
-    "secondary-foreground": hexToHslString(textOn(c.surface2, scheme)),
+    "primary-foreground": hexToHslString(surfaces.onAccent),
+    secondary: hover,
+    "secondary-foreground": hoverText,
     muted: surface,
     "muted-foreground": hexToHslString(c.muted),
-    accent: surface2,
-    "accent-foreground": hexToHslString(textOn(c.surface2, scheme)),
+    accent: hover,
+    "accent-foreground": hoverText,
     destructive: hexToHslString(c.red),
     "destructive-foreground": hexToHslString(textOn(c.red, scheme)),
     success: hexToHslString(c.green),
@@ -323,7 +531,7 @@ export function shadcnTokens(id: SchemeId): ShadcnTokenMap {
     info: hexToHslString(c.cyan),
     "info-foreground": hexToHslString(textOn(c.cyan, scheme)),
     border: surface2,
-    input: surface2,
+    input: hexToHslString(surfaces.control),
     ring: hexToHslString(c.accent),
   };
 }

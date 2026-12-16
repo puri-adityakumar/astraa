@@ -19,7 +19,7 @@ import type { MatchResult } from "@/lib/regex-tester/types";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "./copy-button";
 import { HighlightOverlay } from "./highlight-overlay";
-import { FileDropZone, MAX_DROP_BYTES } from "./file-drop-zone";
+import { FileDropZone } from "./file-drop-zone";
 
 export const MAX_TEST_BYTES = 100 * 1024;
 
@@ -27,11 +27,12 @@ export interface TestStringAreaProps {
   matches: MatchResult[];
   hoveredMatchId: number | null;
   onHoverMatch: (id: number | null) => void;
+  compact?: boolean;
 }
 
 export interface TestStringAreaHandle {
   focus: () => void;
-  focusAtIndex: (index: number, length: number) => void;
+  focusMatch: (id: number, index: number, length: number) => void;
 }
 
 function byteLength(value: string): number {
@@ -61,7 +62,7 @@ export const TestStringArea = forwardRef<
   TestStringAreaHandle,
   TestStringAreaProps
 >(function TestStringArea(
-  { matches, hoveredMatchId, onHoverMatch },
+  { matches, hoveredMatchId, onHoverMatch, compact = false },
   ref,
 ) {
   const testString = useRegexTester((s) => s.testString);
@@ -75,27 +76,26 @@ export const TestStringArea = forwardRef<
     ref,
     () => ({
       focus: () => textareaRef.current?.focus(),
-      focusAtIndex: (index, length) => {
+      focusMatch: (id, index, length) => {
         const ta = textareaRef.current;
+        const overlay = overlayRef.current;
         if (!ta) return;
         ta.focus();
-        const end = Math.min(ta.value.length, index + Math.max(0, length));
-        try {
-          ta.setSelectionRange(index, end);
-        } catch {
-          // ignore selection failures (e.g. cross-origin frames)
-        }
-        // Approximate scroll-into-view based on line position.
-        const before = ta.value.slice(0, index);
-        const line = before.split("\n").length - 1;
-        const computed = window.getComputedStyle(ta);
-        const lineHeight = parseFloat(computed.lineHeight);
-        if (!Number.isNaN(lineHeight) && lineHeight > 0) {
-          ta.scrollTop = Math.max(0, line * lineHeight - ta.clientHeight / 3);
-        }
+        const offsetInTextarea = (offset: number) =>
+          testString === ta.value
+            ? offset
+            : testString.slice(0, offset).replace(/\r\n?/g, "\n").length;
+        ta.setSelectionRange(offsetInTextarea(index), offsetInTextarea(index + length));
+        if (!overlay) return;
+        const mark = overlay.querySelector(`[data-match-id="${id}"]`);
+        const firstLine = mark?.getClientRects()[0];
+        if (!firstLine) return;
+        const offset = firstLine.top - overlay.getBoundingClientRect().top + overlay.scrollTop;
+        ta.scrollTop = offset - ta.clientHeight / 3;
+        overlay.scrollTop = ta.scrollTop;
       },
     }),
-    [],
+    [testString],
   );
 
   const handleChange = useCallback(
@@ -192,13 +192,23 @@ export const TestStringArea = forwardRef<
         </div>
       </div>
 
-      <div className="relative">
+      <FileDropZone
+        onText={(text) => {
+          setTestString(clipToByteLimit(text, MAX_TEST_BYTES));
+          onHoverMatch(null);
+          textareaRef.current?.focus();
+        }}
+        status={
+          <p className="text-xs text-muted-foreground">
+            {(bytes / 1024).toFixed(1)} KB / 100 KB
+          </p>
+        }
+      >
         <HighlightOverlay
           ref={overlayRef}
           text={testString}
           matches={matches}
           hoveredMatchId={hoveredMatchId}
-          onHoverMatch={onHoverMatch}
         />
         <Textarea
           id="regex-test-string"
@@ -213,25 +223,12 @@ export const TestStringArea = forwardRef<
           autoCorrect="off"
           autoCapitalize="off"
           className={cn(
-            "relative bg-transparent text-transparent caret-foreground",
-            "font-mono text-sm leading-relaxed",
-            "min-h-[10rem] resize-y",
+            "relative block resize-y bg-transparent text-transparent caret-foreground",
+            "font-mono text-sm leading-relaxed [scrollbar-gutter:stable]",
+            compact ? "min-h-32" : "min-h-40",
           )}
         />
-        <FileDropZone
-          onText={(text) => {
-            const clipped =
-              byteLength(text) > MAX_DROP_BYTES
-                ? clipToByteLimit(text, MAX_DROP_BYTES)
-                : text;
-            setTestString(clipped);
-          }}
-        />
-      </div>
-
-      <p className="text-xs text-muted-foreground" aria-live="polite">
-        {(bytes / 1024).toFixed(1)} KB / 100 KB
-      </p>
+      </FileDropZone>
     </div>
   );
 });

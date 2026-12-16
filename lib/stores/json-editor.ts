@@ -1,7 +1,8 @@
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
-import { createZustandStorage } from "./storage";
+import { persist } from "zustand/middleware";
+import { createJsonDraftStorage } from "@/lib/json/draft-storage";
 import { DEFAULT_STATE, MAX_PERSIST_BYTES } from "@/lib/json/defaults";
+import { parseJson } from "@/lib/json/numbers";
 import { applyPatch } from "@/lib/json/patch";
 import { serialize } from "@/lib/json/serialize";
 import type {
@@ -47,7 +48,17 @@ type Actions = {
   reset: () => void;
 };
 
-export type JsonEditorStore = JsonEditorState & Actions & { treeRevision: number };
+export type JsonEditorStore = JsonEditorState & Actions & {
+  treeRevision: number;
+  draftReady: boolean;
+};
+
+export function documentState(state: JsonEditorState): "pending" | "empty" | "invalid" | "valid" {
+  if (state.parsedAt === 0) return "pending";
+  if (state.diagnostics.length > 0) return "invalid";
+  if (state.parsedValue === null && !state.text.trim()) return "empty";
+  return "valid";
+}
 
 function replaceText(state: JsonEditorStore, text: string) {
   return {
@@ -85,9 +96,12 @@ export const useJsonEditor = create<JsonEditorStore>()(
     (set, get) => ({
       ...initialState,
       treeRevision: 0,
+      draftReady: false,
       setText: (text, source) => {
         const state = get();
-        if (text !== state.text || source === "file") set(replaceText(state, text));
+        if (!state.draftReady || text !== state.text || source === "file") {
+          set({ ...replaceText(state, text), draftReady: true });
+        }
       },
       setView: (view) => set({ view }),
       setIndent: (indent) => set({ indent }),
@@ -107,26 +121,29 @@ export const useJsonEditor = create<JsonEditorStore>()(
       setConvertFormat: (convertFormat) => set({ convertFormat }),
       setGenerateFormat: (generateFormat) => set({ generateFormat }),
       format: () => {
+        if (!get().draftReady) return;
         const { text, indent, sortKeys } = get();
         try {
-          const value: JsonValue = JSON.parse(text);
+          const value = parseJson(text);
           get().setText(serialize(value, { indent, sortKeys }));
         } catch {
           return;
         }
       },
       minify: () => {
+        if (!get().draftReady) return;
         try {
-          const value: JsonValue = JSON.parse(get().text);
-          get().setText(JSON.stringify(value));
+          const value = parseJson(get().text);
+          get().setText(serialize(value, { indent: 0, sortKeys: false }));
         } catch {
           return;
         }
       },
       sortKeysAction: () => {
+        if (!get().draftReady) return false;
         const { text, indent } = get();
         try {
-          const value: JsonValue = JSON.parse(text);
+          const value = parseJson(text);
           const sorted = serialize(value, { indent, sortKeys: true });
           set({ ...replaceText(get(), sorted), sortKeys: true });
           return true;
@@ -135,8 +152,8 @@ export const useJsonEditor = create<JsonEditorStore>()(
         }
       },
       applyPatchAt: (path, op, value) => {
-        const { parsedValue, parsedAt, indent, sortKeys } = get();
-        if (parsedValue === null || parsedAt === 0) return;
+        const { parsedValue, indent, sortKeys } = get();
+        if (documentState(get()) !== "valid") return;
         const next = applyPatch(parsedValue, path, op, value);
         set({ text: serialize(next, { indent, sortKeys }), parsedValue: next });
       },
@@ -152,7 +169,12 @@ export const useJsonEditor = create<JsonEditorStore>()(
     {
       name: "json-editor",
       version: 1,
-      storage: createJSONStorage(() => createZustandStorage()),
+      storage: createJsonDraftStorage(),
+      merge: (saved, current) => ({
+        ...current,
+        ...(saved as JsonEditorState | undefined),
+        draftReady: true,
+      }),
       partialize: (state) => {
         const persistable: JsonEditorState = {
           schemaVersion: state.schemaVersion,
@@ -168,7 +190,7 @@ export const useJsonEditor = create<JsonEditorStore>()(
           convertFormat: state.convertFormat,
           generateFormat: state.generateFormat,
         };
-        return stripVolatile(persistable);
+        return { ...stripVolatile(persistable), draftReady: state.draftReady };
       },
     },
   ),

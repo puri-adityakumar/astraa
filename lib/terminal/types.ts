@@ -8,6 +8,12 @@ import type { TermTheme } from "./cookies";
 
 /** Folder slug under /tools — the routing gate lives in lib/terminal/slugs.ts. */
 export type ToolSlug = TerminalToolSlug;
+export type CommandOnlySlug = "calculator" | "password";
+export type PanelSlug = Exclude<ToolSlug, CommandOnlySlug>;
+
+export function isCommandOnly(slug: ToolSlug | null): slug is CommandOnlySlug {
+  return slug === "calculator" || slug === "password";
+}
 
 /** One renderable chunk of command output. */
 export type OutputBlock =
@@ -16,7 +22,7 @@ export type OutputBlock =
   | { type: "code"; code: string; language?: string }
   | { type: "error"; text: string }
   | { type: "secret"; secret: string }
-  | { type: "list"; items: string[] };
+  | { type: "list"; items: string[]; runnable?: boolean };
 
 /**
  * What the UI must execute for a built-in. /help needs no action (its result
@@ -31,6 +37,7 @@ export type BuiltinAction =
 
 /** Environment passed to every command run. */
 export interface CommandContext {
+  ans?: number;
   /** Active terminal theme id ("auto" or a scheme id) — used by /theme. */
   theme: TermTheme;
   /** All registered commands, fresh from the registry — used by /help. */
@@ -38,7 +45,7 @@ export interface CommandContext {
 }
 
 export type CommandResult =
-  | { type: "answer"; output: OutputBlock[] } // render inline in the scrollback
+  | { type: "answer"; output: OutputBlock[]; value?: number; guide?: CommandOnlySlug }
   | { type: "open"; slug: ToolSlug; output?: OutputBlock[] } // open the tool panel
   | { type: "fallback"; slug: ToolSlug; message: string } // "I don't understand" + panel
   | { type: "browser"; url: string | null; output?: OutputBlock[] } // open the browser panel (null = start page)
@@ -52,6 +59,8 @@ export interface TerminalCommand {
   summary: string;
   /** Usage examples shown by /help <command>. */
   usage: string[];
+  help?: string;
+  flags?: (args: string) => { name: string; summary: string }[];
   /** Matches lib/tools.ts category names; built-ins use "Built-ins". */
   category: string;
   /** null for built-ins. */

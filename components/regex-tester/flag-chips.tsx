@@ -38,7 +38,7 @@ export function FlagChips() {
     <div
       role="group"
       aria-label="Regex flags"
-      className="flex flex-wrap items-center gap-2"
+      className="flex flex-wrap items-center gap-1 sm:gap-2"
     >
       {FLAGS.map(({ flag, label, description }) => {
         const active = flags.includes(flag);

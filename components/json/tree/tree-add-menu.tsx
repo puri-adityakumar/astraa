@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import { TreePopoverContent } from "./tree-popover-content";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,10 +22,7 @@ export function TreeAddMenu({ containerType, open, onOpenChange, onAdd, trigger 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent
-        collisionPadding={8}
-        className="w-72 space-y-3 font-mono text-xs"
-      >
+      {open && <TreePopoverContent>
         {containerType === "object" && (
           <div>
             <Label htmlFor="add-key">Key</Label>
@@ -47,7 +45,7 @@ export function TreeAddMenu({ containerType, open, onOpenChange, onAdd, trigger 
             className="mt-1"
           />
         </div>
-        <div className="flex justify-end gap-2">
+        <div className="sticky bottom-0 col-span-full flex justify-end gap-2 bg-popover">
           <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
@@ -63,7 +61,7 @@ export function TreeAddMenu({ containerType, open, onOpenChange, onAdd, trigger 
             Add
           </Button>
         </div>
-      </PopoverContent>
+      </TreePopoverContent>}
     </Popover>
   );
 }

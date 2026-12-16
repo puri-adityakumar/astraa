@@ -1,8 +1,10 @@
 import type { JsonType, JsonValue, TreeRow } from "./types";
 import { joinPath } from "./paths";
+import { isSourceNumber } from "./numbers";
 
 function typeOf(v: JsonValue): JsonType {
   if (v === null) return "null";
+  if (isSourceNumber(v)) return "number";
   if (Array.isArray(v)) return "array";
   return typeof v as JsonType;
 }
@@ -13,7 +15,7 @@ function previewOf(v: JsonValue): string {
     const truncated = v.length > 48 ? v.slice(0, 48) + "…" : v;
     return JSON.stringify(truncated);
   }
-  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  if (typeof v === "number" || isSourceNumber(v) || typeof v === "boolean") return String(v);
   if (Array.isArray(v)) return `[${v.length}]`;
   return `{${Object.keys(v).length}}`;
 }

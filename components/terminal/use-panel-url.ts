@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   closePanelTransition,
+  initialPanel,
   openPanelTransition,
   popstatePanel,
-  toolDocTitle,
 } from "@/lib/terminal/panel-history";
 import type { ToolSlug } from "@/lib/terminal/types";
 
@@ -23,17 +23,19 @@ interface UsePanelUrl {
  * path reloads the document.
  */
 export function usePanelUrl(initialSlug?: ToolSlug, onPopPanel?: () => void): UsePanelUrl {
-  const [panel, setPanel] = useState<ToolSlug | null>(initialSlug ?? null);
-  const panelRef = useRef<ToolSlug | null>(initialSlug ?? null);
-  const pushedRef = useRef(false);
+  const [initial] = useState(() => typeof window === "undefined"
+    ? initialPanel(initialSlug)
+    : initialPanel(initialSlug, history.state, location.pathname, performance.timeOrigin));
+  const [panel, setPanel] = useState(initial.panel);
+  const panelRef = useRef(initial.panel);
+  const pushedRef = useRef(initial.pushed);
 
   useEffect(() => {
-    if (initialSlug) {
-      // Direct load: keep the client title in sync with the server-rendered one.
-      document.title = toolDocTitle(initialSlug);
-    }
+    document.title = initial.title;
     const handlePopState = (event: PopStateEvent) => {
-      const next = popstatePanel(event.state);
+      const { pathname } = window.location;
+      if (pathname !== "/" && pathname !== "/tools" && !pathname.startsWith("/tools/")) return;
+      const next = popstatePanel(event.state, pathname, performance.timeOrigin);
       pushedRef.current = next.pushed;
       panelRef.current = next.panel;
       document.title = next.title;
@@ -42,22 +44,20 @@ export function usePanelUrl(initialSlug?: ToolSlug, onPopPanel?: () => void): Us
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [initialSlug, onPopPanel]);
+  }, [initial, onPopPanel]);
 
   const open = useCallback((slug: ToolSlug) => {
     const transition = openPanelTransition(panelRef.current, slug);
-    if (transition.kind === "push") {
-      pushedRef.current = true;
-      window.history.pushState(transition.state, "", transition.url);
-      panelRef.current = transition.panel;
-      document.title = transition.title;
-      setPanel(transition.panel);
-    } else if (transition.kind === "replace") {
-      window.history.replaceState(transition.state, "", transition.url);
-      panelRef.current = transition.panel;
-      document.title = transition.title;
-      setPanel(transition.panel);
-    }
+    if (transition.kind !== "push" && transition.kind !== "replace") return;
+    const push = transition.kind === "push";
+    if (push) pushedRef.current = true;
+    const state = pushedRef.current
+      ? { ...transition.state, termPushOrigin: performance.timeOrigin }
+      : transition.state;
+    window.history[push ? "pushState" : "replaceState"](state, "", transition.url);
+    panelRef.current = transition.panel;
+    document.title = transition.title;
+    setPanel(transition.panel);
   }, []);
 
   const close = useCallback(() => {

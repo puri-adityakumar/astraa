@@ -1,7 +1,7 @@
 // components/snippet-generator/panel/layout-section.tsx
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ASPECT_PRESETS, PADDING_PRESETS } from "@/lib/snippet-generator/defaults";
 import { Label } from "@/components/ui/label";
@@ -23,6 +23,10 @@ function clampDimension(raw: string): number {
 
 export function LayoutSection() {
   const s = useSnippetGenerator();
+  const lineNumbersId = useId();
+  const shadowId = useId();
+  const widthId = useId();
+  const heightId = useId();
 
   // Keep uncommitted text drafts so users can type intermediate values (e.g.
   // "8" on the way to "800") without the field snapping to the 100 minimum on
@@ -80,22 +84,22 @@ export function LayoutSection() {
       </div>
 
       <div className="flex items-center justify-between">
-        <Label htmlFor="line-numbers-toggle" className="cursor-pointer">
+        <Label htmlFor={lineNumbersId} className="cursor-pointer">
           Line numbers
         </Label>
         <Switch
-          id="line-numbers-toggle"
+          id={lineNumbersId}
           checked={s.lineNumbers}
           onCheckedChange={s.setLineNumbers}
         />
       </div>
 
       <div className="flex items-center justify-between">
-        <Label htmlFor="shadow-toggle" className="cursor-pointer">
+        <Label htmlFor={shadowId} className="cursor-pointer">
           Drop shadow
         </Label>
         <Switch
-          id="shadow-toggle"
+          id={shadowId}
           checked={s.dropShadow}
           onCheckedChange={s.setDropShadow}
         />
@@ -155,9 +159,9 @@ export function LayoutSection() {
         </div>
         <div className="grid grid-cols-2 gap-2 pt-2">
           <div>
-            <Label htmlFor="custom-w">Width</Label>
+            <Label htmlFor={widthId}>Width</Label>
             <Input
-              id="custom-w"
+              id={widthId}
               type="number"
               min={100}
               max={4000}
@@ -171,9 +175,9 @@ export function LayoutSection() {
             />
           </div>
           <div>
-            <Label htmlFor="custom-h">Height</Label>
+            <Label htmlFor={heightId}>Height</Label>
             <Input
-              id="custom-h"
+              id={heightId}
               type="number"
               min={100}
               max={4000}

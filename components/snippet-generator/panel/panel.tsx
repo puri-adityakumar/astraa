@@ -4,10 +4,12 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Palette, Monitor, Type, LayoutGrid, Share2, Image as ImageIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -58,7 +60,7 @@ function PanelBody({ getCanvasNode, getExportSize }: Props) {
         <WindowSection />
       </Group>
       {mode === "code" && (
-        <Group icon={<ImageIcon className="h-3.5 w-3.5" />} title="Theme & language">
+        <Group icon={<ImageIcon className="h-3.5 w-3.5" />} title="Theme">
           <ThemeSection />
         </Group>
       )}
@@ -79,9 +81,18 @@ function PanelBody({ getCanvasNode, getExportSize }: Props) {
 
 function SheetBody(props: Props) {
   return (
-    <SheetContent side="bottom" className="max-h-[70vh] overflow-y-auto p-0">
-      <SheetHeader className="px-4 py-4 border-b">
+    <SheetContent
+      side="bottom"
+      className={cn(
+        "max-h-[80dvh] overflow-y-auto p-0",
+        "[&>button:last-child]:top-2 [&>button:last-child]:right-2",
+        "[&>button:last-child]:grid [&>button:last-child]:size-11",
+        "[&>button:last-child]:place-items-center",
+      )}
+    >
+      <SheetHeader className="border-b px-4 py-4 pr-14">
         <SheetTitle>Customize</SheetTitle>
+        <SheetDescription>Set the look, layout, and export size of your image.</SheetDescription>
       </SheetHeader>
       <PanelBody {...props} />
     </SheetContent>
@@ -91,38 +102,31 @@ function SheetBody(props: Props) {
 export function DesktopPanel(props: Props) {
   return (
     <aside
-      className="hidden lg:block w-[320px] border-l bg-muted/30 overflow-y-auto"
+      className={cn(
+        "hidden max-h-[calc(100dvh-7.5rem)] w-80 shrink-0 self-start",
+        "overflow-y-auto overscroll-contain rounded-lg border bg-card lg:sticky lg:top-24 lg:block",
+      )}
       aria-label="Customize panel"
     >
+      <h2 className="sticky top-0 z-10 border-b bg-card px-4 py-3 text-sm font-semibold">
+        Customize
+      </h2>
       <PanelBody {...props} />
     </aside>
   );
 }
 
-export function MobilePanelTrigger(props: Props) {
+export function CustomizeSheet({
+  className, compact, ...props
+}: Props & { className?: string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button className="lg:hidden fixed bottom-4 right-4 z-50 shadow-lg">
-          Customize
-        </Button>
-      </SheetTrigger>
-      <SheetBody {...props} />
-    </Sheet>
-  );
-}
-
-/**
- * Panel-variant customization sheet: the trigger stays in the panel flow at
- * every host width instead of floating over the terminal prompt.
- */
-export function CustomizeSheet(props: Props) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button variant="outline" className="w-full min-h-touch">
+        <Button
+          variant="outline"
+          className={cn("min-h-touch", className, compact && "px-2.5 font-mono text-xs")}
+        >
           Customize
         </Button>
       </SheetTrigger>

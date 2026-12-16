@@ -5,7 +5,7 @@ import { Copy, Download, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
-import { useJsonEditor } from "@/lib/stores/json-editor";
+import { documentState, useJsonEditor } from "@/lib/stores/json-editor";
 import { generateTypeScript } from "@/lib/json/generate/typescript";
 import { generateZod } from "@/lib/json/generate/zod";
 import { generateJsonSchema } from "@/lib/json/generate/json-schema";
@@ -22,6 +22,7 @@ const FORMATS: { id: GenerateFormat; label: string; ext: string }[] = [
 export function GenerateView() {
   const text = useJsonEditor((s) => s.text);
   const parsedValue = useJsonEditor((s) => s.parsedValue);
+  const state = useJsonEditor(documentState);
   const generateFormat = useJsonEditor((s) => s.generateFormat);
   const setGenerateFormat = useJsonEditor((s) => s.setGenerateFormat);
   const { toast } = useToast();
@@ -38,8 +39,9 @@ export function GenerateView() {
       setPending(true);
       try {
         let out = "";
-        if (parsedValue === null) {
-          setOutput("");
+        setOutput("");
+        if (state !== "valid") {
+          if (state === "invalid") setError("Fix the JSON in Text before generating.");
           return;
         }
         if (generateFormat === "typescript") {
@@ -62,7 +64,7 @@ export function GenerateView() {
     return () => {
       cancelled = true;
     };
-  }, [text, parsedValue, generateFormat]);
+  }, [text, parsedValue, state, generateFormat]);
 
   const ext = FORMATS.find((f) => f.id === generateFormat)?.ext ?? "txt";
 
@@ -88,7 +90,7 @@ export function GenerateView() {
 
   return (
     <div className="space-y-3">
-      <div className="inline-flex rounded-md border bg-muted p-0.5">
+      <div className="inline-flex max-w-full flex-wrap rounded-md border bg-muted p-0.5">
         {FORMATS.map((f) => (
           <button
             key={f.id}
@@ -133,7 +135,7 @@ export function GenerateView() {
           value={output}
           spellCheck={false}
           aria-label={`${formatLabel} output`}
-          placeholder="Output will appear here…"
+          placeholder={state === "empty" ? "Paste JSON in Text first." : "Preparing output…"}
           wrap="off"
           className={cn(
             "w-full h-[50dvh] min-h-[220px] p-3 rounded-md border bg-muted/30",

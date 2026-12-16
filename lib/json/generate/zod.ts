@@ -1,3 +1,4 @@
+import { isInteger, isSourceNumber, parseJson } from "../numbers";
 import type { JsonValue } from "../types";
 
 function pascalCase(s: string): string {
@@ -19,8 +20,8 @@ function zodOf(value: JsonValue, indent: number): string {
   if (value === null) return "z.null()";
   if (typeof value === "string") return "z.string()";
   if (typeof value === "boolean") return "z.boolean()";
-  if (typeof value === "number") {
-    return Number.isInteger(value) ? "z.number().int()" : "z.number()";
+  if (typeof value === "number" || isSourceNumber(value)) {
+    return isInteger(value) ? "z.number().int()" : "z.number()";
   }
   if (Array.isArray(value)) {
     if (value.length === 0) return "z.array(z.unknown())";
@@ -42,7 +43,7 @@ export async function generateZod(
   jsonText: string,
   typeName: string,
 ): Promise<string> {
-  const value = JSON.parse(jsonText) as JsonValue;
+  const value = parseJson(jsonText);
   const name = pascalCase(typeName);
   const body = zodOf(value, 0);
   return [

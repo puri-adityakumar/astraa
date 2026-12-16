@@ -1,12 +1,15 @@
 import { currencies } from "@/lib/currency-data";
 import { cryptocurrencies } from "@/lib/crypto-data";
 import { getExchangeRate } from "@/lib/api";
-import type { CommandContext, CommandResult, OutputBlock, TerminalCommand } from "../types";
+import { convertAmount, isUsableRate, parseConversionAmount } from "@/lib/currency/conversion";
+import type { CommandContext, CommandResult, TerminalCommand } from "../types";
 
-const CRYPTO_MESSAGE = "Crypto rates open in the Currency panel.";
+const EXAMPLE = "/currency 100 USD to EUR";
+const WORKSPACE = "/currency --open";
+const QUOTE_TIMEOUT_MS = 8000;
 
-function fallbackMessage(args: string): string {
-  return `I don't understand "${args}". Opening Currency…`;
+function quoteError(text: string): CommandResult {
+  return { type: "answer", output: [{ type: "error", text }] };
 }
 
 /** Where a command gets its exchange rate — lib/api's getExchangeRate in production. */
@@ -29,66 +32,76 @@ function formatAmount(value: number): string {
   return String(value);
 }
 
-/**
- * /currency (alias /fx): bare or empty args open the panel. "<amount> <FROM>
- * to <TO>" answers inline for fiat ISO codes (case-insensitive) using
- * getExchangeRate — the keyless fawazahmed0 API with the exchangerate-api
- * fallback. Any crypto code (lib/crypto-data.ts) opens the panel with the
- * crypto message instead: the terminal never calls getCryptoPrice. Unknown
- * codes or a bad amount fall back with the "I don't understand" message;
- * a null/throwing rate fetch degrades to an error line plus the panel.
- * The fetcher is injected so tests stay hermetic.
- */
 export async function runCurrency(
   args: string,
   fetchRate: RateFetcher,
 ): Promise<CommandResult> {
   const input = args.trim();
-  if (input === "") {
+  if (input === "--open") {
     return { type: "open", slug: "currency" };
+  }
+  if (input === "" || /^(help|--help)$/i.test(input)) {
+    return {
+      type: "answer",
+      output: [
+        { type: "text", text: `Use fiat codes, e.g. ${EXAMPLE}.` },
+        { type: "text", text: `For comparisons, swaps, or crypto-to-fiat, use ${WORKSPACE}.` },
+      ],
+    };
   }
   const tokens = input.split(/\s+/);
   if (tokens.length !== 4 || tokens[2]?.toLowerCase() !== "to") {
-    return { type: "fallback", slug: "currency", message: fallbackMessage(input) };
+    return quoteError(`Use an amount, a source code, then “to” and a target code. Try ${EXAMPLE}.`);
   }
-  const amount = Number(tokens[0]);
+  const amount = parseConversionAmount(tokens[0] ?? "");
   const from = (tokens[1] ?? "").toUpperCase();
   const to = (tokens[3] ?? "").toUpperCase();
-  if (!Number.isFinite(amount)) {
-    return { type: "fallback", slug: "currency", message: fallbackMessage(input) };
+  if (amount === null) {
+    return quoteError(`Enter a finite numeric amount. Try ${EXAMPLE}.`);
   }
-  if (isCryptoCode(from) || isCryptoCode(to)) {
-    return {
-      type: "open",
-      slug: "currency",
-      output: [{ type: "text", text: CRYPTO_MESSAGE }],
-    };
+  const sourceIsCrypto = isCryptoCode(from);
+  const targetIsCrypto = isCryptoCode(to);
+  if ((!sourceIsCrypto && !isFiatCode(from)) || (!targetIsCrypto && !isFiatCode(to))) {
+    return quoteError(`Unknown currency code. Try ${EXAMPLE} or browse codes with ${WORKSPACE}.`);
   }
-  if (!isFiatCode(from) || !isFiatCode(to)) {
-    return { type: "fallback", slug: "currency", message: fallbackMessage(input) };
+  if (targetIsCrypto) {
+    return quoteError(`Astraa only quotes crypto into fiat. Use ${WORKSPACE} → Cryptocurrency.`);
+  }
+  if (sourceIsCrypto) {
+    return quoteError(
+      `For crypto-to-fiat, run ${WORKSPACE}, select Cryptocurrency, then set ${from} and ${to}.`,
+    );
   }
 
-  let rate: number | null;
+  let rate: number | null | "timeout";
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    rate = await fetchRate(from, to);
+    rate = await Promise.race([
+      fetchRate(from, to),
+      new Promise<"timeout">((resolve) => {
+        timer = setTimeout(() => resolve("timeout"), QUOTE_TIMEOUT_MS);
+      }),
+    ]);
   } catch {
     rate = null;
+  } finally {
+    clearTimeout(timer);
   }
-  if (rate === null) {
-    const output: OutputBlock[] = [
-      {
-        type: "error",
-        text: `Could not fetch the ${from} → ${to} exchange rate. Opening the converter instead.`,
-      },
-    ];
-    return { type: "open", slug: "currency", output };
+  if (rate === "timeout") return quoteError(`The ${from} → ${to} quote timed out. Try again.`);
+  if (!isUsableRate(rate)) {
+    return quoteError(`No usable ${from} → ${to} quote. Check your connection and try again.`);
+  }
+
+  const value = convertAmount(amount, rate, "fiat");
+  if (value === null) {
+    return quoteError("The conversion exceeds the supported number range. Try a smaller amount.");
   }
   return {
     type: "answer",
     output: [
       {
         type: "text",
-        text: `${formatAmount(amount)} ${from} = ${(amount * rate).toFixed(2)} ${to}`,
+        text: `${formatAmount(amount)} ${from} = ${value} ${to}`,
       },
     ],
   };
@@ -97,8 +110,8 @@ export async function runCurrency(
 export const currencyCommand: TerminalCommand = {
   name: "currency",
   aliases: ["fx"],
-  summary: "Convert fiat currencies inline at live rates",
-  usage: ["/currency", "/currency 100 usd to eur", "/currency 250 GBP to JPY"],
+  summary: "Quick fiat quote, or open Currency for comparisons and crypto",
+  usage: [EXAMPLE, "/currency 250 GBP to JPY", "/fx help", WORKSPACE],
   category: "Utilities",
   slug: "currency",
   status: "live",

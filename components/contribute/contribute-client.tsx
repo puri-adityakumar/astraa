@@ -1,45 +1,62 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
 import { Github, Bug } from "lucide-react";
 import Link from "next/link";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+
+import { cn } from "@/lib/utils";
+import { ContributorAvatar } from "@/components/contributor-avatar";
+import { Button } from "@/components/ui/button";
 
 interface Contributor {
   id: number;
   login: string;
-  avatar_url: string;
+  avatar_url?: string | null;
   html_url: string;
   contributions: number;
 }
 
+const EXCLUDED_USERS = [
+  "puri-adityakumar",
+  "vercel[bot]",
+  "dependabot[bot]",
+  "github-actions[bot]",
+];
+
 export function ContributeClient() {
   const [contributors, setContributors] = useState<Contributor[]>([]);
-
-  // Exclude founder and bots from contributors
-  const EXCLUDED_USERS = [
-    "puri-adityakumar",
-    "vercel[bot]",
-    "dependabot[bot]",
-    "github-actions[bot]",
-  ];
+  const [status, setStatus] = useState<"loading" | "loaded" | "unavailable">("loading");
+  const [attempt, setAttempt] = useState(0);
+  const contributorsHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    fetch("https://api.github.com/repos/puri-adityakumar/astraa/contributors")
-      .then(res => res.json())
-      .then(data => {
-        if (Array.isArray(data)) {
-          const filtered = data.filter(
-            (contributor: Contributor) =>
-              !EXCLUDED_USERS.includes(contributor.login),
-          );
-          setContributors(filtered);
-        }
+    const controller = new AbortController();
+    fetch("https://api.github.com/repos/puri-adityakumar/astraa/contributors", {
+      signal: controller.signal,
+    })
+      .then(res => {
+        if (!res.ok) throw new Error("Could not load contributors");
+        return res.json();
       })
-      .catch(err => console.error("Failed to fetch contributors:", err));
-  }, []);
+      .then(data => {
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(data)) throw new Error("Expected a contributor list");
+        setContributors(data.filter(
+          (contributor: Contributor) => !EXCLUDED_USERS.includes(contributor.login),
+        ));
+        setStatus("loaded");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setStatus("unavailable");
+      });
+    return () => controller.abort();
+  }, [attempt]);
+
+  function retryContributors() {
+    contributorsHeading.current?.focus();
+    setStatus("loading");
+    setAttempt(current => current + 1);
+  }
 
   return (
     <div className="container max-w-5xl pt-24 pb-12 space-y-16">
@@ -56,9 +73,11 @@ export function ContributeClient() {
           this open-source collection of tools.
         </p>
         <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
-          Open-source, privacy-first utility toolkit. All tools run locally in your browser with no data collection.
+          An open-source toolkit for your browser. Most tools work locally; features like
+          exchange-rate lookups use online services.
         </p>
-        <div className="flex items-center justify-center gap-4 pt-4">
+        <div className="mx-auto flex max-w-xs flex-col gap-3 pt-4
+          sm:max-w-none sm:flex-row sm:justify-center">
           <Button asChild size="lg" className="rounded-full px-8">
             <Link
               href="https://github.com/puri-adityakumar/astraa"
@@ -108,14 +127,14 @@ export function ContributeClient() {
               href="https://github.com/puri-adityakumar"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-shrink-0 hover:opacity-80 transition-opacity"
+              aria-label="Aditya on GitHub"
+              className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-muted
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
             >
-              <Image
-                src="https://github.com/puri-adityakumar.png"
-                alt="Aditya"
-                width={40}
-                height={40}
-                className="w-10 h-10 rounded-full border border-border bg-muted"
+              <ContributorAvatar
+                imageUrl="https://github.com/puri-adityakumar.png"
+                name="Aditya"
+                className="border border-border"
               />
             </Link>
           </div>
@@ -124,32 +143,50 @@ export function ContributeClient() {
 
       {/* Top Contributors Section */}
       <div className="space-y-8">
-        <h2 className="text-2xl sm:text-3xl font-bold text-center">
+        <h2
+          ref={contributorsHeading}
+          tabIndex={-1}
+          className="scroll-mt-24 text-center text-2xl font-bold sm:text-3xl"
+        >
           Top Contributors
         </h2>
 
-        {contributors.length > 0 ? (
+        <div className={cn("space-y-3 text-center", contributors.length > 0 && "sr-only")}>
+          <p role="status" className="text-sm text-muted-foreground">
+            {status === "loading" && "Loading contributors…"}
+            {status === "unavailable" && "Could not load contributors from GitHub."}
+            {status === "loaded" && (contributors.length > 0
+              ? `${contributors.length} contributors loaded.`
+              : "No contributors yet. Be the first to contribute!")}
+          </p>
+          {status === "unavailable" && (
+            <Button type="button" size="lg" variant="outline" onClick={retryContributors}>
+              Retry loading contributors
+            </Button>
+          )}
+        </div>
+
+        {contributors.length > 0 && (
           <div className="flex flex-col items-center gap-6">
             {/* Overlapping Avatars */}
             <div className="flex items-center justify-center">
-              <div className="flex -space-x-4">
+              <div className="flex -space-x-3">
                 {contributors.slice(0, 4).map((contributor) => (
                   <Link
                     key={contributor.id}
                     href={contributor.html_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="transition-transform hover:scale-110 hover:z-10 relative"
+                    aria-label={`${contributor.login} on GitHub`}
+                    title={contributor.login}
+                    className="relative rounded-full hover:z-10 hover:opacity-90 focus-visible:z-10
+                      focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                   >
-                    <Avatar className="h-14 w-14 sm:h-16 sm:w-16 border-4 border-background shadow-lg">
-                      <AvatarImage
-                        src={contributor.avatar_url}
-                        alt={contributor.login}
-                      />
-                      <AvatarFallback>
-                        {contributor.login.slice(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
+                    <ContributorAvatar
+                      name={contributor.login}
+                      imageUrl={contributor.avatar_url}
+                      className="size-14 border-4 border-background text-sm shadow-lg sm:size-16"
+                    />
                   </Link>
                 ))}
                 {contributors.length > 4 && (
@@ -161,27 +198,21 @@ export function ContributeClient() {
             </div>
 
             {/* Contributor Names */}
-            <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              {contributors.slice(0, 5).map((contributor, index) => (
+            <div className="flex flex-wrap justify-center gap-x-4 text-sm text-muted-foreground">
+              {contributors.slice(0, 5).map((contributor) => (
                 <Link
                   key={contributor.id}
                   href={contributor.html_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-foreground transition-colors"
+                  className="flex min-h-11 min-w-11 items-center justify-center break-all px-1
+                    hover:text-foreground transition-colors"
                 >
                   {contributor.login}
-                  {index < Math.min(contributors.length, 5) - 1 && (
-                    <span className="ml-6 text-border">&bull;</span>
-                  )}
                 </Link>
               ))}
             </div>
           </div>
-        ) : (
-          <p className="text-center text-muted-foreground">
-            No contributors yet. Be the first to contribute!
-          </p>
         )}
       </div>
 
@@ -288,12 +319,13 @@ export function ContributeClient() {
           Help support development and server costs
         </p>
 
-        <div className="max-w-md mx-auto p-4 rounded-xl border bg-card/50 backdrop-blur-sm shadow-sm flex items-center gap-4 text-left hover:bg-card/80 transition-colors">
-          <div className="flex-1 min-w-0">
-            <p className="font-medium truncate">
+        <div className="mx-auto flex max-w-md flex-wrap items-center gap-4 rounded-xl border
+          bg-card/50 p-4 text-left shadow-sm backdrop-blur-sm transition-colors hover:bg-card/80">
+          <div className="flex-1 basis-28">
+            <p className="font-medium">
               Sponsor <span className="font-logo">astraa</span>
             </p>
-            <p className="text-xs text-muted-foreground truncate">
+            <p className="text-xs text-muted-foreground">
               Support open source work
             </p>
           </div>

@@ -1,11 +1,6 @@
+import { parseJson } from "@/lib/json/numbers";
 import { serialize } from "@/lib/json/serialize";
-import type { JsonValue } from "@/lib/json/types";
 import type { CommandContext, CommandResult, TerminalCommand } from "../types";
-
-function fallbackMessage(args: string, position: number | null): string {
-  const at = position === null ? "" : ` Invalid JSON at position ${position}.`;
-  return `I don't understand "${args}".${at} Opening JSON…`;
-}
 
 const NUMBER_RE = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
 const HEX_RE = /[0-9a-fA-F]{4}/y;
@@ -132,41 +127,83 @@ export function findFirstSyntaxError(text: string): number | null {
   }
 }
 
-/**
- * /json: bare or empty args open the panel. Any JSON that JSON.parse
- * accepts — including bare literals like 42 or "x" — answers with a
- * "Valid JSON" line and a 2-space pretty-printed code block. Invalid JSON
- * falls back with the parse error position in the message and opens the
- * panel.
- */
+const INLINE_LIMIT = 4096;
+const EXAMPLE = "/json {\"size\":2.54}";
+const WORKSPACE = "/json --open";
+
+function documentTooLarge(reason: string): CommandResult {
+  return {
+    type: "answer",
+    output: [{
+      type: "error",
+      text: `${reason} Draft unchanged. For larger documents, use ${WORKSPACE}.`,
+    }],
+  };
+}
+
 export const jsonCommand: TerminalCommand = {
   name: "json",
   aliases: [],
-  summary: "Validate and pretty-print JSON inline",
-  usage: ["/json", "/json {\"a\":1}", "/json 42"],
+  summary: "Format, minify or sort inline. Use /json --open for files and Tree.",
+  usage: [
+    EXAMPLE,
+    "/json format {\"a\":1}",
+    "/json minify [1, 2]",
+    "/json sort {\"z\":1,\"a\":2}",
+    "/json validate null",
+    WORKSPACE,
+  ],
   category: "Developer Tools",
   slug: "json",
   status: "live",
   run(args: string, _ctx: CommandContext): CommandResult {
-    const input = args.trim();
-    if (input === "") {
+    const line = args.trim();
+    if (line === "--open") {
       return { type: "open", slug: "json" };
     }
+    if (line === "") {
+      return {
+        type: "answer",
+        output: [
+          { type: "text", text: `Try ${EXAMPLE} or /json validate null.` },
+          { type: "text", text: `For files, private documents, or Tree, use ${WORKSPACE}.` },
+        ],
+      };
+    }
+    const prefix = /^(format|fmt|minify|min|sort|validate|check)(?:\s+|$)/i.exec(line);
+    const action = prefix?.[1]?.toLowerCase();
+    const input = line.slice(prefix?.[0].length ?? 0);
+    if (input.length > INLINE_LIMIT) return documentTooLarge("Input exceeds 4,096 characters.");
+    const example = action ? `/json ${action} {"size":2.54}` : EXAMPLE;
+    if (!input) {
+      return { type: "answer", output: [{ type: "error", text: `Add JSON. Try ${example}.` }] };
+    }
     try {
-      const value = JSON.parse(input) as JsonValue;
-      const pretty = serialize(value, { indent: 2, sortKeys: false });
+      const value = parseJson(input);
+      if (action === "validate" || action === "check") {
+        return { type: "answer", output: [{ type: "text", text: "Valid JSON" }] };
+      }
+      const code = serialize(value, {
+        indent: action === "minify" || action === "min" ? 0 : 2,
+        sortKeys: action === "sort",
+      });
+      if (code.length > INLINE_LIMIT) {
+        return documentTooLarge("Output exceeds 4,096 characters.");
+      }
       return {
         type: "answer",
         output: [
           { type: "text", text: "Valid JSON" },
-          { type: "code", code: pretty, language: "json" },
+          { type: "code", code, language: "json" },
         ],
       };
-    } catch {
+    } catch (error) {
+      if (error instanceof RangeError) return documentTooLarge("JSON is too deeply nested.");
+      const position = findFirstSyntaxError(input);
+      const at = position === null ? "" : ` at position ${position}`;
       return {
-        type: "fallback",
-        slug: "json",
-        message: fallbackMessage(input, findFirstSyntaxError(input)),
+        type: "answer",
+        output: [{ type: "error", text: `Invalid JSON${at}. Try ${example}.` }],
       };
     }
   },

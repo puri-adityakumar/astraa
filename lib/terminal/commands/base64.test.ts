@@ -15,18 +15,24 @@ async function answerCode(args: string): Promise<string> {
 }
 
 describe("base64 command", () => {
-  it("opens the panel when called without args", async () => {
-    expect(await base64Command.run("", ctx)).toEqual({
-      type: "open",
-      slug: "base64",
+  it.each(["", "   "])("shows inline usage for %j", async (input) => {
+    expect(await base64Command.run(input, ctx)).toMatchObject({
+      type: "answer",
+      output: [
+        { type: "text", text: expect.stringContaining("/base64 decode aGVsbG8=") },
+        { type: "text", text: expect.stringContaining("/base64 --open") },
+      ],
     });
   });
 
-  it("opens the panel for whitespace-only args", async () => {
-    expect(await base64Command.run("   ", ctx)).toEqual({
+  it("opens the workspace only on the standalone flag", async () => {
+    expect(await base64Command.run(" --open  ", ctx)).toEqual({
       type: "open",
       slug: "base64",
     });
+    expect(await answerCode("open")).toBe("b3Blbg==");
+    expect(await answerCode("encode --open")).toBe(Buffer.from("--open").toString("base64"));
+    expect(await answerCode("--open text")).toBe(Buffer.from("--open text").toString("base64"));
   });
 
   it("encodes the whole args by default", async () => {
@@ -78,30 +84,23 @@ describe("base64 command", () => {
 
   it("treats a lone keyword token as the keyword in any case", async () => {
     const result = await base64Command.run("dEcOdE", ctx);
-    expect(result.type).toBe("fallback");
-  });
-
-  it("falls back on invalid base64 characters when decoding", async () => {
-    expect(await base64Command.run("decode a!!!", ctx)).toEqual({
-      type: "fallback",
-      slug: "base64",
-      message: 'I don\'t understand "decode a!!!". Opening Base64…',
+    expect(result).toMatchObject({
+      type: "answer", output: [{ type: "error", text: expect.stringContaining("Add Base64") }],
     });
   });
 
-  it("falls back on bad padding when decoding", async () => {
-    const result = await base64Command.run("decode aGVsbG", ctx);
-    expect(result.type).toBe("fallback");
-  });
-
-  it("falls back when the encode keyword has no payload", async () => {
-    const result = await base64Command.run("encode", ctx);
-    expect(result.type).toBe("fallback");
-  });
-
-  it("falls back when the decode keyword has no payload", async () => {
-    const result = await base64Command.run("decode", ctx);
-    expect(result.type).toBe("fallback");
+  it.each([
+    ["decode a!!!", "standard Base64 characters", "/base64 decode aGVsbG8="],
+    ["decode aGVsbG", "padding", "/base64 decode aGVsbG8="],
+    ["encode", "Add text to encode", "/base64 encode hello"],
+    ["decode", "Add Base64 to decode", "/base64 decode aGVsbG8="],
+    ["-d", "Add Base64 to decode", "/base64 decode aGVsbG8="],
+  ])("shows a specific inline correction for %j", async (input, reason, example) => {
+    expect(await base64Command.run(input, ctx)).toMatchObject({
+      type: "answer",
+      output: [{ type: "error", text: expect.stringContaining(reason) }],
+    });
+    expect(JSON.stringify(await base64Command.run(input, ctx))).toContain(example);
   });
 
   it("is registered under its /b64 alias", () => {

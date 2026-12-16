@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { gameRobots } from "@/lib/games";
 import { DinoClient } from "@/components/games/dino-client";
 
 export const metadata: Metadata = {
-  title: "Chrome Dino Game",
+  title: "Dino Jump",
   description:
-    "Play the Chrome Dinosaur runner game online. Jump over cacti and dodge obstacles to beat your high score. Inspired by the classic Chrome offline game.",
-  robots: { index: false, follow: true },
+    "Guide Pip over survey markers in Dino Jump, Astraa’s local browser runner. "
+    + "Play with touch or keyboard and see how far you can get.",
+  robots: gameRobots("/games/dino"),
   openGraph: {
-    title: "Chrome Dino Game",
-    description: "Play the dinosaur runner game online.",
+    title: "Dino Jump",
+    description: "Hop over survey markers in Astraa’s local browser runner.",
     url: "/games/dino",
   },
   alternates: { canonical: "/games/dino" },

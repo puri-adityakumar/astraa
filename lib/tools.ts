@@ -38,7 +38,7 @@ export const toolCategories: ToolCategory[] = [
       },
       {
         name: 'Currency Converter',
-        description: 'Real-time currency conversion',
+        description: "Convert with online exchange rates",
         path: '/tools/currency',
         icon: DollarSign
       },
@@ -67,11 +67,10 @@ export const toolCategories: ToolCategory[] = [
         icon: FileText
       },
       {
-        name: 'Lofi Focus Studio',
-        description: 'Stream lofi music with productivity tools',
-        path: '/tools/music',
+        name: "Lofi Focus Studio",
+        description: "Focus timer, session tasks and optional locally generated audio",
+        path: "/tools/music",
         icon: Music,
-        comingSoon: true
       },
 
     ]
@@ -98,11 +97,10 @@ export const toolCategories: ToolCategory[] = [
         icon: FileJson,
       },
       {
-        name: 'SQL Formatter',
-        description: 'Format and validate SQL queries',
-        path: '/tools/sql',
+        name: "SQL Formatter",
+        description: "Format one SQL statement and check for basic syntax issues without running it",
+        path: "/tools/sql",
         icon: Database,
-        comingSoon: true
       },
       {
         name: 'Regex Tester',

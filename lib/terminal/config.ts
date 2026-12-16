@@ -1,4 +1,4 @@
-import { TERM_THEME_AUTO, TERM_THEMES, type TermTheme } from "./cookies";
+import { isTermTheme, TERM_THEME_AUTO, TERM_THEMES, type TermTheme } from "./cookies";
 
 export type ConfigRequest =
   | { kind: "open" }
@@ -9,11 +9,14 @@ export type ConfigRequest =
 export function parseConfigArgs(args: string): ConfigRequest {
   const normalized = args.trim().toLowerCase();
   if (normalized === "") return { kind: "open" };
+  if (isTermTheme(normalized)) return { kind: "theme", name: normalized };
 
   const [command, ...values] = normalized.split(/\s+/);
   if (command === "theme") return { kind: "theme", name: values.join(" ") };
-  if (command === "legacy" && values.length === 0) return { kind: "legacy" };
-  if (command === "interface" && values.length === 1 && values[0] === "legacy") {
+  if (command === "interface" && values.length === 1) {
+    if (values[0] === "legacy" || values[0] === "web") return { kind: "legacy" };
+  }
+  if ((command === "legacy" || command === "web") && values.length === 0) {
     return { kind: "legacy" };
   }
   return { kind: "invalid" };

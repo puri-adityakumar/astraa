@@ -1,8 +1,5 @@
 import type { CodeLang } from "./types";
-
-function escapeJsLiteral(pattern: string): string {
-  return pattern.replace(/\//g, "\\/");
-}
+import { compileRegex } from "./compile";
 
 function escapeForJavaDoubleQuotes(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
@@ -45,11 +42,12 @@ function goInlineFlags(flags: string): string {
 }
 
 function emitJs(pattern: string, flags: string): string {
-  const literal = escapeJsLiteral(pattern);
+  const compiled = compileRegex(pattern, flags);
+  if (!compiled.ok) return "// Fix the pattern or flags to generate JavaScript.";
   const flagsNote = flags.includes("g") ? "" : "\n// Add the 'g' flag for global matching.";
   return [
     "// JavaScript",
-    `const re = /${literal}/${flags};${flagsNote}`,
+    `const re = ${compiled.regex.toString()};${flagsNote}`,
     "const matches = input.match(re);",
   ].join("\n");
 }

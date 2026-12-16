@@ -31,6 +31,10 @@ describe("terminal game rows", () => {
         comingSoon: comingSoon ?? false,
       })),
     );
-    expect(gameRows(games).every((game) => game.comingSoon)).toBe(true);
+    expect(gameRows(games).filter((game) => !game.comingSoon).map((game) => game.path))
+      .toEqual([
+        "/games/snake", "/games/dino", "/games/pacman", "/games/memory", "/games/sudoku",
+        "/games/word-search",
+      ]);
   });
 });

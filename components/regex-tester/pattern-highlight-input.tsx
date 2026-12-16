@@ -15,6 +15,7 @@ import { tokenLabel } from "@/lib/regex-tester/token-labels";
 import type { PatternToken } from "@/lib/regex-tester/types";
 
 export interface PatternHighlightInputProps {
+  id?: string;
   value: string;
   onChange: (next: string) => void;
   placeholder?: string;
@@ -59,6 +60,7 @@ export const PatternHighlightInput = forwardRef<
   PatternHighlightInputProps
 >(function PatternHighlightInput(
   {
+    id,
     value,
     onChange,
     placeholder,
@@ -126,7 +128,7 @@ export const PatternHighlightInput = forwardRef<
   }, []);
 
   return (
-    <div className={cn("relative flex-1", className)}>
+    <div className={cn("relative min-w-0 flex-1", className)}>
       <div
         ref={overlayRef}
         aria-hidden="true"
@@ -155,6 +157,7 @@ export const PatternHighlightInput = forwardRef<
         )}
       </div>
       <input
+        id={id}
         ref={inputRef}
         type="text"
         value={value}

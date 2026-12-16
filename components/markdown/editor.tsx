@@ -11,29 +11,33 @@ import {
   placeholder as cmPlaceholder,
 } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
-import { search, searchKeymap, openSearchPanel } from "@codemirror/search";
+import { search, searchKeymap, openSearchPanel, searchPanelOpen } from "@codemirror/search";
 import { markdown } from "@codemirror/lang-markdown";
 
 export type EditorHandle = {
   insertAtCursor: (text: string) => void;
   wrapSelection: (prefix: string, suffix?: string) => void;
   openSearch: () => void;
+  scrollElement: () => HTMLElement | undefined;
 };
 
 type Props = {
   value: string;
   onChange: (value: string) => void;
   onDropFile?: (file: File) => void;
+  focusOnMount: boolean;
+  onEscape: (() => void) | null;
 };
 
 export const Editor = forwardRef<EditorHandle, Props>(function Editor(
-  { value, onChange, onDropFile },
+  { value, onChange, onDropFile, focusOnMount, onEscape },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   const onDropRef = useRef(onDropFile);
+  const initialFocus = useRef(focusOnMount);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -57,6 +61,17 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
         markdown(),
         themeCompartment.of([]),
         EditorView.lineWrapping,
+        EditorView.contentAttributes.of({
+          "aria-label": "Markdown source",
+          "aria-description": "Ctrl+M or Option+Shift+M on Mac toggles Tab navigation.",
+        }),
+        EditorView.theme({
+          "&": { height: "100%" },
+          ".cm-scroller": { overscrollBehavior: "contain" },
+          ".cm-search input[name='search'], .cm-search input[name='replace']": {
+            maxWidth: "calc(100% - 2.5rem)",
+          },
+        }),
         EditorView.updateListener.of((u) => {
           if (u.docChanged) {
             onChangeRef.current(u.state.doc.toString());
@@ -65,7 +80,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
         EditorView.domEventHandlers({
           drop(event) {
             const file = event.dataTransfer?.files?.[0];
-            if (file && onDropRef.current) {
+            if (file?.type.startsWith("image/") && onDropRef.current) {
               event.preventDefault();
               onDropRef.current(file);
               return true;
@@ -78,6 +93,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
 
     const view = new EditorView({ state, parent: hostRef.current });
     viewRef.current = view;
+    if (initialFocus.current) view.contentDOM.focus({ preventScroll: true });
     return () => {
       view.destroy();
       viewRef.current = null;
@@ -129,6 +145,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
         if (!view) return;
         openSearchPanel(view);
       },
+      scrollElement: () => viewRef.current?.scrollDOM,
     }),
     [],
   );
@@ -136,8 +153,16 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor(
   return (
     <div
       ref={hostRef}
-      className="h-full overflow-auto bg-muted/30 text-sm"
+      className="h-full min-w-0 bg-muted/30 text-sm"
       style={{ fontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" }}
+      onKeyDownCapture={(event) => {
+        const view = viewRef.current;
+        if (!onEscape || event.key !== "Escape" || event.nativeEvent.isComposing
+          || event.defaultPrevented || (view && searchPanelOpen(view.state))) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onEscape();
+      }}
     />
   );
 });

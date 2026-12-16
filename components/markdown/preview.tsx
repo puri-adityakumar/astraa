@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import { useTheme } from "next-themes";
 import type { Pluggable } from "unified";
 import { markdownUrlTransform } from "@/lib/markdown/url-transform";
+import { cn } from "@/lib/utils";
 
 const PRELOADED_LANGS = ["javascript", "typescript", "python", "bash", "json", "markdown"];
 
@@ -127,9 +128,9 @@ function CodeBlock({ className, children }: ComponentProps<"code">) {
   );
 }
 
-type PreviewProps = { content: string };
+type PreviewProps = { content: string; panel: boolean };
 
-export function Preview({ content }: PreviewProps) {
+export function Preview({ content, panel }: PreviewProps) {
   const [debounced, setDebounced] = useState(content);
 
   useEffect(() => {
@@ -159,8 +160,18 @@ export function Preview({ content }: PreviewProps) {
 
   return (
     <div
-      className="markdown-preview prose prose-sm dark:prose-invert max-w-none px-6 py-8 sm:px-8 overflow-auto h-full"
+      className={cn(
+        "markdown-preview h-full overflow-auto overscroll-contain",
+        "prose prose-sm max-w-none dark:prose-invert",
+        "[overflow-wrap:anywhere] prose-img:max-w-full",
+        "[&_.task-list-item>input]:m-0 [&_.task-list-item>input]:inline-block",
+        "[&_.task-list-item>input]:size-4 [&_.task-list-item>input]:min-w-0",
+        "[&_.task-list-item>input]:min-h-0 [&_.task-list-item>input]:align-middle",
+        panel ? "px-4 py-4 sm:px-5" : "px-4 py-5 sm:px-8 sm:py-7",
+      )}
       aria-label="Markdown preview"
+      role="region"
+      tabIndex={0}
     >
       {content.trim() === "" ? (
         <p className="text-muted-foreground">Nothing to preview.</p>
@@ -172,7 +183,15 @@ export function Preview({ content }: PreviewProps) {
             ...(hasMath && mathPlugins ? [mathPlugins.remark] : []),
           ]}
           rehypePlugins={hasMath && mathPlugins ? [mathPlugins.rehype] : []}
-          components={{ code: CodeBlock }}
+          components={{
+            code: CodeBlock,
+            pre: ({ children }) => <>{children}</>,
+            table: ({ children }) => (
+              <div className="overflow-x-auto">
+                <table>{children}</table>
+              </div>
+            ),
+          }}
         >
           {debounced || content}
         </ReactMarkdown>

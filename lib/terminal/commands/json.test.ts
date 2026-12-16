@@ -17,18 +17,23 @@ function answerParts(result: CommandResult): { text: string; code: string } {
 }
 
 describe("json command", () => {
-  it("opens the panel when called without args", async () => {
-    expect(await jsonCommand.run("", ctx)).toEqual({
-      type: "open",
-      slug: "json",
+  it.each(["", "   "])("shows inline syntax for %j", async (input) => {
+    expect(await jsonCommand.run(input, ctx)).toMatchObject({
+      type: "answer",
+      output: [
+        { type: "text", text: expect.stringContaining('/json {"size":2.54}') },
+        { type: "text", text: expect.stringContaining("/json --open") },
+      ],
     });
   });
 
-  it("opens the panel for whitespace-only args", async () => {
-    expect(await jsonCommand.run("   ", ctx)).toEqual({
-      type: "open",
-      slug: "json",
+  it("opens the editor without a payload only on the standalone flag", async () => {
+    expect(await jsonCommand.run(" --open  ", ctx)).toEqual({ type: "open", slug: "json" });
+    expect(await jsonCommand.run('--open {"a":1}', ctx)).toMatchObject({
+      type: "answer",
+      output: [{ type: "error", text: expect.stringContaining("Invalid JSON") }],
     });
+    expect(answerParts(await jsonCommand.run('"--open"', ctx)).code).toBe('"--open"');
   });
 
   it("pretty-prints an object with a 2-space indent", async () => {
@@ -70,26 +75,61 @@ describe("json command", () => {
     expect(code).toBe("[\n  1\n]");
   });
 
-  it("falls back with the parse position on invalid JSON", async () => {
-    expect(await jsonCommand.run('{"a":}', ctx)).toEqual({
-      type: "fallback",
-      slug: "json",
-      message:
-        'I don\'t understand "{"a":}". Invalid JSON at position 5. Opening JSON…',
+  it("preserves numeric spelling in shorthand and explicit transformations", async () => {
+    const input = "{\"z\":1e400,\"id\":9007199254740993,\"small\":1e-400,\"a\":[-0,1.2300]}";
+    for (const verb of ["", "format ", "fmt ", "minify ", "min ", "sort "]) {
+      const { code } = answerParts(await jsonCommand.run(`${verb}${input}`, ctx));
+      expect(code.replace(/\s/g, "")).toBe(verb === "sort "
+        ? "{\"a\":[-0,1.2300],\"id\":9007199254740993,\"small\":1e-400,\"z\":1e400}"
+        : input);
+    }
+  });
+
+  it.each(["validate", "check"])("validates null with %s", async (verb) => {
+    expect(await jsonCommand.run(`${verb} null`, ctx)).toEqual({
+      type: "answer", output: [{ type: "text", text: "Valid JSON" }],
     });
   });
 
-  it("falls back with a position for unterminated structures", async () => {
-    const result = await jsonCommand.run("[1,", ctx);
-    if (result.type !== "fallback") throw new Error("expected fallback");
-    expect(result.message).toContain("position 3");
-    expect(result.message).toContain("Opening JSON…");
+  it("suggests a fix for an explicit action", async () => {
+    expect(await jsonCommand.run("minify {", ctx)).toMatchObject({
+      type: "answer", output: [{ type: "error", text: expect.stringContaining("/json minify") }],
+    });
   });
 
-  it("falls back with a position for trailing garbage", async () => {
-    const result = await jsonCommand.run("{} x", ctx);
-    if (result.type !== "fallback") throw new Error("expected fallback");
-    expect(result.message).toContain("position 3");
+  it("asks for a missing document after an explicit action", async () => {
+    expect(await jsonCommand.run("sort", ctx)).toEqual({
+      type: "answer",
+      output: [{ type: "error", text: 'Add JSON. Try /json sort {"size":2.54}.' }],
+    });
+  });
+
+  it.each([
+    [JSON.stringify("a".repeat(5000)), "Input"],
+    [JSON.stringify(Array.from({ length: 100 }, () => Array(10).fill(0))), "Output"],
+  ])("reports oversize %s inline while leaving drafts alone", async (input, kind) => {
+    expect(await jsonCommand.run(input, ctx)).toEqual({
+      type: "answer",
+      output: [{
+        type: "error",
+        text: `${kind} exceeds 4,096 characters. Draft unchanged. ` +
+          "For larger documents, use /json --open.",
+      }],
+    });
+  });
+
+  it.each([
+    ['{"a":}', 5],
+    ["[1,", 3],
+    ["{} x", 3],
+  ])("shows the location of malformed input %j inline", async (input, position) => {
+    expect(await jsonCommand.run(input, ctx)).toEqual({
+      type: "answer",
+      output: [{
+        type: "error",
+        text: `Invalid JSON at position ${position}. Try /json {"size":2.54}.`,
+      }],
+    });
   });
 
   it("is registered under the Developer Tools category", () => {

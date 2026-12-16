@@ -76,6 +76,16 @@ describe("recallNext", () => {
 });
 
 describe("historyEntryFor", () => {
+  it("recalls validated flags but never replays unrecognized arguments as generation", () => {
+    expect(historyEntryFor("/pw --length 24  --no-symbols"))
+      .toBe("/password --length 24 --no-symbols");
+    expect(historyEntryFor("/pass open")).toBe("/password open");
+    expect(historyEntryFor("/pw --words 15")).toBe("/password --words 15");
+    expect(historyEntryFor("/pw --pin 3 extra-data")).toBe("/help password");
+    expect(historyEntryFor("/password --length private-input")).toBe("/help password");
+    expect(historyEntryFor("2 + 2")).toBe("2 + 2");
+  });
+
   it("stores password commands without their arguments", () => {
     expect(historyEntryFor("/password 24")).toBe("/password");
     expect(historyEntryFor("/pw 12")).toBe("/password");
@@ -86,9 +96,19 @@ describe("historyEntryFor", () => {
     expect(historyEntryFor("/Password 99")).toBe("/password");
   });
 
+  it.each(["regex", "rE"])("recalls the actual /%s invocation including the suffix", (name) => {
+    const input = `/${name}  /X $/ X \t`;
+    const history = appendHistoryEntry(HISTORY, `  ${input}`);
+    const nav = recallPrevious(initialHistoryNav, history, "/help calc");
+    expect(nav.index).not.toBeNull();
+    expect(history[nav.index ?? -1]).toBe(input);
+    expect(recallNext(nav, history)).toEqual({ index: null, draft: "/help calc" });
+  });
+
   it("stores other commands verbatim", () => {
     expect(historyEntryFor("/hash md5 hello")).toBe("/hash md5 hello");
     expect(historyEntryFor("/calculator 2+2")).toBe("/calculator 2+2");
     expect(historyEntryFor("/theme")).toBe("/theme");
+    expect(historyEntryFor("  /hash md5 hello \t ")).toBe("/hash md5 hello");
   });
 });

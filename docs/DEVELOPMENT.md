@@ -21,7 +21,7 @@ astraa/
 │   │   ├── page.tsx          # Landing page
 │   │   ├── tools/            # Tool pages (password, hash, currency, text, image,
 │   │   │                     #   units, calculator, json, sql, music, …)
-│   │   ├── games/            # Game pages (snake, memory, dino, pacman, sudoku, word-search)
+│   │   ├── games/            # Game pages (including Wayfinder at /games/pacman)
 │   │   ├── explore/          # Activity feed
 │   │   ├── contribute/       # Contribution page
 │   │   └── privacy/          # Privacy policy
@@ -461,7 +461,28 @@ export function processData(input: string): Result {
 }
 ```
 
-5. **Expose it as a terminal command (optional):** create `lib/terminal/commands/<name>.ts` (plus a test) with a pure `run(args)` returning an `answer`/`open`/`fallback` result, register it in `lib/terminal/registry.ts`, add the slug to `TERMINAL_TOOL_SLUGS` in `lib/terminal/slugs.ts`, and map the slug to the client in `components/terminal/panel-clients.tsx` (give the client an optional `variant?: "page" | "panel"` prop).
+5. **Expose it as a Terminal command (optional):** create `lib/terminal/commands/<name>.ts`
+   with tests and register it in `lib/terminal/registry.ts`. Return an `answer` for quick
+   results, usage, and errors; these must not replace an active workspace. For a hybrid tool,
+   return `open` only on explicit workspace intent (usually `--open`). Add the route slug to
+   `lib/terminal/slugs.ts`; if it mounts a panel, map the shared client in
+   `components/terminal/panel-clients.tsx` and accept `variant?: "page" | "panel"`. Tools such
+   as Calculator and Password remain command-only in Terminal.
+
+### Making a Game Discoverable
+
+The six playable games are Snake, Dino Jump, Memory, Sudoku, Word Search and Wayfinder.
+Wayfinder uses `/games/pacman` only as a compatibility URL. Dino’s optional external
+handoff requires a separate action; the game itself plays locally.
+
+- Verify the direct Web route with both interface preferences. Clear only its specific
+  `WorkInProgress` boundary and `comingSoon` flag once the behaviour is verified.
+- Use the shared `lib/games.ts` row for the Games index, Explore, Web search and Terminal
+  desktop rail and touch drawer. Games stay links to Web routes, not Terminal commands
+  or panels. Back should restore the launching Web card or active Terminal workspace,
+  without changing the saved interface.
+- Playability and indexing are separate. Keep `noindex: true` for private playable games,
+  use `gameRobots` on their metadata, and let `indexableGames` control sitemap inclusion.
 
 ### Adding a UI Component
 

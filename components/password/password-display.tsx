@@ -1,35 +1,30 @@
-"use client"
+"use client";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 interface PasswordDisplayProps {
-  password: string
+  password: string;
+  revealed: boolean;
+  panel: boolean;
 }
 
-export function PasswordDisplay({ password }: PasswordDisplayProps) {
+export function PasswordDisplay({ password, revealed, panel }: PasswordDisplayProps) {
   return (
-    <div className="w-full">
-      <div
-        data-sentry-mask
-        className={cn(
-          "sentry-mask relative flex items-center justify-center min-h-[100px] sm:min-h-[120px] p-4 sm:p-6 rounded-lg transition-all duration-200",
-          "bg-background border-2 border-border/60",
-          "hover:border-primary/20 hover:shadow-sm"
-        )}
-      >
-        {password ? (
-          <div
-            data-sentry-mask
-            className="sentry-mask text-xl sm:text-3xl md:text-4xl font-mono font-medium tracking-wide text-center break-all text-foreground animate-in fade-in zoom-in-50 duration-200"
-          >
-            {password}
-          </div>
-        ) : (
-          <div className="text-base sm:text-lg text-muted-foreground/40 font-medium">
-            Generate a password
-          </div>
-        )}
-      </div>
+    <div
+      data-sentry-mask
+      className={cn(
+        "sentry-mask flex min-w-0 items-center rounded-md border px-3 py-2",
+        "font-mono [overflow-wrap:anywhere]",
+        panel
+          ? "min-h-12 border-term-surface2 bg-term-bg text-sm text-term-fg"
+          : "min-h-16 border-border bg-background text-base sm:text-lg",
+      )}
+    >
+      {password && revealed ? password : (
+        <span aria-hidden="true" className={password ? "tracking-widest" : "opacity-60"}>
+          {password ? "•".repeat(password.length) : "—"}
+        </span>
+      )}
     </div>
-  )
+  );
 }

@@ -1,3 +1,4 @@
+import { isInteger, isSourceNumber } from "../numbers";
 import type { JsonValue } from "../types";
 
 type Schema = {
@@ -11,8 +12,8 @@ export function generateJsonSchema(value: JsonValue): Schema {
   if (value === null) return { type: "null" };
   if (typeof value === "string") return { type: "string" };
   if (typeof value === "boolean") return { type: "boolean" };
-  if (typeof value === "number") {
-    return { type: Number.isInteger(value) ? "integer" : "number" };
+  if (typeof value === "number" || isSourceNumber(value)) {
+    return { type: isInteger(value) ? "integer" : "number" };
   }
   if (Array.isArray(value)) {
     const itemSchema =

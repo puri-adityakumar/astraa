@@ -16,9 +16,10 @@ import { useMarkdownEditor } from "@/lib/stores/markdown-editor";
 type SidebarProps = {
   onSelect: (id: string) => void;
   onDelete: (id: string) => void;
+  panel: boolean;
 };
 
-function FileList({ onSelect, onDelete }: SidebarProps) {
+function FileList({ onSelect, onDelete }: Omit<SidebarProps, "panel">) {
   const files = useMarkdownEditor((s) => s.files);
   const currentId = useMarkdownEditor((s) => s.currentId);
 
@@ -52,7 +53,8 @@ function FileList({ onSelect, onDelete }: SidebarProps) {
               onClick={() => onSelect(f.id)}
               title={f.name}
               className={cn(
-                "w-full rounded-md px-4 py-2.5 pr-9 text-left text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "min-h-touch w-full rounded-md px-3 py-2 pr-12 text-left text-sm font-medium",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
                   ? "bg-primary/10 text-primary shadow-sm hover:bg-primary/15"
                   : "text-muted-foreground hover:bg-muted/80 hover:text-foreground",
@@ -72,7 +74,7 @@ function FileList({ onSelect, onDelete }: SidebarProps) {
               size="icon"
               variant="ghost"
               aria-label={`Delete ${f.name}`}
-              className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+              className="absolute right-0 top-1/2 size-11 -translate-y-1/2"
               onClick={() => onDelete(f.id)}
             >
               <X className="h-3.5 w-3.5" />
@@ -96,7 +98,7 @@ function useIsMobile(breakpointPx = 768): boolean {
   return isMobile;
 }
 
-export function Sidebar({ onSelect, onDelete }: SidebarProps) {
+export function Sidebar({ onSelect, onDelete, panel }: SidebarProps) {
   const open = useMarkdownEditor((s) => s.sidebarOpen);
   const toggleSidebar = useMarkdownEditor((s) => s.toggleSidebar);
   const files = useMarkdownEditor((s) => s.files);
@@ -105,7 +107,7 @@ export function Sidebar({ onSelect, onDelete }: SidebarProps) {
   return (
     <>
       {open && !isMobile && (
-        <div className="hidden md:block">
+        <div className={cn("hidden min-w-0 md:block", panel && "font-mono")}>
           <div className="mb-3 flex items-center justify-between px-2">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Recent
@@ -125,8 +127,11 @@ export function Sidebar({ onSelect, onDelete }: SidebarProps) {
             if (!o) toggleSidebar();
           }}
         >
-          <SheetContent side="left" className="w-72 p-0">
-            <SheetHeader className="border-b px-4 py-3">
+          <SheetContent side="left" className={cn(
+            "w-72 max-w-[calc(100%-1rem)] overflow-y-auto overscroll-contain p-0",
+            panel && "font-mono",
+          )}>
+            <SheetHeader className="border-b px-4 py-3 pr-14">
               <SheetTitle className="text-sm">
                 Recent files ({files.length}/10)
               </SheetTitle>

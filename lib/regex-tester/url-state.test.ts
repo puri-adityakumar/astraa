@@ -76,6 +76,7 @@ describe("encodeState / decodeState", () => {
       expect(decoded.pattern).toBe("x+");
       expect(decoded.flags).toBe("g");
       expect(decoded.replacement).toBe("");
+      if (decoded.test === undefined) throw new Error("Expected shared test text");
       // The encoded test must be <= 8 KB after truncation
       expect(decoded.test.length).toBeLessThanOrEqual(8 * 1024);
       // The truncated content should still match the prefix
@@ -94,7 +95,7 @@ describe("encodeState / decodeState", () => {
     const { truncated, hash } = encodeState(state);
     expect(truncated).toBe(false);
     const decoded = decodeState(hash);
-    expect(decoded?.test.length).toBe(8 * 1024);
+    expect(decoded?.test?.length).toBe(8 * 1024);
   });
 
   it("returns null for an empty hash", () => {
@@ -118,5 +119,16 @@ describe("encodeState / decodeState", () => {
       .replace(/\//g, "_")
       .replace(/=+$/g, "");
     expect(decodeState(b64)).toBeNull();
+  });
+
+  it("distinguishes an absent field from an explicit empty string", () => {
+    expect(decodeState(btoa(JSON.stringify({ f: "", r: "" })))).toEqual({
+      flags: "",
+      replacement: "",
+    });
+  });
+
+  it("rejects invalid types in supplied fields", () => {
+    expect(decodeState(btoa(JSON.stringify({ p: "a", t: null })))).toBeNull();
   });
 });

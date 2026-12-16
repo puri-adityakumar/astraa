@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Menu } from "lucide-react";
 import {
   browserHistoryBack,
@@ -8,21 +8,30 @@ import {
   navigateBrowser,
   type BrowserHistory,
 } from "@/lib/terminal/browser-history";
+import { inlineExample } from "@/lib/terminal/help";
+import { appendHistoryEntry } from "@/lib/terminal/history";
 import { outputToLiveText } from "@/lib/terminal/live-text";
-import { commandForSlug, runInput } from "@/lib/terminal/registry";
-import { scrollAction, transcriptOverflows } from "@/lib/terminal/scroll-policy";
+import { parseInput } from "@/lib/terminal/parse";
+import { commandForSlug, resolveCommand, runInput } from "@/lib/terminal/registry";
+import {
+  scrollAction,
+  transcriptOverflows,
+  type ScrollRequest,
+} from "@/lib/terminal/scroll-policy";
 import {
   appendScrollbackEntry,
   completeScrollbackEntry,
+  rememberedOutput,
+  type PrivateResult,
   type ScrollbackEntry,
 } from "@/lib/terminal/scrollback";
-import type { OutputBlock, ToolSlug } from "@/lib/terminal/types";
+import { isCommandOnly, type OutputBlock, type ToolSlug } from "@/lib/terminal/types";
 import { cn } from "@/lib/utils";
 import { SkipLink } from "@/components/skip-link";
 import { TERM_COLUMN } from "./column";
 import { BrowserPanel } from "./browser-panel";
-import { ConfigPanel } from "./config-panel";
 import { switchToLegacyFlavour } from "./flavour-switch";
+import { FoldoutMark } from "./foldout-mark";
 import { HomeView } from "./home-view";
 import { LeftRail } from "./left-rail";
 import { PanelHost } from "./panel-host";
@@ -31,11 +40,20 @@ import { Scrollback } from "./scrollback";
 import { RightPanel } from "./right-panel";
 import { usePanelUrl } from "./use-panel-url";
 import { useTerminalTheme } from "./terminal-theme";
+import { ThemePicker, ThemeTrigger } from "./theme-picker";
 
 interface TerminalShellProps {
-  /** Slug for direct /tools/<slug> loads; renders with that panel open. */
   initialTool?: ToolSlug;
 }
+
+let transcript: {
+  entries: ScrollbackEntry[];
+  history: string[];
+  catalogueAfter: number | null;
+  answer: number;
+  nextId: number;
+  guide: ToolSlug | null;
+} | undefined;
 
 /**
  * Content inside the transcript that a keyboard can already reach: while the
@@ -51,6 +69,10 @@ const KEYBOARD_FOCUSABLE = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(", ");
 
+function alignTranscript(main: HTMLElement, target: HTMLElement, edge: "top" | "bottom"): void {
+  main.scrollTop += target.getBoundingClientRect()[edge] - main.getBoundingClientRect()[edge];
+}
+
 /**
  * The terminal shell: desktop identity and catalogue rails (or a tools drawer), a
  * scrolling main column with the home view, scrollback and the open tool
@@ -62,9 +84,28 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const [entries, setEntries] = useState<ScrollbackEntry[]>([]);
+  const [entries, setEntries] = useState<ScrollbackEntry[]>(() => transcript?.entries ?? []);
+  const [privateResult, setPrivateResult] = useState<PrivateResult | null>(null);
+  const passwordRequest = useRef(0);
+  const ansRef = useRef(transcript?.answer ?? 0);
+  const forgetPassword = useCallback(() => {
+    passwordRequest.current++;
+    setPrivateResult(null);
+  }, []);
+  useEffect(() => {
+    window.addEventListener("popstate", forgetPassword);
+    window.addEventListener("pagehide", forgetPassword);
+    return () => {
+      window.removeEventListener("popstate", forgetPassword);
+      window.removeEventListener("pagehide", forgetPassword);
+    };
+  }, [forgetPassword]);
+  const [history, setHistory] = useState<string[]>(() => transcript?.history ?? []);
+  const [catalogueAfter, setCatalogueAfter] = useState(() => transcript?.catalogueAfter ?? null);
+  const [recovery, setRecovery] = useState<{ slug: ToolSlug; example: string } | null>(null);
   const [liveText, setLiveText] = useState("");
   const [configOpen, setConfigOpen] = useState(false);
+  const openConfig = useCallback(() => setConfigOpen(true), []);
   const closeConfig = useCallback(() => setConfigOpen(false), []);
   // The browser panel is session state like the scrollback: no URL sync, no
   // persistence. The object (not just the url) is the open flag so the start
@@ -75,27 +116,45 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
   const closeAuxiliaryPanels = useCallback(() => {
     setBrowser(null);
     setConfigOpen(false);
+    setRecovery(null);
   }, []);
-  // Coming-soon tools (music, sql) never open a panel: a direct load of
+  // Coming-soon tools never open a panel: a direct load of
   // their URL prints the coming-soon line in the scrollback instead
   // (architecture §5 rule 5).
   const initialCommand =
     initialTool !== undefined ? commandForSlug(initialTool) : undefined;
   const initialComingSoon = initialCommand?.status === "coming-soon";
-  const { panel, open, close } = usePanelUrl(
+  const { panel: route, open, close } = usePanelUrl(
     initialComingSoon ? undefined : initialTool,
     closeAuxiliaryPanels,
   );
+  const panel = isCommandOnly(route) ? null : route;
+  const guideShownRef = useRef<ToolSlug | null>(transcript?.guide ?? null);
   const { theme, setTheme } = useTerminalTheme();
   const mainRef = useRef<HTMLElement>(null);
-  const previousPanelRef = useRef<ToolSlug | "browser" | "config" | null>(
-    initialComingSoon ? null : (initialTool ?? null),
-  );
+  const transcriptRef = useRef<HTMLDivElement>(null);
+  const revealRef = useRef<{ id: number; request: ScrollRequest } | null>(null);
+  const previousPanelRef = useRef<ToolSlug | "browser" | null>(null);
   const seededToolRef = useRef<string | null>(null);
-  const nextIdRef = useRef(0);
+  const nextIdRef = useRef(transcript?.nextId ?? 0);
   const generationRef = useRef(0);
 
-  // Browser, config and tool panels are mutually exclusive. close() also
+  useLayoutEffect(() => {
+    transcript = {
+      entries,
+      history,
+      catalogueAfter,
+      answer: ansRef.current,
+      nextId: nextIdRef.current,
+      guide: isCommandOnly(route) ? guideShownRef.current : null,
+    };
+  }, [entries, history, catalogueAfter, route]);
+
+  useLayoutEffect(() => () => {
+    generationRef.current++;
+  }, []);
+
+  // Browser and tool panels are mutually exclusive. close() also
   // rewinds a pushed /tools/<slug> history entry.
   // openBrowser is a fresh visit: drop the forward stack. Back and forward
   // move between the stacks without touching it.
@@ -116,12 +175,36 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
 
   const clearScreen = useCallback(() => {
     generationRef.current += 1;
+    forgetPassword();
+    ansRef.current = 0;
     setEntries([]);
     setLiveText("Screen cleared.");
     close();
     setBrowser(null);
     setConfigOpen(false);
-  }, [close]);
+  }, [close, forgetPassword]);
+
+  const showHome = () => {
+    forgetPassword();
+    close();
+    setBrowser(null);
+    setCatalogueAfter(entries.at(-1)?.id ?? null);
+    window.requestAnimationFrame(() => {
+      const main = mainRef.current;
+      if (!main) return;
+      const home = main.querySelector<HTMLElement>("#term-home");
+      if (home) alignTranscript(main, home, "top");
+      document.getElementById("term-prompt")?.focus({ preventScroll: true });
+    });
+  };
+
+  const returnToPanel = useCallback(() => {
+    const main = mainRef.current;
+    const target = main?.querySelector<HTMLElement>("[data-term-panel]");
+    if (!main || !target) return;
+    target.focus({ preventScroll: true });
+    alignTranscript(main, target, "top");
+  }, []);
 
   // Keep the newest output in view without pushing a freshly opened panel's
   // header (and its Esc hint) off the top: an opening or switching panel
@@ -136,21 +219,23 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
   useEffect(() => {
     const main = mainRef.current;
     if (!main) return;
-    const panelKey = configOpen ? "config" : browser !== null ? "browser" : panel;
+    const panelKey = browser !== null ? "browser" : panel;
     const panelChanged = previousPanelRef.current !== panelKey;
     previousPanelRef.current = panelKey;
+    const reveal = revealRef.current;
+    revealRef.current = null;
     const action = scrollAction({
       panelOpen: panelKey !== null,
       panelChanged,
       hasEntries: entries.length > 0,
+      request: reveal && reveal.id === entries.at(-1)?.id ? reveal.request : null,
     });
     if (action === "panel") {
       const el = main.querySelector<HTMLElement>("[data-term-panel]");
       if (el) {
         const align = () => {
           if (!el.isConnected) return;
-          main.scrollTop +=
-            el.getBoundingClientRect().top - main.getBoundingClientRect().top;
+          alignTranscript(main, el, "top");
         };
         align();
         const observer = new ResizeObserver(align);
@@ -165,9 +250,13 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
       main.scrollTo({ top: main.scrollHeight });
     } else if (action === "top") {
       main.scrollTo({ top: 0 });
+    } else if (action === "refocus") {
+      returnToPanel();
+    } else if (action === "answer" && transcriptRef.current) {
+      alignTranscript(main, transcriptRef.current, "bottom");
     }
     return undefined;
-  }, [entries, panel, browser, configOpen]);
+  }, [entries, panel, browser, returnToPanel]);
 
   // The transcript is a scroll container, so keyboard users need a way to
   // move it (axe scrollable-region-focusable). It joins the tab order only
@@ -199,6 +288,7 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
   // Ctrl+L clears the screen like /clear, wherever the focus is.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (configOpen || menuOpen) return;
       if (
         event.ctrlKey &&
         !event.altKey &&
@@ -211,68 +301,155 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [clearScreen]);
+  }, [clearScreen, configOpen, menuOpen]);
 
   // Runs a submitted line (typed or clicked from a row) through the
   // registry: echoes it in the scrollback and executes its result.
   const handleSubmit = useCallback(
-    async (input: string) => {
+    async (input: string, fromCatalogue = false) => {
       if (input.trim() === "") return;
       const id = ++nextIdRef.current;
       const generation = generationRef.current;
-      setEntries((previous) => appendScrollbackEntry(previous, { id, input, output: [] }));
-      const result = await runInput(input, theme);
+      const parsed = parseInput(input);
+      const name = parsed.kind === "command" ? resolveCommand(parsed.name)?.name : undefined;
+      const settings = name === "theme" || name === "config";
+      const password = name === "password";
+      forgetPassword();
+      const request = passwordRequest.current;
+      if (!settings) {
+        const pending = password && /(?:^|\s)--(?:words|memorable)(?:\s|$)/.test(input);
+        const entry: ScrollbackEntry = pending
+          ? { id, input: "/password", output: [{ type: "text", text: "Request canceled." }] }
+          : { id, input: password ? "/password" : input, output: [] };
+        setEntries((previous) => appendScrollbackEntry(previous, entry));
+        if (pending) {
+          setLiveText("Generating…");
+          setPrivateResult({ id, output: [{ type: "text", text: "Generating…" }] });
+        }
+      }
+      const result = await runInput(input, theme, ansRef.current);
       if (generation !== generationRef.current) return;
+      if (password && request !== passwordRequest.current) return;
       if (result === null) return;
+      if (result.type === "answer" && result.value !== undefined) ansRef.current = result.value;
       if (result.type === "builtin") {
         const { action } = result;
         if (action.kind === "clear") {
           clearScreen();
           return;
         }
-        // /theme persists the cookie, flips the attribute and re-forces the
-        // html class via the theme provider; /legacy persists the flavour
-        // cookie and reloads into the legacy routes. Both answers still
-        // echo to the scrollback first.
-        if (action.kind === "theme") setTheme(action.theme);
+        if (action.kind === "theme") {
+          setTheme(action.theme);
+          return;
+        }
         if (action.kind === "legacy") switchToLegacyFlavour();
-        if (action.kind === "config" && id === nextIdRef.current) {
-          close();
-          setBrowser(null);
-          setConfigOpen(true);
+        if (action.kind === "config") {
+          if (id === nextIdRef.current) setConfigOpen(true);
+          return;
         }
       } else if (id === nextIdRef.current) {
+        if (result.type === "answer" && (fromCatalogue || result.guide)) {
+          window.requestAnimationFrame(() => {
+            if (generation === generationRef.current && id === nextIdRef.current) {
+              document.getElementById("term-prompt")?.focus({ preventScroll: true });
+            }
+          });
+        }
         if (result.type === "browser") {
+          if (browser) revealRef.current = { id, request: "refocus" };
           openBrowser(result.url);
+        } else if (result.type === "answer" && result.guide) {
+          closeAuxiliaryPanels();
+          setCatalogueAfter(id);
+          guideShownRef.current = result.guide;
+          open(result.guide);
         } else if (result.type === "open" || result.type === "fallback") {
           setBrowser(null);
           setConfigOpen(false);
+          setRecovery(null);
+          if (result.slug === panel) revealRef.current = { id, request: "refocus" };
           open(result.slug);
+        } else if (
+          (panel || browser) &&
+          (fromCatalogue || name === "help" || document.activeElement?.id === "term-prompt")
+        ) {
+          revealRef.current = { id, request: "answer" };
         }
       }
-      const output: OutputBlock[] =
-        result.type === "fallback"
-          ? [{ type: "error", text: result.message }]
-          : (result.output ?? []);
-      setEntries((previous) => completeScrollbackEntry(previous, id, output));
+      let output: OutputBlock[];
+      if (result.type === "fallback") {
+        const command = commandForSlug(result.slug);
+        const example = command && inlineExample(command);
+        output = [{ type: "error", text: result.message }];
+        if (example) {
+          if (id === nextIdRef.current) setRecovery({ slug: result.slug, example });
+          output.push({ type: "text", text: `Try ${example}` });
+        }
+      } else {
+        output = result.output ?? [];
+      }
+      if (password) {
+        setPrivateResult(output.some((block) => block.type === "secret") ? { id, output } : null);
+      }
+      const echo = password && output.some((block) => block.type === "error") ? "/password" : input;
+      setEntries((previous) =>
+        settings
+          ? appendScrollbackEntry(previous, { id, input, output: rememberedOutput(output) })
+          : completeScrollbackEntry(previous, id, output, echo),
+      );
       setLiveText(outputToLiveText(output));
     },
-    [clearScreen, theme, setTheme, close, open, openBrowser],
+    [
+      clearScreen, theme, setTheme, open, openBrowser, browser, panel,
+      forgetPassword, closeAuxiliaryPanels,
+    ],
   );
+
+  const runFromPrompt = useCallback((input: string): void => {
+    setHistory((previous) => appendHistoryEntry(previous, input));
+    document.getElementById("term-prompt")?.focus({ preventScroll: true });
+    void handleSubmit(input);
+  }, [handleSubmit]);
+
+  function runFromCatalogue(input: string): void {
+    void handleSubmit(input, true);
+  }
 
   // Direct coming-soon loads use the same ordering and clear guards as typed commands.
   useEffect(() => {
     const command = initialCommand;
     if (!command || command.status !== "coming-soon") return;
     if (seededToolRef.current !== null) return;
-    seededToolRef.current = command.name;
-    void handleSubmit(`/${command.name}`);
+    const frame = window.requestAnimationFrame(() => {
+      seededToolRef.current = command.name;
+      void handleSubmit(`/${command.name}`);
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [initialCommand, handleSubmit]);
+
+  useEffect(() => {
+    if (!isCommandOnly(route)) {
+      guideShownRef.current = null;
+      return;
+    }
+    if (guideShownRef.current === route) return;
+    const frame = window.requestAnimationFrame(() => {
+      guideShownRef.current = route;
+      void handleSubmit(`/${route} open`);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [route, handleSubmit]);
 
   return (
     <div className="flex h-dvh overflow-hidden bg-term-bg text-term-fg">
       <SkipLink />
-      <LeftRail inert={menuOpen} />
+      <LeftRail
+        inert={menuOpen}
+        pickerOpen={configOpen}
+        onPickerOpen={openConfig}
+        onHome={showHome}
+        onHelp={() => void handleSubmit("/help")}
+      />
       <div inert={menuOpen} className="flex min-w-0 flex-1 flex-col">
         <header
           className={cn(
@@ -286,8 +463,19 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
             aria-label="Astraa"
             className="select-none whitespace-nowrap font-pixel text-base text-term-fg md:hidden"
           >
-            astraa
+            <button
+              type="button"
+              aria-label="Astraa home"
+              className="flex min-h-touch items-center gap-2"
+              onClick={showHome}
+            >
+              <FoldoutMark className="size-5 text-term-accent" />
+              astraa
+            </button>
           </h1>
+          <div className="contents md:hidden">
+            <ThemeTrigger open={configOpen} onOpen={openConfig} />
+          </div>
           <button
             ref={menuButtonRef}
             type="button"
@@ -296,84 +484,88 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
             aria-controls="term-tools-panel"
             onClick={() => setMenuOpen((open) => !open)}
             className={cn(
-              "ml-auto flex min-h-touch min-w-touch items-center justify-center gap-2 px-3",
+              "ml-2 flex min-h-touch min-w-touch shrink-0 items-center justify-center gap-2 px-3",
               "font-mono text-xs text-term-muted rounded-md",
-              "hover:bg-term-surface2 hover:text-term-fg",
+              "hover:bg-[var(--term-low)] hover:text-term-fg md:ml-auto",
+              "max-[359px]:ml-[5px] max-[359px]:px-[5px]",
             )}
           >
             <span>Tools</span>
-            <Menu aria-hidden="true" className="h-5 w-5" />
+            <Menu aria-hidden="true" className="size-4" />
           </button>
         </header>
-        {/* One content column: scrollback and panels live in the scroll
-            region under the frame overlay; the prompt sits below it as a flex sibling
-            so it is always pinned to the bottom. main hides its scrollbar
-            (terminal.css) — a zero-space scrollbar means the column can
-            never shift under the prompt, which is what keeps every surface
-            on one grid. */}
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          {/* The frame sits outside the scroll container so its side borders
-              always span the visible height instead of scrolling away. */}
-          <div
-            aria-hidden="true"
-            className={cn(
-              "pointer-events-none absolute inset-y-0 left-1/2 w-full max-w-3xl",
-              "-translate-x-1/2 border-x border-term-surface2",
-            )}
-          />
-          {/* The transcript is the page's main landmark, and it is also a
-              keyboard stop whenever its content would otherwise be
-              unscrollable (see transcriptTabStop): Tab reaches it, and
-              PageUp/PageDown, arrows and Space scroll it natively.
-              role="region" would replace the main landmark, so the native
-              role keeps its own name instead. */}
-          <main
-            ref={mainRef}
-            aria-label="Transcript"
-            id="main-content"
-            tabIndex={transcriptTabStop ? 0 : -1}
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto"
-          >
-            <div className="min-h-0 flex-1">
-              {entries.length > 0 && (
-                <div className={cn(TERM_COLUMN, "py-8")}>
-                  <Scrollback entries={entries} />
-                </div>
-              )}
-              {configOpen ? (
-                <ConfigPanel onClose={closeConfig} />
-              ) : browser !== null ? (
-                <BrowserPanel
-                  url={browser.url}
-                  canBack={browser.past.length > 0}
-                  canForward={browser.future.length > 0}
-                  onBack={browserBack}
-                  onForward={browserForward}
-                  onNavigate={openBrowser}
-                  onClose={closeBrowser}
-                />
-              ) : panel !== null ? (
-                <PanelHost slug={panel} onClose={close} />
-              ) : entries.length === 0 ? (
-                <HomeView onRun={handleSubmit} />
-              ) : null}
-              <div aria-live="polite" aria-atomic="true" className="sr-only">
-                {liveText}
+        {/* The transcript is the page's main landmark, and it is also a
+            keyboard stop whenever its content would otherwise be
+            unscrollable (see transcriptTabStop): Tab reaches it, and
+            PageUp/PageDown, arrows and Space scroll it natively.
+            role="region" would replace the main landmark, so the native
+            role keeps its own name instead. */}
+        <main
+          ref={mainRef}
+          aria-label="Transcript"
+          id="main-content"
+          tabIndex={transcriptTabStop ? 0 : -1}
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+        >
+          <div className="min-h-0 flex-1">
+            {entries.length > 0 && (
+              <div
+                ref={transcriptRef}
+                className={cn(
+                  TERM_COLUMN, "py-8", privateResult && "[@media(max-height:400px)]:py-1",
+                )}
+              >
+                <Scrollback entries={entries} privateResult={privateResult} onRun={runFromPrompt} />
+                {(panel || browser) && (
+                  <button
+                    type="button"
+                    className="mt-2 min-h-touch font-mono text-xs text-[var(--term-strong)]"
+                    onClick={returnToPanel}
+                  >
+                    ↓ Return to panel
+                  </button>
+                )}
               </div>
+            )}
+            {browser !== null ? (
+              <BrowserPanel
+                history={browser}
+                onBack={browserBack}
+                onForward={browserForward}
+                onNavigate={openBrowser}
+                onClose={closeBrowser}
+              />
+            ) : panel !== null ? (
+              <PanelHost
+                slug={panel}
+                onClose={close}
+                example={recovery?.slug === panel ? recovery.example : null}
+              />
+            ) : !route && (entries.length === 0 || entries.at(-1)?.id === catalogueAfter) ? (
+              <HomeView onRun={runFromCatalogue} />
+            ) : null}
+            <div aria-live="polite" aria-atomic="true" className="sr-only">
+              {liveText}
             </div>
-          </main>
-        </div>
+          </div>
+        </main>
         <PromptBar
-          onSubmit={handleSubmit}
-          autoFocus={panel === null && browser === null && !configOpen}
+          history={history}
+          onSubmit={runFromPrompt}
+          onEscape={isCommandOnly(route) ? showHome : undefined}
+          autoFocus={panel === null && browser === null}
         />
       </div>
       <RightPanel
         open={menuOpen}
         onClose={closeMenu}
         triggerRef={menuButtonRef}
-        onRun={handleSubmit}
+        onRun={runFromCatalogue}
       />
+      {configOpen && <ThemePicker onClose={closeConfig} />}
+      <span role="status" className="sr-only">
+        {!configOpen && `Terminal flavour: ${theme}`}
+      </span>
     </div>
   );
 }

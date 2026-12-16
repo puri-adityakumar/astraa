@@ -15,12 +15,15 @@ async function answerText(args: string): Promise<string> {
 }
 
 describe("units command", () => {
-  it("opens the panel when called without args", async () => {
-    expect(await unitsCommand.run("", ctx)).toEqual({ type: "open", slug: "units" });
+  it.each(["", "   "])("shows inline help for %j", async (input) => {
+    const help = await answerText(input);
+    expect(help).toContain("/units 10 km to mi");
+    expect(help).toContain("/units --open");
   });
 
-  it("opens the panel for whitespace-only args", async () => {
-    expect(await unitsCommand.run("   ", ctx)).toEqual({ type: "open", slug: "units" });
+  it("opens the workspace only on the standalone flag", async () => {
+    expect(await unitsCommand.run(" --open  ", ctx)).toEqual({ type: "open", slug: "units" });
+    expect(await unitsCommand.run("--open data", ctx)).toMatchObject({ type: "answer" });
   });
 
   it("answers a length conversion km to mi", async () => {
@@ -29,6 +32,31 @@ describe("units command", () => {
 
   it("answers a temperature conversion with the offset formula", async () => {
     expect(await answerText("100 c to f")).toBe("100 °C = 212 °F");
+  });
+
+  it.each(["1e308", "-1e308"])("answers a representable extreme for %s °F", async (input) => {
+    const amount = Number(input);
+    const text = await answerText(`${input} f to c`);
+    const converted = Number(text.split(" = ")[1]?.split(" ")[0]);
+    expect(converted / amount).toBeCloseTo(5 / 9, 14);
+  });
+
+  it.each(["1e308 c to f", "1e309 f to c", "1e308 km to mm"])(
+    "shows an inline correction instead of an infinite result for %s",
+    async (input) => {
+      const result = await unitsCommand.run(input, ctx);
+      expect(result).toEqual({
+        type: "answer",
+        output: [{
+          type: "error",
+          text: "Outside the supported number range. Try another amount or unit.",
+        }],
+      });
+    },
+  );
+
+  it("does not round a small nonzero result to zero", async () => {
+    expect(await answerText("1 nm to m")).toBe("1 nm = 1e-9 m");
   });
 
   it("accepts the full temperature unit names case-insensitively", async () => {
@@ -63,43 +91,19 @@ describe("units command", () => {
     expect(await answerText("3 km to km")).toBe("3 km = 3 km");
   });
 
-  it("falls back on an unknown unit", async () => {
-    expect(await unitsCommand.run("10 km to zorp", ctx)).toEqual({
-      type: "fallback",
-      slug: "units",
-      message: 'I don\'t understand "10 km to zorp". Opening Units…',
+  it.each([
+    ["10 km to zorp", "Unknown unit"],
+    ["10 kg to m", "same category"],
+    ["ten km to mi", "numeric amount"],
+    ["10 km mi", "source unit"],
+    ["10 km to", "target unit"],
+    ["10 km to mi please", "target unit"],
+  ])("answers %j with a correction and an example", async (input, reason) => {
+    expect(await unitsCommand.run(input, ctx)).toMatchObject({
+      type: "answer",
+      output: [{ type: "error", text: expect.stringContaining(reason) }],
     });
-  });
-
-  it("falls back on a cross-category pair", async () => {
-    expect(await unitsCommand.run("10 kg to m", ctx)).toEqual({
-      type: "fallback",
-      slug: "units",
-      message: 'I don\'t understand "10 kg to m". Opening Units…',
-    });
-  });
-
-  it("falls back on a non-numeric amount", async () => {
-    expect(await unitsCommand.run("ten km to mi", ctx)).toEqual({
-      type: "fallback",
-      slug: "units",
-      message: 'I don\'t understand "ten km to mi". Opening Units…',
-    });
-  });
-
-  it("falls back when the to keyword is missing", async () => {
-    const result = await unitsCommand.run("10 km mi", ctx);
-    expect(result.type).toBe("fallback");
-  });
-
-  it("falls back when the target unit is missing", async () => {
-    const result = await unitsCommand.run("10 km to", ctx);
-    expect(result.type).toBe("fallback");
-  });
-
-  it("falls back on extra tokens", async () => {
-    const result = await unitsCommand.run("10 km to mi please", ctx);
-    expect(result.type).toBe("fallback");
+    expect(JSON.stringify(await unitsCommand.run(input, ctx))).toContain("/units 10 km to mi");
   });
 
   it("is registered under its /unit and /convert aliases", () => {

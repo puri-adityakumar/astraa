@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, Download, Copy } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -15,9 +16,10 @@ import type { ExportSizeProvider } from "@/lib/snippet-generator/use-export-acti
 type Props = {
   getNode: () => HTMLElement | null;
   getExportSize?: ExportSizeProvider | undefined;
+  compact?: boolean;
 };
 
-export function TopExport({ getNode, getExportSize }: Props) {
+export function TopExport({ getNode, getExportSize, compact }: Props) {
   const { pending, doDownload, doCopy, clipboardSupported } = useExportActions(
     getNode,
     getExportSize,
@@ -25,20 +27,23 @@ export function TopExport({ getNode, getExportSize }: Props) {
   const busy = pending !== null;
 
   return (
-    <div className="inline-flex rounded-md shadow-sm">
+    <div className={cn("inline-flex rounded-md shadow-sm", compact && "font-mono")}>
       <Button
         onClick={() => doDownload(2)}
         disabled={busy}
-        className="rounded-r-none border-r border-primary-foreground/20"
+        className={cn(
+          "rounded-r-none border-r border-primary-foreground/20",
+          compact && "gap-1.5 px-2.5 text-xs",
+        )}
       >
-        <Download className="h-4 w-4 mr-2" aria-hidden />
+        <Download className="size-4" aria-hidden />
         {pending === "2x" ? "Exporting…" : "Export PNG 2×"}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             disabled={busy}
-            className="rounded-l-none px-2"
+            className="min-w-touch rounded-l-none px-2"
             aria-label="More export options"
           >
             <ChevronDown className="h-4 w-4" aria-hidden />

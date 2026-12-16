@@ -1,16 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ArrowLeft, ArrowRight, ExternalLink, RotateCw } from "lucide-react";
-import { normalizeBrowserUrl } from "@/lib/terminal/commands/browser";
+import { parseBrowserAddress } from "@/lib/terminal/commands/browser";
 import { cn } from "@/lib/utils";
 import { PanelFrame } from "./panel-frame";
+import type { BrowserHistory } from "@/lib/terminal/browser-history";
 
 interface BrowserPanelProps {
-  /** Canonical current page from the shell; null shows the start page. */
-  url: string | null;
-  canBack: boolean;
-  canForward: boolean;
+  history: BrowserHistory;
   onBack: () => void;
   onForward: () => void;
   /** Reports a fresh visit (or null for the start page) to the shell. */
@@ -19,10 +17,12 @@ interface BrowserPanelProps {
 }
 
 const NAV_BUTTON = cn(
-  "flex h-11 w-11 shrink-0 items-center justify-center rounded-md",
+  "flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-md",
   "text-term-muted hover:bg-term-surface2 hover:text-term-fg",
   "disabled:pointer-events-none disabled:opacity-40",
 );
+
+const NEW_TAB = cn(NAV_BUTTON, "ml-auto gap-1.5 px-2 font-mono text-xs");
 
 /**
  * The browser panel: a sandboxed iframe with an address bar. The shell owns
@@ -35,110 +35,158 @@ const NAV_BUTTON = cn(
  * itself.
  */
 export function BrowserPanel({
-  url,
-  canBack,
-  canForward,
+  history,
   onBack,
   onForward,
   onNavigate,
   onClose,
 }: BrowserPanelProps) {
+  const { url, past, future } = history;
   const [address, setAddress] = useState(url ?? "");
-  const [lastUrl, setLastUrl] = useState(url);
+  const [lastHistory, setLastHistory] = useState(history);
   const [invalid, setInvalid] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  // Adjusting state when a prop changes (react.dev/learn): a url the panel
-  // did not type itself — a fresh /browser run, back or forward — re-seeds
-  // the field; typed text stays local until submit.
-  if (url !== lastUrl) {
-    setLastUrl(url);
+  const addressRef = useRef<HTMLInputElement>(null);
+  // A history move or /browser run re-seeds the field, even for a repeated URL.
+  if (history !== lastHistory) {
+    setLastHistory(history);
     setAddress(url ?? "");
+    setInvalid(null);
   }
+
+  const reload = () => setReloadKey((key) => key + 1);
+
+  const traverse = (event: MouseEvent, remaining: number, move: () => void) => {
+    if (event.detail === 0 && remaining === 1) {
+      addressRef.current?.focus({ preventScroll: true });
+    }
+    move();
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const next = normalizeBrowserUrl(address);
-    if (next === null) {
-      setInvalid(address.trim());
+    const result = parseBrowserAddress(address);
+    if ("error" in result) {
+      setInvalid(result.error);
+      addressRef.current?.focus();
       return;
     }
+    setAddress(result.url);
     setInvalid(null);
-    if (next === url) {
-      setReloadKey((key) => key + 1);
+    if (result.url === url) {
+      reload();
       return;
     }
-    onNavigate(next);
+    onNavigate(result.url);
   };
 
   return (
     <PanelFrame title="Browser" panelKey="browser" focusKey="browser" onClose={onClose}>
-      <form onSubmit={submit} noValidate className="flex items-center gap-1">
-        <button
-          type="button"
-          aria-label="Back"
-          disabled={!canBack}
-          onClick={onBack}
-          className={NAV_BUTTON}
+      <div className="flex flex-col gap-x-3 min-[540px]:flex-row">
+        <form
+          onSubmit={submit}
+          noValidate
+          className={cn(
+            "flex min-w-0 flex-1 items-center border-b",
+            invalid ? "border-term-red" : "border-term-surface2",
+          )}
         >
-          <ArrowLeft aria-hidden="true" className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          aria-label="Forward"
-          disabled={!canForward}
-          onClick={onForward}
-          className={NAV_BUTTON}
-        >
-          <ArrowRight aria-hidden="true" className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          aria-label="Reload"
-          disabled={url === null}
-          onClick={() => setReloadKey((key) => key + 1)}
-          className={NAV_BUTTON}
-        >
-          <RotateCw aria-hidden="true" className="h-5 w-5" />
-        </button>
-        <label htmlFor="term-browser-address" className="sr-only">
-          Address
-        </label>
-        <input
-          id="term-browser-address"
-          type="text"
-          inputMode="url"
-          autoComplete="off"
-          spellCheck={false}
-          value={address}
-          onChange={(event) => setAddress(event.target.value)}
-          placeholder="example.com"
-          className="min-h-touch min-w-0 flex-1 rounded-md border border-term-surface2 bg-term-bg px-3 font-mono text-sm text-term-fg outline-none placeholder:text-term-muted focus-visible:border-term-accent"
-        />
-        {url !== null ? (
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Open in a new tab"
+          <label
+            htmlFor="term-browser-address"
+            className="shrink-0 font-mono text-xs text-term-muted"
+          >
+            Address
+          </label>
+          <input
+            ref={addressRef}
+            id="term-browser-address"
+            type="text"
+            inputMode="url"
+            enterKeyHint="go"
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-invalid={invalid !== null}
+            aria-describedby={invalid !== null ? "term-browser-error" : undefined}
+            value={address}
+            onChange={(event) => {
+              setAddress(event.target.value);
+              setInvalid(null);
+            }}
+            placeholder="example.com"
+            className={cn(
+              "min-h-touch min-w-0 flex-1 px-2 font-mono text-base lg:text-sm",
+              "bg-transparent text-term-fg placeholder:text-term-muted",
+              "focus-visible:!outline-offset-[-2px]",
+            )}
+          />
+          <button
+            type="submit"
+            className={cn(NAV_BUTTON, "font-mono text-xs font-medium text-[var(--term-strong)]")}
+          >
+            Go
+          </button>
+        </form>
+        <div role="group" aria-label="Page controls" className="flex shrink-0 items-center">
+          <button
+            type="button"
+            aria-label="Back"
+            disabled={past.length === 0}
+            onClick={(event) => traverse(event, past.length, onBack)}
             className={NAV_BUTTON}
           >
-            <ExternalLink aria-hidden="true" className="h-5 w-5" />
-          </a>
-        ) : (
-          <span aria-hidden="true" className={cn(NAV_BUTTON, "opacity-40")}>
-            <ExternalLink className="h-5 w-5" />
-          </span>
-        )}
-      </form>
-      {invalid !== null && (
-        <p role="alert" className="mt-2 font-mono text-xs text-term-red">
-          {`That doesn't look like a web address: "${invalid}".`}
+            <ArrowLeft aria-hidden="true" className="size-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Forward"
+            disabled={future.length === 0}
+            onClick={(event) => traverse(event, future.length, onForward)}
+            className={NAV_BUTTON}
+          >
+            <ArrowRight aria-hidden="true" className="size-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Reload"
+            disabled={url === null}
+            onClick={() => {
+              setAddress(url ?? "");
+              setInvalid(null);
+              reload();
+            }}
+            className={NAV_BUTTON}
+          >
+            <RotateCw aria-hidden="true" className="size-4" />
+          </button>
+          {url !== null ? (
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open in a new tab"
+              className={NEW_TAB}
+            >
+              <ExternalLink aria-hidden="true" className="size-4" />
+              New tab
+            </a>
+          ) : (
+            <span aria-hidden="true" className={cn(NEW_TAB, "opacity-40")}>
+              <ExternalLink className="size-4" />
+              New tab
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="mt-1 font-mono text-xs">
+        <p id="term-browser-error" role="alert" className="text-term-red">
+          {invalid}
         </p>
-      )}
-      <p className="mt-2 font-mono text-xs text-term-muted">
-        Some sites (google.com, github.com…) refuse to load in a frame — use ↗ to open
-        them in a new tab.
-      </p>
+        {invalid === null && (
+          <p className="text-term-muted">If a site blocks embedding, use New tab.</p>
+        )}
+      </div>
       {url !== null ? (
         <iframe
           key={reloadKey}
@@ -146,12 +194,20 @@ export function BrowserPanel({
           title="Browser panel page"
           referrerPolicy="no-referrer-when-downgrade"
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-          className="mt-3 h-[60vh] min-h-80 w-full rounded-md border border-term-surface2 bg-term-bg"
+          className={cn(
+            "mt-3 block h-[60dvh] min-h-40 w-full rounded-md",
+            "border border-term-surface2 bg-term-bg",
+          )}
         />
       ) : (
-        <div className="mt-3 flex h-[60vh] min-h-80 flex-col items-center justify-center gap-2 rounded-md border border-term-surface2 font-mono text-sm text-term-muted">
-          <p>Type an address above.</p>
-          <p>Or run /browser example.com.</p>
+        <div
+          className={cn(
+            "mt-3 flex min-h-32 flex-col justify-center gap-1 rounded-md px-4",
+            "border border-term-surface2 font-mono text-xs text-term-muted",
+          )}
+        >
+          <p className="text-term-fg">No page open</p>
+          <p>Enter an address, or run <code>/browser example.com</code>.</p>
         </div>
       )}
     </PanelFrame>

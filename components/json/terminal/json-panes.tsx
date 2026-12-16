@@ -2,17 +2,16 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { VIEWS } from "../view-tabs";
+import type { View } from "@/lib/json/types";
 
 export type JsonPanesProps = {
-  /** Active main view content (text/tree/convert/generate). */
-  main: ReactNode;
+  view: View;
+  content: Partial<Record<View, ReactNode>>;
+  desktop: boolean;
   /** Tree pane content, rendered inside the side pane. */
   side?: ReactNode;
-  /**
-   * Command cluster, rendered below the main pane. Below lg it flows at the
-   * bottom of the panes (the frame's bottom edge); at lg in the page variant
-   * the grid pins it at the bottom of the RIGHT column (DECISION #2).
-   */
+  /** Web desktop command line, pinned at the bottom of the right column. */
   command?: ReactNode;
   /** md stacked pane expansion state (from the shared terminal context). */
   panesOpen: boolean;
@@ -31,11 +30,12 @@ export type JsonPanesProps = {
  *   tablet never hosts two cramped columns.
  * - lg+ (page variant only): the split — tree pane left, main view right
  *   with the command cluster pinned at ITS bottom, each column scrolling
- *   internally. The panel variant never splits (its command cluster is the
- *   frame's sticky bottom slot, passed via JsonTerminalFrame instead).
+ *   internally. The panel variant never splits.
  */
 export function JsonPanes({
-  main,
+  view,
+  content,
+  desktop,
   side,
   command,
   panesOpen,
@@ -49,17 +49,25 @@ export function JsonPanes({
     <div
       data-testid="json-panes"
       className={cn(
-        "flex min-h-0 min-w-0 flex-1 flex-col",
+        "flex min-h-0 min-w-0 flex-1 flex-col gap-3",
         split &&
           "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
       )}
     >
-      <div
-        data-testid="json-panes-main"
-        className={cn("min-h-0 min-w-0 flex-1", split && "lg:col-start-2 lg:row-start-1")}
-      >
-        {main}
-      </div>
+      {VIEWS.map(({ id, label }) => (
+        <div
+          key={id}
+          role={desktop ? "tabpanel" : "region"}
+          id={`json-panel-${id}`}
+          aria-labelledby={desktop ? `json-tab-${id}` : undefined}
+          aria-label={desktop ? undefined : label}
+          hidden={view !== id}
+          data-testid={view === id ? "json-panes-main" : undefined}
+          className={cn("min-h-0 min-w-0 flex-1", split && "lg:col-start-2 lg:row-start-1")}
+        >
+          {content[id]}
+        </div>
+      ))}
       {side ? (
         <section
           id="json-tree-pane"
@@ -69,8 +77,8 @@ export function JsonPanes({
             "hidden min-h-0 min-w-0 border-t border-border",
             "md:max-h-[45dvh] md:overflow-y-auto",
             panesOpen && "md:block",
-            split &&
-              "lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:block lg:h-[60dvh] lg:max-h-none lg:overflow-hidden lg:border-t-0 lg:border-r",
+            split && "lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:block lg:h-[60dvh]",
+            split && "lg:max-h-none lg:overflow-hidden lg:border-t-0",
           )}
         >
           {side}
@@ -80,7 +88,7 @@ export function JsonPanes({
         <div
           data-testid="json-terminal-command"
           className={cn(
-            "shrink-0 border-t bg-muted px-3 py-2",
+            "hidden shrink-0 rounded-b-md border-t bg-muted px-3 py-2 lg:block",
             split && "lg:col-start-2 lg:row-start-2",
           )}
         >

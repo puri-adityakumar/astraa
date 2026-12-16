@@ -192,38 +192,67 @@ export const unitCategories: UnitCategory[] = [
 ]
 
 export function convertTemperature(value: number, from: string, to: string): number {
-  // First convert to Celsius as base unit
-  let celsius: number
+  if (from === to) return value;
+
+  let celsius: number;
   switch (from) {
-    case "°F":
-      celsius = (value - 32) * 5 / 9
-      break
+    case "°F": {
+      const offset = value - 32;
+      const scaled = offset * 5;
+      celsius = Number.isFinite(scaled) ? scaled / 9 : offset * (5 / 9);
+      break;
+    }
     case "K":
-      celsius = value - 273.15
-      break
+      celsius = value - 273.15;
+      break;
     default:
-      celsius = value
+      celsius = value;
   }
 
-  // Then convert from Celsius to target unit
   switch (to) {
-    case "°F":
-      return (celsius * 9 / 5) + 32
+    case "°F": {
+      const scaled = celsius * 9;
+      return (Number.isFinite(scaled) ? scaled / 5 : celsius * (9 / 5)) + 32;
+    }
     case "K":
-      return celsius + 273.15
+      return celsius + 273.15;
     default:
-      return celsius
+      return celsius;
   }
 }
 
 export function convertUnit(value: number, from: Unit, to: Unit, category: string): number {
   if (category === "Temperature") {
-    return convertTemperature(value, from.symbol, to.symbol)
+    return convertTemperature(value, from.symbol, to.symbol);
   }
+  if (from.ratio === to.ratio || value === 0) return value;
 
-  // For other units, use ratio conversion
-  // value (in from unit) * from.ratio = value (in base unit)
-  // value (in base unit) / to.ratio = value (in to unit)
-  const baseValue = value * from.ratio
-  return baseValue / to.ratio
+  const baseValue = value * from.ratio;
+  return Number.isFinite(baseValue) && Math.abs(baseValue) >= 2 ** -1022
+    ? baseValue / to.ratio
+    : value * (from.ratio / to.ratio);
+}
+
+type UnitConversion =
+  | { type: "empty" | "invalid" | "range" }
+  | { type: "result"; amount: number; value: number };
+
+export const UNIT_RANGE_ERROR = "Outside the supported number range. Try another amount or unit.";
+
+export function evaluateUnitConversion(
+  input: string,
+  from: Unit,
+  to: Unit,
+  category: string,
+): UnitConversion {
+  if (!input.trim()) return { type: "empty" };
+  const amount = Number(input);
+  if (Number.isNaN(amount)) return { type: "invalid" };
+  if (!Number.isFinite(amount)) return { type: "range" };
+
+  const value = convertUnit(amount, from, to, category);
+  if (!Number.isFinite(value) || (category !== "Temperature" && amount !== 0 && value === 0)) {
+    return { type: "range" };
+  }
+  return { type: "result", amount, value };
 }
