@@ -135,6 +135,9 @@ function scan(source: string): Token[] | SqlIssue {
         : ch === "[" ? "double" : "ambiguous";
       const end = readDelimited(source, i, ch === "[" ? "]" : ch, escape);
       if (typeof end !== "number") return end;
+      if (ch === "[" && /['"`]/.test(source.slice(i + 1, end - 1))) {
+        return issue("unchecked", "This bracket syntax is dialect-specific: list or identifier.");
+      }
       i = end;
       kind = "quoted";
     } else if (source.startsWith("::", i)) {
@@ -194,7 +197,8 @@ function inspect(source: string): SqlInspection {
   }
 
   let depth = 0;
-  let seenSelect = head === "SELECT";
+  let insertSource = "";
+  let updateSet = false;
   const top: number[] = [];
   for (const [index, i] of significant.entries()) {
     const text = tokens[i]?.text;
@@ -212,7 +216,8 @@ function inspect(source: string): SqlInspection {
       depth -= 1;
     }
     if (depth === 0) {
-      if (index > 0 && wordAt(tokens, i) === "SELECT") {
+      const word = wordAt(tokens, i);
+      if (index > 0 && (STATEMENTS.has(word) || OTHER_STATEMENTS.has(word))) {
         const hasQualifier = (direction: -1 | 1) => {
           const dot = tokens[significant[index + direction] ?? -1];
           const name = tokens[significant[index + 2 * direction] ?? -1];
@@ -220,10 +225,18 @@ function inspect(source: string): SqlInspection {
             (name?.kind === "word" || (name?.kind === "quoted" && !name.text.startsWith("'")));
         };
         if (!hasQualifier(-1) && !hasQualifier(1)) {
-          if (seenSelect) {
+          if (
+            head === "INSERT" && !insertSource && index >= 3 &&
+            (word === "SELECT" || word === "VALUES")
+          ) {
+            insertSource = word;
+          } else if (head === "UPDATE" && word === "SET" && !updateSet) {
+            updateSet = true;
+          } else if (word === "SELECT" && (head === "SELECT" || insertSource === "SELECT")) {
             return issue("unchecked", "Statement form not checked. Use one top-level SELECT.");
+          } else {
+            return issue("unchecked", "Check one statement at a time. Found another SQL verb.");
           }
-          seenSelect = true;
         }
       }
       top.push(i);
@@ -238,7 +251,7 @@ function inspect(source: string): SqlInspection {
   if (
     (head === "INSERT" && second !== "INTO") ||
     (head === "DELETE" && second !== "FROM") ||
-    (head === "UPDATE" && !top.some((i) => wordAt(tokens, i) === "SET")) ||
+    (head === "UPDATE" && !updateSet) ||
     top.some((i) => ["UNION", "INTERSECT", "EXCEPT", "GO"].includes(wordAt(tokens, i)))
   ) {
     return issue("unchecked", `Statement form not checked. ${SQL_SCOPE}`);

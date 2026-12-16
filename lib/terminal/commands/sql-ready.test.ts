@@ -40,6 +40,8 @@ describe("SQL activation candidate", () => {
     ["select select.name, \"t\".select", "SELECT\n  select.name, \"t\".select"],
     ["insert into t select .5", "INSERT INTO t select .5"],
     ["insert into t select (select 1)", "INSERT INTO t select (select 1)"],
+    ["select t.update from [t]", "SELECT\n  t.update\nFROM\n  [t]"],
+    ["insert into t select 'x] from [y'", "INSERT INTO t select 'x] from [y'"],
   ])("keeps inline names and allowed SELECT contexts for %s", (sql, code) => {
     expect(sqlReadyCommand.run(`format ${sql}`, ctx)).toEqual({
       type: "answer", output: [{ type: "code", code, language: "sql" }],
@@ -51,6 +53,9 @@ describe("SQL activation candidate", () => {
 
   it.each([
     ["select array ['x] from t [y']", "bracket syntax"],
+    ["select ['x] from [y']", "bracket syntax"],
+    ["SELECT 1 UPDATE t SET n = 2", "one statement at a time"],
+    ["update t set n = 2 select n from t", "one statement at a time"],
     ["select array /* start */ ['x] from t [y']", "bracket syntax"],
     ["select 2--1", "space after --"],
     ["select 1 select 2", "one top-level SELECT"],
