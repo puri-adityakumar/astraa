@@ -30,7 +30,9 @@ import { SnippetCardExport } from "./snippet-card-export";
 import { useRegexTester, type RegexTesterState } from "@/lib/stores/regex-tester";
 import { compileRegex } from "@/lib/regex-tester/compile";
 import { STARTERS } from "@/lib/regex-tester/starters";
-import { encodeState, decodeState, type UrlState } from "@/lib/regex-tester/url-state";
+import {
+  decodeState, draftFragment, encodeState, isDraftFragment, type UrlState,
+} from "@/lib/regex-tester/url-state";
 import { debounce } from "@/lib/regex-tester/debounce";
 import { runMatchesSafe, type SafeMatchResult } from "@/lib/regex-tester/redos-client";
 import { useRegexWorker } from "./use-regex-worker";
@@ -85,24 +87,31 @@ export function RegexTesterClient({ variant = "page" }: RegexTesterClientProps) 
     const editorPath = window.location.pathname;
     const persistence = useRegexTester.persist;
     let applyingFragment = false;
-    const sync = debounce((draft: UrlState, sourceUrl: string) => {
-      if (window.location.href !== sourceUrl) return;
-      const { hash } = encodeState(draft);
-      const next = `#${hash}`;
-      if (window.location.hash !== next) {
-        window.history.replaceState(window.history.state, "", next);
-      }
-    }, DEBOUNCE_MS);
-    const syncDraft = ({ pattern, flags, testString, replacement }: RegexTesterState) => {
-      if (window.location.pathname !== editorPath) return;
-      sync({ pattern, flags, test: testString, replacement }, window.location.href);
+    const urlState = ({ pattern, flags, testString, replacement }: RegexTesterState): UrlState =>
+      ({ pattern, flags, test: testString, replacement });
+    const replaceFragment = (hash: string) => {
+      const { location, history } = window;
+      if (location.hash === hash) return;
+      history.replaceState(
+        { ...history.state, astraaRegexDraft: !!hash },
+        "",
+        location.pathname + location.search + hash,
+      );
     };
+    const sync = debounce((draft: UrlState, sourceUrl: string) => {
+      if (window.location.href === sourceUrl) replaceFragment(draftFragment(draft));
+    }, DEBOUNCE_MS);
     const applyFragment = () => {
       sync.cancel();
       if (!persistence.hasHydrated() || window.location.pathname !== editorPath) return;
+      const draft = useRegexTester.getState();
+      const state = urlState(draft);
+      if (isDraftFragment(window.location.hash, state, window.history.state?.astraaRegexDraft)) {
+        replaceFragment(draftFragment(state));
+        return;
+      }
       const shared = decodeState(window.location.hash);
       if (!shared) return;
-      const draft = useRegexTester.getState();
       applyingFragment = true;
       if (shared.pattern !== undefined) draft.setPattern(shared.pattern);
       if (shared.flags !== undefined) draft.setFlags(shared.flags);
@@ -110,20 +119,18 @@ export function RegexTesterClient({ variant = "page" }: RegexTesterClientProps) 
       if (shared.replacement !== undefined) draft.setReplacement(shared.replacement);
       applyingFragment = false;
     };
-    const initialize = () => {
-      if (window.location.hash) applyFragment();
-      else syncDraft(useRegexTester.getState());
-    };
-    const stopHydration = persistence.onFinishHydration(initialize);
+    const stopHydration = persistence.onFinishHydration(applyFragment);
     const stopSync = useRegexTester.subscribe((draft, previous) => {
       if (applyingFragment || !persistence.hasHydrated()) return;
+      if (window.location.pathname !== editorPath) return;
       if (draft.pattern !== previous.pattern || draft.flags !== previous.flags
         || draft.testString !== previous.testString || draft.replacement !== previous.replacement) {
-        syncDraft(draft);
+        replaceFragment("");
+        sync(urlState(draft), window.location.href);
       }
     });
     window.addEventListener("hashchange", applyFragment);
-    if (persistence.hasHydrated()) initialize();
+    if (persistence.hasHydrated()) applyFragment();
     return () => {
       sync.cancel();
       stopHydration();

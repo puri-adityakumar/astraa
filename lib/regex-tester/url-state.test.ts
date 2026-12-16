@@ -1,5 +1,37 @@
 import { describe, it, expect } from "vitest";
-import { encodeState, decodeState } from "./url-state";
+import { decodeState, draftFragment, encodeState, isDraftFragment } from "./url-state";
+
+describe("automatic Regex draft fragments", () => {
+  const fields = { pattern: "x", flags: "g", replacement: "" };
+
+  it.each(["x".repeat(8192), "🍋".repeat(2048)])("keeps an exact 8 KiB draft", (test) => {
+    const state = { ...fields, test };
+    expect(decodeState(draftFragment(state))).toEqual(state);
+  });
+
+  it.each([["x".repeat(8192), "tail"], ["x".repeat(8191), "🍋tail"]])(
+    "omits oversized drafts and ignores their old lossy URL on hydration",
+    (prefix, suffix) => {
+      const state = { ...fields, test: prefix + suffix };
+      const share = encodeState(state);
+      expect(share.truncated).toBe(true);
+      expect(draftFragment(state)).toBe("");
+      expect(isDraftFragment(`#${share.hash}`, state, false)).toBe(true);
+      expect(decodeState(share.hash)?.test).toBe(prefix);
+    },
+  );
+
+  it("distinguishes a stale history entry from a shared link with the same text", () => {
+    const draft = { ...fields, test: "x".repeat(9000) };
+    const old = draftFragment({ ...fields, test: "before editing" });
+    expect(isDraftFragment(old, draft, true)).toBe(true);
+    expect(isDraftFragment(old, draft, false)).toBe(false);
+    expect(isDraftFragment("", draft, false)).toBe(true);
+    const partial = `#${btoa(JSON.stringify({ t: "", r: "" }))}`;
+    expect(isDraftFragment(partial, draft, false)).toBe(false);
+    expect(decodeState(partial)).toEqual({ test: "", replacement: "" });
+  });
+});
 
 describe("encodeState / decodeState", () => {
   it("roundtrips a simple state", () => {

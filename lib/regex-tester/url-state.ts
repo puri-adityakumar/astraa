@@ -83,6 +83,17 @@ export function encodeState(state: UrlState): EncodeResult {
   return { hash: toBase64Url(bytes), truncated };
 }
 
+export function draftFragment(state: UrlState): string {
+  const { hash, truncated } = encodeState(state);
+  return truncated ? "" : `#${hash}`;
+}
+
+export function isDraftFragment(hash: string, state: UrlState, automatic: boolean): boolean {
+  if (!hash || automatic) return true;
+  const encoded = encodeState(state);
+  return encoded.truncated && hash === `#${encoded.hash}`;
+}
+
 const SHARE_FIELDS = {
   p: "pattern",
   f: "flags",
