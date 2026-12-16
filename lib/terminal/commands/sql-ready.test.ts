@@ -54,6 +54,9 @@ describe("SQL activation candidate", () => {
   it.each([
     ["select array ['x] from t [y']", "bracket syntax"],
     ["select ['x] from [y']", "bracket syntax"],
+    ["select [$$x] from [y$$]", "bracket syntax"],
+    ["select [$tag$x] from [y$tag$]", "bracket syntax"],
+    ["select [1 /* ] from [ */ ]", "bracket syntax"],
     ["SELECT 1 UPDATE t SET n = 2", "one statement at a time"],
     ["update t set n = 2 select n from t", "one statement at a time"],
     ["select array /* start */ ['x] from t [y']", "bracket syntax"],

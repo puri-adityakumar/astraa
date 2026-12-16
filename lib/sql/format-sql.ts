@@ -35,6 +35,7 @@ const WORDS_BEFORE_BRACKET_IDENTIFIER = new Set([
   ...WORDS_BEFORE_QUOTES, "ALL", "AS", "DISTINCT", "FROM", "INTO", "JOIN", "ON",
 ]);
 const SYMBOLS_BEFORE_BRACKET_IDENTIFIER = new Set(["(", ",", ".", "=", "+", "-", "*", "/"]);
+const BRACKET_DELIMITER = /['"`]|\$[^\s$]*\$|\/\*|--/;
 const SPACE = /[ \t\r\n]+/y;
 const WORD = /[A-Za-z_][A-Za-z_0-9$]*/y;
 const PARAMETER = /(?::|@@?)[A-Za-z_0-9][A-Za-z_0-9$]*/y;
@@ -135,7 +136,7 @@ function scan(source: string): Token[] | SqlIssue {
         : ch === "[" ? "double" : "ambiguous";
       const end = readDelimited(source, i, ch === "[" ? "]" : ch, escape);
       if (typeof end !== "number") return end;
-      if (ch === "[" && /['"`]/.test(source.slice(i + 1, end - 1))) {
+      if (ch === "[" && BRACKET_DELIMITER.test(source.slice(i + 1, end - 1))) {
         return issue("unchecked", "This bracket syntax is dialect-specific: list or identifier.");
       }
       i = end;
