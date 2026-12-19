@@ -20,6 +20,7 @@ export type MarkdownEditorState = {
   sidebarOpen: boolean;
   draft: string | null;
   uploadFile: (name: string, content: string) => void;
+  createFile: (name?: string, content?: string) => void;
   selectFile: (id: string) => void;
   deleteFile: (id: string) => void;
   setMode: (mode: Mode) => void;
@@ -79,6 +80,29 @@ export const useMarkdownEditor = create<MarkdownEditorState>()(
         };
         const next = [entry, ...files].slice(0, MAX_FILES);
         set({ files: next, currentId: entry.id, mode: "view", draft: null });
+      },
+
+      createFile: (name, content = "") => {
+        const now = Date.now();
+        const { files } = get();
+        const existingLower = new Set(files.map((f) => f.name.toLowerCase()));
+        let resolvedName = name?.trim() || "untitled.md";
+        if (!name) {
+          let suffix = 2;
+          while (existingLower.has(resolvedName.toLowerCase())) {
+            resolvedName = `untitled-${suffix}.md`;
+            suffix += 1;
+          }
+        }
+        const entry: FileEntry = {
+          id: newId(),
+          name: resolvedName,
+          content,
+          uploadedAt: now,
+          updatedAt: now,
+        };
+        const next = [entry, ...files].slice(0, MAX_FILES);
+        set({ files: next, currentId: entry.id, mode: "edit", draft: content });
       },
 
       selectFile: (id) => {

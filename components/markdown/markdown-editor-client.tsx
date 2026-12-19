@@ -1,15 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type WheelEvent as ReactWheelEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import { FileText, X } from "lucide-react";
+import { FilePlus2, FileText, Upload, X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+
 import { Toolbar } from "./toolbar";
 import { Sidebar } from "./sidebar";
 import { Dropzone } from "./dropzone";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Preview } from "./preview";
+import { ScrollFadeArea, forwardWheel } from "./scroll-container";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -25,14 +34,17 @@ import type { EditorHandle } from "./editor";
 const Editor = dynamic(() => import("./editor").then((m) => m.Editor), {
   ssr: false,
   loading: () => (
-    <div className="p-4 text-sm text-muted-foreground">Loading editor…</div>
+    <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">
+      Loading editor…
+    </div>
   ),
 });
 
 type PendingAction =
   | { kind: "switch"; id: string }
   | { kind: "view-toggle" }
-  | { kind: "delete"; id: string };
+  | { kind: "delete"; id: string }
+  | { kind: "new" };
 
 type FileNotice = {
   title: string;
@@ -48,6 +60,12 @@ interface MarkdownEditorClientProps {
   variant?: MarkdownEditorVariant;
 }
 
+function countWords(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
+
 export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientProps) {
   const panel = variant === "panel";
   const file = useMarkdownEditor((s) =>
@@ -58,6 +76,7 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
   const draft = useMarkdownEditor((s) => s.draft);
   const sidebarOpen = useMarkdownEditor((s) => s.sidebarOpen);
   const uploadFile = useMarkdownEditor((s) => s.uploadFile);
+  const createFile = useMarkdownEditor((s) => s.createFile);
   const selectFile = useMarkdownEditor((s) => s.selectFile);
   const deleteFile = useMarkdownEditor((s) => s.deleteFile);
   const setMode = useMarkdownEditor((s) => s.setMode);
@@ -88,6 +107,9 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
 
   const editing = mode === "edit";
   const dirty = draft !== null && file !== undefined && draft !== file.content;
+  const activeText = editing ? (draft ?? "") : (file?.content ?? "");
+  const words = countWords(activeText);
+  const readingMinutes = Math.max(1, Math.ceil(words / 200));
 
   const notify = useCallback((message: FileNotice) => {
     if (dialog?.open) setNotice(message);
@@ -133,6 +155,16 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
   );
 
   const onPickFile = useCallback(() => filePickerRef.current?.click(), []);
+
+  const onNewFile = useCallback(() => {
+    if (dirty) {
+      armReturnFocus();
+      setPending({ kind: "new" });
+      return;
+    }
+    setFocusEditorOnMount(true);
+    createFile();
+  }, [dirty, createFile, armReturnFocus]);
 
   useEffect(() => {
     const onDragOver = (e: DragEvent) => {
@@ -194,6 +226,10 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
     setFullscreen(true);
   };
   const exitFullscreen = () => setFullscreen(false);
+  const onWorkspaceWheel = (event: ReactWheelEvent<HTMLDivElement>) => {
+    if (panel) return;
+    forwardWheel(event.nativeEvent, getScroller(), fullscreen ? dialog : inlineRef.current);
+  };
 
   useLayoutEffect(() => {
     const inline = inlineRef.current;
@@ -268,9 +304,12 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
       setMode("view");
     } else if (pending.kind === "delete") {
       deleteFile(pending.id);
+    } else if (pending.kind === "new") {
+      setFocusEditorOnMount(true);
+      createFile();
     }
     setPending(null);
-  }, [pending, selectFile, setMode, deleteFile]);
+  }, [pending, selectFile, setMode, deleteFile, createFile]);
 
   const confirmReplace = useCallback(() => {
     if (pendingReplace) {
@@ -296,7 +335,9 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
   );
 
   const focusModeButton = () => {
-    workspace?.querySelector<HTMLButtonElement>("button[aria-label='Switch to view']")?.focus({
+    workspace?.querySelector<HTMLButtonElement>(
+      "button[data-mode-segment='view'], button[aria-label='Switch to view']",
+    )?.focus({
       preventScroll: true,
     });
   };
@@ -314,8 +355,9 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
   };
 
   const pendingDescription = (() => {
-    if (pending?.kind === "switch") return `Discard unsaved changes in "${file?.name}"?`;
-    if (pending?.kind === "view-toggle") return `Discard unsaved changes in "${file?.name}"?`;
+    if (pending?.kind === "switch" || pending?.kind === "view-toggle" || pending?.kind === "new") {
+      return `Discard unsaved changes in "${file?.name}"?`;
+    }
     if (pending?.kind === "delete") {
       const target = useMarkdownEditor.getState().files.find((f) => f.id === pending.id);
       return `Delete "${target?.name}"? This cannot be undone.`;
@@ -323,65 +365,221 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
     return "";
   })();
 
+  const hiddenFileInput = (
+    <input
+      ref={filePickerRef}
+      type="file"
+      accept=".md,.markdown,.txt,text/markdown,text/plain"
+      className="hidden"
+      onChange={(e) => {
+        const f = e.target.files?.[0];
+        if (f) tryIngest(f);
+        e.target.value = "";
+      }}
+    />
+  );
+
+  const documentPane = !file ? null : mode === "view" ? (
+    <Preview
+      key={`${file.id}:${file.updatedAt}`}
+      content={file.content}
+      panel={panel}
+    />
+  ) : (
+    <Editor
+      ref={editorRef}
+      value={draft ?? ""}
+      onChange={setDraft}
+      onDropFile={onImageDrop}
+      focusOnMount={focusEditorOnMount}
+      onEscape={fullscreen ? exitFullscreen : null}
+      panel={panel}
+    />
+  );
+
   const content = (
     <>
       {!file ? (
-        <div className={cn("space-y-6", !panel && "py-2")}>
-          <div className="flex justify-center">
-            <Dropzone onPick={tryIngest} variant="empty" panel={panel} />
-          </div>
-          {files.length > 0 && (
-            <div className="mx-auto w-full max-w-md space-y-3">
-              <div className="flex items-center justify-between px-1">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Recent
-                </h2>
-                <span className="text-xs tabular-nums text-muted-foreground/70">
-                  {files.length}/10
-                </span>
-              </div>
-              <ul className="space-y-1">
-                {files.slice(0, 5).map((f) => (
-                  <li key={f.id}>
-                    <button
-                      type="button"
-                      onClick={() => selectFile(f.id)}
-                      className={cn(
-                        "flex min-h-touch w-full items-center gap-3 rounded-md px-3 py-2",
-                        "text-left text-sm text-muted-foreground hover:bg-muted/80",
-                        "hover:text-foreground focus-visible:outline-none focus-visible:ring-2",
-                        "focus-visible:ring-ring",
-                      )}
-                    >
-                      <FileText className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden />
-                      <span className="min-w-0 flex-1 truncate font-medium text-foreground">
-                        {f.name}
-                      </span>
-                      <span className="shrink-0 text-xs text-muted-foreground/70">
-                        {formatDistanceToNow(f.updatedAt, { addSuffix: true })}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+        panel ? (
+          <div className="space-y-6">
+            <div className="flex justify-center">
+              <Dropzone onPick={tryIngest} variant="empty" panel />
             </div>
-          )}
-        </div>
+            {files.length > 0 && (
+              <div className="mx-auto w-full max-w-md space-y-3">
+                <div className="flex items-center justify-between px-1">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Recent
+                  </h2>
+                  <span className="text-xs tabular-nums text-muted-foreground/70">
+                    {files.length}/10
+                  </span>
+                </div>
+                <ul className="space-y-1">
+                  {files.slice(0, 5).map((f) => (
+                    <li key={f.id}>
+                      <button
+                        type="button"
+                        onClick={() => selectFile(f.id)}
+                        className={cn(
+                          "flex min-h-touch w-full items-center gap-3 rounded-md px-3 py-2",
+                          "text-left text-sm text-muted-foreground hover:bg-muted/80",
+                          "hover:text-foreground focus-visible:outline-none focus-visible:ring-2",
+                          "focus-visible:ring-ring",
+                        )}
+                      >
+                        <FileText className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden />
+                        <span className="min-w-0 flex-1 truncate font-semibold text-foreground">
+                          {f.name}
+                        </span>
+                        <span className="shrink-0 text-xs text-muted-foreground/70">
+                          {formatDistanceToNow(f.updatedAt, { addSuffix: true })}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div
+            className={cn(
+              "flex w-full flex-1 flex-col items-center justify-center",
+              "px-4 pt-24 pb-10 text-center sm:px-6",
+            )}
+          >
+            <div className="mx-auto flex w-full max-w-lg flex-col items-center space-y-6">
+              <div className="space-y-2.5">
+                <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+                  Markdown
+                </h1>
+                <p className="text-sm text-muted-foreground sm:text-base">
+                  Read, write, and export Markdown right in your browser.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <Button
+                  type="button"
+                  size="lg"
+                  onClick={onNewFile}
+                  className="min-h-touch gap-2 rounded-full px-6"
+                >
+                  <FilePlus2 className="size-4 shrink-0" aria-hidden />
+                  New document
+                </Button>
+                <Button
+                  type="button"
+                  size="lg"
+                  variant="outline"
+                  onClick={onPickFile}
+                  className="min-h-touch gap-2 rounded-full bg-background/70 px-6 backdrop-blur-sm"
+                >
+                  <Upload className="size-4 shrink-0" aria-hidden />
+                  Open file
+                </Button>
+              </div>
+
+              <p className="text-xs text-muted-foreground/80">
+                Or drop a .md, .markdown, or .txt file anywhere (up to 5 MB)
+              </p>
+
+              {files.length > 0 && (
+                <div className="w-full max-w-md pt-4 text-left">
+                  <div className="mb-2 flex items-center justify-between px-2">
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Recent
+                    </h2>
+                    <span className="text-xs tabular-nums text-muted-foreground/70">
+                      {files.length}/10
+                    </span>
+                  </div>
+                  <ScrollFadeArea className="max-h-60">
+                    <ul className="divide-y divide-border/50">
+                      {files.map((f) => (
+                        <li key={f.id} className="group relative flex items-center">
+                          <button
+                            type="button"
+                            onClick={() => selectFile(f.id)}
+                            className={cn(
+                              "flex min-h-touch min-w-0 flex-1 items-center gap-3 rounded-lg",
+                              "px-2.5 py-2 pr-12 text-left text-sm text-muted-foreground",
+                              "transition-colors hover:bg-muted/60 hover:text-foreground",
+                              "focus-visible:outline-none focus-visible:ring-2",
+                              "focus-visible:ring-ring",
+                            )}
+                          >
+                            <FileText
+                              className="size-4 shrink-0 text-muted-foreground/70"
+                              aria-hidden
+                            />
+                            <span className="min-w-0 flex-1 truncate font-semibold text-foreground">
+                              {f.name}
+                            </span>
+                            <span className="shrink-0 text-xs text-muted-foreground/70">
+                              {formatDistanceToNow(f.updatedAt, { addSuffix: true })}
+                            </span>
+                          </button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Delete ${f.name}`}
+                            className="absolute right-0 top-1/2 size-11 -translate-y-1/2"
+                            onClick={() => onDelete(f.id)}
+                          >
+                            <X className="size-3.5" aria-hidden />
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  </ScrollFadeArea>
+                </div>
+              )}
+
+              <p className="pt-4 text-xs text-muted-foreground/70">
+                Saved only on this device. Preview may load linked images from other sites.
+              </p>
+            </div>
+          </div>
+        )
       ) : (
         <div
           className={cn(
-            "grid min-w-0 gap-4",
-            sidebarOpen && !fullscreen && (panel
-              ? "md:grid-cols-[10rem_minmax(0,1fr)]"
-              : "md:grid-cols-[13rem_minmax(0,1fr)]"),
+            panel ? "grid min-w-0 gap-4" : "flex w-full min-w-0 flex-1 flex-col",
+            panel && sidebarOpen && !fullscreen && "md:grid-cols-[10rem_minmax(0,1fr)]",
           )}
+          onWheel={onWorkspaceWheel}
         >
-          {!fullscreen && <Sidebar onSelect={onSelect} onDelete={onDelete} panel={panel} />}
-          <div ref={inlineRef} className={cn(
-            "min-w-0",
-            panel ? "h-[clamp(20rem,65dvh,44rem)]" : "h-[clamp(24rem,72dvh,56rem)]",
-          )}>
-            <div ref={setWorkspace} className="h-full min-w-0" />
+          {panel && !fullscreen && (
+            <Sidebar
+              onSelect={onSelect}
+              onDelete={onDelete}
+              onNewFile={onNewFile}
+              onPickFile={onPickFile}
+              panel
+            />
+          )}
+          <div
+            ref={inlineRef}
+            className={cn(
+              "min-w-0",
+              panel
+                ? "h-[clamp(20rem,65dvh,44rem)]"
+                : cn(
+                    // Heights leave room for the one-line site footer (113px below sm, 69px above).
+                    "h-[max(30rem,calc(100dvh_-_7.125rem))] w-full px-2 pb-2 pt-[6.25rem]",
+                    "sm:h-[max(30rem,calc(100dvh_-_4.375rem))] sm:px-6 sm:pb-4",
+                  ),
+            )}
+          >
+            <div
+              ref={setWorkspace}
+              className={cn(
+                "h-full min-w-0 overflow-hidden",
+                !panel && !fullscreen && "mx-auto max-w-5xl",
+              )}
+            />
           </div>
           <dialog
             ref={setDialog}
@@ -402,17 +600,24 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
               aria-label="Markdown workspace"
               className={cn(
                 "flex h-full min-w-0 flex-col",
-                panel ? "overflow-hidden bg-term-bg text-term-fg" : "bg-card",
-                fullscreen && !panel && "dark:bg-background",
-                !fullscreen && (panel
-                  ? "rounded-md border border-term-surface2"
-                  : "rounded-xl border shadow-sm"),
+                panel
+                  ? cn(
+                      "overflow-hidden bg-term-bg text-term-fg",
+                      !fullscreen && "rounded-md border border-term-surface2",
+                    )
+                  : cn(
+                      "overflow-hidden text-card-foreground",
+                      fullscreen
+                        ? "bg-background"
+                        : "rounded-2xl border bg-card shadow-sm dark:shadow-none",
+                    ),
               )}
               onKeyDown={(e) => {
                 const target = e.target instanceof HTMLElement ? e.target : null;
-                if (!panel || !target || target.closest("[role=menu]")) return;
+                if (!target || target.closest("[role=menu]")) return;
                 const action = markdownWorkspaceShortcut(e.nativeEvent, editing);
                 if (!action) return;
+                if (!panel && action === "fullscreen") return;
                 e.preventDefault();
                 if (e.repeat) return;
                 if (action === "save") saveDocument();
@@ -457,53 +662,86 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
                   </Button>
                 </div>
               )}
-              <div className="min-h-0 min-w-0 flex-1">
-                {mode === "view" ? (
-                  <Preview
-                    key={`${file.id}:${file.updatedAt}`}
-                    content={file.content}
-                    panel={panel}
-                  />
-                ) : (
-                  <Editor
-                    ref={editorRef}
-                    value={draft ?? ""}
-                    onChange={setDraft}
-                    onDropFile={onImageDrop}
-                    focusOnMount={focusEditorOnMount}
-                    onEscape={fullscreen ? exitFullscreen : null}
-                  />
-                )}
-              </div>
-              <div className={cn(
-                "flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-x-3 border-t",
-                "px-3 py-1.5 text-xs print:hidden",
-                panel ? "border-term-surface2 font-mono text-term-muted" : "text-muted-foreground",
-              )}>
-                <span role="status">{dirty ? "Unsaved changes" : "Saved on this device"}</span>
-                {panel && (
+              {panel ? (
+                <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{documentPane}</div>
+              ) : (
+                <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+                  {!fullscreen && (
+                    <Sidebar
+                      onSelect={onSelect}
+                      onDelete={onDelete}
+                      onNewFile={onNewFile}
+                      onPickFile={onPickFile}
+                      panel={false}
+                    />
+                  )}
+                  <div className="h-full min-h-0 min-w-0 flex-1">{documentPane}</div>
+                </div>
+              )}
+              {panel ? (
+                <div
+                  className={cn(
+                    "flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-x-3",
+                    "border-t border-term-surface2 px-3 py-1.5 font-mono text-xs text-term-muted",
+                    "print:hidden",
+                  )}
+                >
+                  <span role="status">{dirty ? "Unsaved changes" : "Saved on this device"}</span>
                   <span className="hidden sm:inline">
                     {editing ? "Ctrl/⌘+S save · Ctrl/⌘+F find" : "Alt+Enter full screen"}
                   </span>
-                )}
-              </div>
+                </div>
+              ) : (
+                <div
+                  className={cn(
+                    "flex h-10 min-w-0 shrink-0 items-center gap-3 border-t px-3 sm:px-4",
+                    "text-xs text-muted-foreground print:hidden",
+                  )}
+                >
+                  <span role="status" className="flex min-w-0 items-center gap-1.5">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "size-1.5 shrink-0 rounded-full",
+                        dirty ? "bg-primary" : "bg-emerald-500",
+                      )}
+                    />
+                    <span className="truncate">
+                      {dirty ? "Unsaved changes" : "Saved on this device"}
+                    </span>
+                  </span>
+                  <span className="ml-auto flex shrink-0 items-center gap-2 tabular-nums">
+                    <span>{words} {words === 1 ? "word" : "words"}</span>
+                    {words > 0 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{readingMinutes} min read</span>
+                      </>
+                    )}
+                  </span>
+                  {editing && (
+                    <span className="hidden shrink-0 items-center gap-1.5 border-l pl-3 md:flex">
+                      <kbd
+                        className={cn(
+                          "rounded border bg-muted px-1.5 py-px font-mono text-[10px]",
+                          "text-foreground/80",
+                        )}
+                      >
+                        Ctrl/⌘ S
+                      </kbd>
+                      to save
+                    </span>
+                  )}
+                </div>
+              )}
               <Dropzone onPick={() => {}} variant="overlay" visible={fullscreen && dragOver} />
-              <input
-                ref={filePickerRef}
-                type="file"
-                accept=".md,.markdown,.txt,text/markdown,text/plain"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) tryIngest(f);
-                  e.target.value = "";
-                }}
-              />
             </section>,
             workspace,
           )}
         </div>
       )}
+
+      {hiddenFileInput}
 
       <Dropzone onPick={() => {}} variant="overlay" visible={!fullscreen && dragOver} />
 
@@ -548,21 +786,5 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
     );
   }
 
-  return (
-    <div className="mx-auto max-w-5xl space-y-5 pt-20 pb-10 sm:space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Markdown
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Read or edit a Markdown file, then download it as Markdown or HTML, or print it to PDF.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Editing and export happen on your device. Preview may load linked images from other sites.
-        </p>
-      </div>
-
-      {content}
-    </div>
-  );
+  return <div className="flex w-full flex-1 flex-col">{content}</div>;
 }

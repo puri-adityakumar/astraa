@@ -1,6 +1,7 @@
 import { ThemeProvider } from "@/components/theme-provider";
 import { Navigation } from "@/components/navigation";
 import { SiteFooter } from "@/components/site-footer";
+import { SiteMain } from "@/components/site-main";
 import { PageTransition } from "@/components/ui/page-transition";
 import { SkipLink } from "@/components/skip-link";
 import { WebDitherBackground } from "@/components/web-dither-background";
@@ -26,11 +27,13 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
         <WebDitherBackground />
         <SkipLink />
         <Navigation />
-        <main id="main-content" className="relative flex-1 w-full" tabIndex={-1}>
-          <PageTransition type="fade">
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12">
-              {children}
-            </div>
+        <main
+          id="main-content"
+          className="relative flex w-full flex-1 flex-col"
+          tabIndex={-1}
+        >
+          <PageTransition type="fade" className="flex flex-1 flex-col">
+            <SiteMain>{children}</SiteMain>
           </PageTransition>
         </main>
         <SiteFooter />

@@ -129,6 +129,37 @@ describe("markdown-editor store (v3)", () => {
     expect(s.mode).toBe("view");
   });
 
+  it("createFile creates a unique untitled file in edit mode", () => {
+    const { createFile } = useMarkdownEditor.getState();
+    createFile();
+    let s = useMarkdownEditor.getState();
+    expect(s.files).toHaveLength(1);
+    expect(s.files[0]?.name).toBe("untitled.md");
+    expect(s.files[0]?.content).toBe("");
+    expect(s.currentId).toBe(s.files[0]?.id);
+    expect(s.mode).toBe("edit");
+    expect(s.draft).toBe("");
+
+    createFile();
+    s = useMarkdownEditor.getState();
+    expect(s.files).toHaveLength(2);
+    expect(s.files[0]?.name).toBe("untitled-2.md");
+    expect(s.currentId).toBe(s.files[0]?.id);
+    expect(s.mode).toBe("edit");
+  });
+
+  it("createFile respects custom name/content and max file cap", () => {
+    const { createFile } = useMarkdownEditor.getState();
+    for (let i = 0; i < 11; i += 1) {
+      createFile(`doc-${i}.md`, `# doc ${i}`);
+    }
+    const s = useMarkdownEditor.getState();
+    expect(s.files).toHaveLength(10);
+    expect(s.files[0]?.name).toBe("doc-10.md");
+    expect(s.draft).toBe("# doc 10");
+    expect(s.files.map((f) => f.name)).not.toContain("doc-0.md");
+  });
+
   it("toggleSidebar flips flag", () => {
     expect(useMarkdownEditor.getState().sidebarOpen).toBe(false);
     useMarkdownEditor.getState().toggleSidebar();
