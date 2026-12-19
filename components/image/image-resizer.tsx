@@ -293,9 +293,6 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
         <p className="text-base text-muted-foreground">
           Upload and resize your images with format options.
         </p>
-        <p className="text-xs text-muted-foreground">
-          All processing happens locally in your browser
-        </p>
       </header>
       <Card className="min-w-0 border-border bg-card p-4 sm:p-6">
         <form

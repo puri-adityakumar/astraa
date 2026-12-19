@@ -176,7 +176,6 @@ export function UnitConverterClient({ variant = "page" }: UnitConverterClientPro
         <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">
           Convert measurements across length, temperature, time and more.
         </p>
-        <p className="text-xs text-muted-foreground">All processing happens locally in your browser</p>
       </header>
       <div className="grid items-start gap-3 md:grid-cols-[12rem_minmax(0,1fr)] md:gap-8">
         {categories}

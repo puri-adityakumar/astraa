@@ -34,24 +34,66 @@ function restoreLauncher(): void {
   (target ?? document.getElementById("main-content"))?.focus();
 }
 
-function Illustration({ item }: { item: ContentItem }) {
-  if (!item.path.startsWith("/tools/")) {
+function foldoutHref(path: string): string | null {
+  const [, section, slug] = path.split("/");
+  if (!slug || (section !== "tools" && section !== "games")) return null;
+  return `/assets/foldout/${section}.svg#${slug}`;
+}
+
+function Illustration({ item, animated }: { item: ContentItem; animated: boolean }) {
+  const href = foldoutHref(item.path);
+  if (!href) {
     return <item.icon aria-hidden="true" className="size-7 text-primary sm:size-8" />;
   }
 
   return (
-    <svg
+    <span
       aria-hidden="true"
-      viewBox="0 0 72 64"
-      fill="none"
-      stroke="#152457"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="-ml-0.5 h-8 w-9 -translate-y-1.5 sm:h-9 sm:w-[42px]"
+      className={cn(
+        "relative -ml-0.5 inline-flex origin-bottom-left -translate-y-1.5",
+        animated && [
+          "transition-[transform,filter] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
+          "group-hover:-translate-y-2.5 group-hover:scale-[1.15]",
+          "group-hover:drop-shadow-[0_5px_3px_rgb(21_36_87/0.25)]",
+          "group-focus-visible:-translate-y-2.5 group-focus-visible:scale-[1.15]",
+        ],
+      )}
     >
-      <use href={`/assets/foldout/tools.svg#${item.path.slice("/tools/".length)}`} />
-    </svg>
+      <svg
+        viewBox="0 0 72 64"
+        fill="none"
+        stroke="#152457"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={cn(
+          "h-8 w-9 sm:h-9 sm:w-[42px]",
+          animated && [
+            "origin-[50%_85%]",
+            "group-hover:animate-foldout-wiggle group-focus-visible:animate-foldout-wiggle",
+          ],
+        )}
+      >
+        <use href={href} />
+      </svg>
+      {animated && (
+        <svg
+          viewBox="0 0 14 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          className={cn(
+            "absolute -right-3 -top-2.5 h-4 w-3.5 text-primary opacity-0 [stroke-dasharray:1]",
+            "group-hover:animate-foldout-burst group-focus-visible:animate-foldout-burst",
+          )}
+        >
+          <path pathLength={1} d="M1 11 2.2 4" />
+          <path pathLength={1} d="m3.5 12.5 5-5" />
+          <path pathLength={1} d="m5 15 7-1.2" />
+        </svg>
+      )}
+    </span>
   );
 }
 
@@ -78,7 +120,7 @@ export function ContentGrid({ items, emptyMessage = "No items found" }: ContentG
             )}
           >
             <div className="flex h-7 items-start justify-between sm:h-8">
-              <Illustration item={item} />
+              <Illustration item={item} animated={!reducedMotion && !item.comingSoon} />
               <div className="flex gap-2">
                 {item.wip && <Badge variant="secondary">Work in Progress</Badge>}
                 {item.comingSoon && <Badge variant="secondary">Coming Soon</Badge>}

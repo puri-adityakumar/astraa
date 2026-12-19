@@ -184,19 +184,7 @@ export const metadata: Metadata = {
 }
 
 export default function MyToolPage() {
-  const lastUpdated = new Date().toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
-
-  return (
-    <>
-      <MyToolClient />
-      <p className="text-xs text-muted-foreground text-center mt-4">
-        Last updated: {lastUpdated}
-      </p>
-    </>
-  );
+  return <MyToolClient />;
 }
 ```
 
@@ -290,7 +278,7 @@ Before turning a design/spec into an implementation plan, walk through these che
 ### Design uniformity
 - Layout matches other tools — centered card (`max-w-2xl mx-auto`) is the default; any divergence is justified in the spec
 - Reuses `components/ui/*` primitives (Button, Card, AlertDialog, Tooltip, Toast) before introducing new ones
-- Includes heading + tagline + "All processing happens locally in your browser" line where applicable
+- Includes heading + concise tagline
 - Animations use `lib/animations/variants.ts` and `useReducedMotion()`
 - Dark/light follows `next-themes` and HSL semantic tokens (`background`, `foreground`, `primary`, `muted`, `border`)
 

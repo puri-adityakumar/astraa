@@ -198,6 +198,18 @@ const config: Config = {
         from: { opacity: '0', transform: 'scale(0.9)' },
         to: { opacity: '1', transform: 'scale(1)' },
       },
+      "foldout-wiggle": {
+        "0%, 100%": { transform: "rotate(0)" },
+        "20%": { transform: "rotate(-12deg)" },
+        "40%": { transform: "rotate(9deg)" },
+        "60%": { transform: "rotate(-5deg)" },
+        "80%": { transform: "rotate(2deg)" },
+      },
+      "foldout-burst": {
+        "0%": { opacity: "1", "stroke-dashoffset": "1" },
+        "55%": { opacity: "1", "stroke-dashoffset": "0" },
+        "100%": { opacity: "0", "stroke-dashoffset": "-1" },
+      },
     },
     animation: {
       'accordion-down': 'accordion-down 0.2s ease-out',
@@ -212,6 +224,8 @@ const config: Config = {
       'bounce-slow': 'bounce 3s ease-in-out infinite',
       "shimmer-slide": "shimmer-slide var(--speed) ease-in-out infinite alternate",
       "spin-around": "spin-around calc(var(--speed) * 2) infinite linear",
+      "foldout-wiggle": "foldout-wiggle 0.7s cubic-bezier(0.36, 0.07, 0.19, 0.97) both",
+      "foldout-burst": "foldout-burst 0.55s ease-out 0.1s both",
     },
   },
   plugins: [require('tailwindcss-animate'), require('@tailwindcss/typography')],

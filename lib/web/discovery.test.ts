@@ -11,6 +11,7 @@ import { LandingNavigation } from "@/components/home/landing-navigation";
 import { SearchButton } from "@/components/command-menu";
 import { ExploreClient } from "@/components/explore/explore-client";
 import { ToolsClient } from "@/components/tools/tools-client";
+import { Footer } from "@/components/footer";
 
 describe("Web discovery", () => {
   it.each([ExploreClient, ToolsClient])(
@@ -52,6 +53,37 @@ describe("Web discovery", () => {
     expect(header).not.toContain("<span>Switch to Terminal</span>");
   });
 
+  it("keeps the footer to socials, contact and the roadmap, changelog and privacy links", () => {
+    const footer = renderToStaticMarkup(createElement(Footer));
+    for (const [href, label] of [
+      ["https://x.com/astraadottech", "astraa on X"],
+      ["https://t.me/astraadottech", "astraa on Telegram"],
+      ["https://github.com/puri-adityakumar/astraa", "astraa on GitHub"],
+    ]) {
+      const link = footer.match(new RegExp(`<a [^>]*href="${href}"[^>]*>`))?.[0];
+      expect(link).toContain(`aria-label="${label}"`);
+      expect(link).toContain('target="_blank"');
+      expect(link).toContain('rel="noopener noreferrer"');
+    }
+    expect(footer).toContain('href="mailto:contact@astraa.tech"');
+    expect(footer).toMatch(/href="https:\/\/astraa.notion.site\/roadmap"[^>]*>roadmap<\/a>/);
+    expect(footer).toMatch(/href="https:\/\/astraa.notion.site\/changelog"[^>]*>changelog<\/a>/);
+    expect(footer).toMatch(/<a [^>]*href="\/privacy"[^>]*>privacy<\/a>/);
+    expect(footer).not.toMatch(/>\s*Docs\s*</);
+    expect(footer).not.toContain("Contributed by");
+    expect(footer).not.toContain("<img");
+  });
+
+  it("renders the compact one-line footer without the logo or social row", () => {
+    const footer = renderToStaticMarkup(createElement(Footer, { variant: "compact" }));
+    expect(footer).not.toContain('aria-label="Astraa home"');
+    expect(footer).not.toContain('aria-label="astraa on GitHub"');
+    expect(footer).toContain('href="mailto:contact@astraa.tech"');
+    expect(footer).toMatch(/<a [^>]*href="\/privacy"[^>]*>privacy<\/a>/);
+    expect(footer).toMatch(/href="https:\/\/astraa.notion.site\/roadmap"[^>]*>roadmap<\/a>/);
+    expect(footer).toMatch(/href="https:\/\/astraa.notion.site\/changelog"[^>]*>changelog<\/a>/);
+  });
+
   it("shows the full live directory without turning gated items into clickable links", () => {
     const items = [...tools, ...games];
     const grid = renderToStaticMarkup(createElement(ContentGrid, { items }));
@@ -63,12 +95,16 @@ describe("Web discovery", () => {
     expect(grid).not.toContain('href="#"');
   });
 
-  it("provides artwork for each displayed Foldout tool icon", () => {
-    const asset = new URL("../../public/assets/foldout/tools.svg", import.meta.url);
-    const svg = readFileSync(asset, "utf8");
-    const grid = renderToStaticMarkup(createElement(ContentGrid, { items: tools }));
-    const uses = [...grid.matchAll(/<use href="\/assets\/foldout\/tools.svg#([^"]+)"/g)];
-    expect(uses).toHaveLength(tools.length);
-    for (const [, id] of uses) expect(svg).toContain(`<symbol id="${id}"`);
-  });
+  it.each([["tools", tools], ["games", games]] as const)(
+    "provides Foldout artwork for each displayed %s icon",
+    (sprite, items) => {
+      const asset = new URL(`../../public/assets/foldout/${sprite}.svg`, import.meta.url);
+      const svg = readFileSync(asset, "utf8");
+      const grid = renderToStaticMarkup(createElement(ContentGrid, { items: [...items] }));
+      const pattern = new RegExp(`<use href="/assets/foldout/${sprite}\\.svg#([^"]+)"`, "g");
+      const uses = [...grid.matchAll(pattern)];
+      expect(uses).toHaveLength(items.length);
+      for (const [, id] of uses) expect(svg).toContain(`<symbol id="${id}"`);
+    },
+  );
 });

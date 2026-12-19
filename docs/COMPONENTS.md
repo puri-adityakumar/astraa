@@ -126,9 +126,8 @@ Minimal navigation for tool and game pages.
 
 **Features:**
 - Compact design for tool focus
-- Theme toggle
-- Home navigation
 - Command menu trigger
+- Back button (theme and terminal switches live only in the home header)
 
 ## Tool Components
 

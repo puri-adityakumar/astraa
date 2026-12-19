@@ -5,17 +5,5 @@ import { CurrencyConverterClient } from "@/components/currency/currency-converte
 export const metadata: Metadata = currencyMetadata;
 
 export default function CurrencyConverterPage() {
-  const lastUpdated = new Date().toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
-
-  return (
-    <>
-      <CurrencyConverterClient />
-      <p className="text-xs text-muted-foreground text-center mt-4">
-        Last updated: {lastUpdated}
-      </p>
-    </>
-  );
+  return <CurrencyConverterClient />;
 }

@@ -49,7 +49,7 @@ graph TB
 app/
 ├── layout.tsx              # Root layout with providers
 ├── (site)/                 # Legacy flavour (classic UI)
-│   ├── layout.tsx          # Legacy nav, footer, container
+│   ├── layout.tsx          # Legacy nav, container, scoped footer (full or one-line)
 │   ├── page.tsx            # Landing page
 │   ├── tools/              # Tool pages (password, hash, currency, text, image,
 │   │                       #   units, calculator, json, sql, music, …)

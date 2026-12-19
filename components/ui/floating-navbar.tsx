@@ -8,8 +8,6 @@ import { useReducedMotion } from "@/lib/animations/hooks";
 import { cn } from "@/lib/utils";
 import { SearchButton, type SearchTriggerProps } from "@/components/command-menu";
 import { Logo } from "@/components/logo";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { TryTerminalButton } from "@/components/try-terminal";
 import { Button } from "@/components/ui/button";
 
 export function FloatingNav({ onSearch }: SearchTriggerProps) {
@@ -47,13 +45,15 @@ export function FloatingNav({ onSearch }: SearchTriggerProps) {
     >
       <Logo compact className="max-[319px]:hidden" />
       <SearchButton onSearch={onSearch} floating />
-      <div className="flex shrink-0 items-center xs:gap-2">
-        <ThemeToggle />
-        <TryTerminalButton compact />
-        <Button variant="ghost" size="icon" onClick={() => router.back()} aria-label="Go back">
-          <ArrowLeft aria-hidden="true" />
-        </Button>
-      </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => router.back()}
+        aria-label="Go back"
+        className="min-h-touch min-w-touch shrink-0"
+      >
+        <ArrowLeft aria-hidden="true" />
+      </Button>
     </nav>
   );
 }

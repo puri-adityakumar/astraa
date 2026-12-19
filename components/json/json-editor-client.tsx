@@ -206,12 +206,6 @@ export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
             {" "}Edit in Text or Tree, convert to YAML, CSV or Markdown, or generate types and schemas.
           </span>
         </p>
-        <p className={cn(
-          "text-xs text-muted-foreground",
-          "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:sr-only",
-        )}>
-          All processing happens locally in your browser
-        </p>
       </div>
 
       <JsonTerminalProvider>

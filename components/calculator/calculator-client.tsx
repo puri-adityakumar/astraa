@@ -254,9 +254,6 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
         <p className="max-w-2xl text-lg text-muted-foreground">
           Type an expression or use the keypad. Press Enter or = to save the answer.
         </p>
-        <p className="text-xs text-muted-foreground">
-          All processing happens locally in your browser
-        </p>
       </div>
       {keypad}
     </div>

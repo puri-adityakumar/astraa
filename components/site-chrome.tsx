@@ -1,11 +1,12 @@
 import { ThemeProvider } from "@/components/theme-provider";
 import { Navigation } from "@/components/navigation";
-import { Footer } from "@/components/footer";
+import { SiteFooter } from "@/components/site-footer";
 import { PageTransition } from "@/components/ui/page-transition";
 import { SkipLink } from "@/components/skip-link";
 
 /**
  * Legacy site chrome (theme context, background, nav, main container, footer).
+ * Full footer on home/directory/privacy; one-line footer on tools/games (lib/web/footer.ts).
  * Shared by app/(site)/layout.tsx and app/not-found.tsx so 404s keep the
  * standard look even though they render outside the (site) route group.
  */
@@ -27,7 +28,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             </div>
           </PageTransition>
         </main>
-        <Footer />
+        <SiteFooter />
       </div>
     </ThemeProvider>
   );

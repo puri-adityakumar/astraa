@@ -215,7 +215,7 @@ export function SnippetGeneratorClient({
       <header className="mb-6 border-b pb-5">
         <h1 className="text-fluid-xl font-semibold">Code Snippet Generator</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Make shareable code or screenshot images. All processing happens locally in your browser.
+          Make shareable code or screenshot images.
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <ModeToggle />
