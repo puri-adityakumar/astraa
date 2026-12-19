@@ -219,6 +219,7 @@ Merging development branch to main for release v<VERSION>
 - [ ] All CI checks passing
 - [ ] Tested on mobile and desktop
 - [ ] Build successful
+- [ ] `CHANGELOG.md` updated
 - [ ] Documentation updated (if needed)
 ```
 

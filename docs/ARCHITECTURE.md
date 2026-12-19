@@ -55,6 +55,7 @@ app/
 │   │                       #   units, calculator, json, sql, music, …)
 │   ├── games/              # Game pages (including Wayfinder at /games/pacman)
 │   ├── explore/            # Activity feed
+│   ├── changelog/          # Release notes rendered from CHANGELOG.md
 │   └── privacy/            # Privacy policy
 ├── terminal/               # Terminal flavour (default; never visible in the URL)
 │   ├── layout.tsx          # Terminal chrome and colour schemes
@@ -107,6 +108,7 @@ graph LR
         Tools["/tools"]
         Games["/games"]
         Explore["/explore"]
+        Changelog["/changelog"]
         Privacy["/privacy"]
     end
 

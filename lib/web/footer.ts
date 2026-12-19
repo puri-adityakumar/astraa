@@ -1,6 +1,13 @@
 export type FooterVariant = "full" | "compact";
 
-export const FOOTER_ROUTES: readonly string[] = ["/", "/explore", "/tools", "/games", "/privacy"];
+export const FOOTER_ROUTES: readonly string[] = [
+  "/",
+  "/explore",
+  "/tools",
+  "/games",
+  "/changelog",
+  "/privacy",
+];
 
 const COMPACT_FOOTER_RE = /^\/(?:tools|games)\/[^/?#]+$/;
 

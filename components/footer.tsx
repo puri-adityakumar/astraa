@@ -42,9 +42,9 @@ const SOCIAL_LINKS = [
   },
 ];
 
-const EXTERNAL_LINKS = [
-  { href: "https://astraa.notion.site/roadmap", label: "roadmap" },
-  { href: "https://astraa.notion.site/changelog", label: "changelog" },
+const FOOTER_LINKS = [
+  { href: "/changelog", label: "changelog" },
+  { href: "/privacy", label: "privacy" },
 ];
 
 const TEXT_LINK = cn(
@@ -116,18 +116,13 @@ export function Footer({ variant = "full" }: FooterProps): React.JSX.Element {
           </div>
           <nav aria-label="Footer">
             <ul className="flex flex-wrap items-center gap-x-6">
-              {EXTERNAL_LINKS.map(({ href, label }) => (
+              {FOOTER_LINKS.map(({ href, label }) => (
                 <li key={href}>
-                  <a href={href} target="_blank" rel="noopener noreferrer" className={TEXT_LINK}>
+                  <Link href={href} className={TEXT_LINK}>
                     {label}
-                  </a>
+                  </Link>
                 </li>
               ))}
-              <li>
-                <Link href="/privacy" className={TEXT_LINK}>
-                  privacy
-                </Link>
-              </li>
             </ul>
           </nav>
         </div>

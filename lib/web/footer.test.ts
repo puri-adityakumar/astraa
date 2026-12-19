@@ -4,17 +4,24 @@ import { FOOTER_ROUTES, footerVariant } from "./footer";
 
 describe("footerVariant", () => {
   it("lists only the home and directory/info routes for the full footer", () => {
-    expect([...FOOTER_ROUTES]).toEqual(["/", "/explore", "/tools", "/games", "/privacy"]);
+    expect([...FOOTER_ROUTES]).toEqual([
+      "/",
+      "/explore",
+      "/tools",
+      "/games",
+      "/changelog",
+      "/privacy",
+    ]);
   });
 
-  it.each(["/", "/explore", "/tools", "/games", "/privacy"])(
+  it.each(["/", "/explore", "/tools", "/games", "/changelog", "/privacy"])(
     "returns full on %s",
     (path) => {
       expect(footerVariant(path)).toBe("full");
     },
   );
 
-  it.each(["/explore/", "/tools/", "/games//", "/privacy/", "//"])(
+  it.each(["/explore/", "/tools/", "/games//", "/changelog/", "/privacy/", "//"])(
     "normalizes the trailing slash in %s",
     (path) => {
       expect(footerVariant(path)).toBe("full");

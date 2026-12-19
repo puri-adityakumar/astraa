@@ -53,7 +53,7 @@ describe("Web discovery", () => {
     expect(header).not.toContain("<span>Switch to Terminal</span>");
   });
 
-  it("keeps the footer to socials, contact and the roadmap, changelog and privacy links", () => {
+  it("keeps the footer to socials, contact and internal changelog and privacy links", () => {
     const footer = renderToStaticMarkup(createElement(Footer));
     for (const [href, label] of [
       ["https://x.com/astraadottech", "astraa on X"],
@@ -66,9 +66,10 @@ describe("Web discovery", () => {
       expect(link).toContain('rel="noopener noreferrer"');
     }
     expect(footer).toContain('href="mailto:contact@astraa.tech"');
-    expect(footer).toMatch(/href="https:\/\/astraa.notion.site\/roadmap"[^>]*>roadmap<\/a>/);
-    expect(footer).toMatch(/href="https:\/\/astraa.notion.site\/changelog"[^>]*>changelog<\/a>/);
+    expect(footer).toMatch(/<a [^>]*href="\/changelog"[^>]*>changelog<\/a>/);
     expect(footer).toMatch(/<a [^>]*href="\/privacy"[^>]*>privacy<\/a>/);
+    expect(footer).not.toContain("roadmap");
+    expect(footer).not.toContain("notion.site");
     expect(footer).not.toMatch(/>\s*Docs\s*</);
     expect(footer).not.toContain("Contributed by");
     expect(footer).not.toContain("<img");
@@ -79,9 +80,10 @@ describe("Web discovery", () => {
     expect(footer).not.toContain('aria-label="Astraa home"');
     expect(footer).not.toContain('aria-label="astraa on GitHub"');
     expect(footer).toContain('href="mailto:contact@astraa.tech"');
+    expect(footer).toMatch(/<a [^>]*href="\/changelog"[^>]*>changelog<\/a>/);
     expect(footer).toMatch(/<a [^>]*href="\/privacy"[^>]*>privacy<\/a>/);
-    expect(footer).toMatch(/href="https:\/\/astraa.notion.site\/roadmap"[^>]*>roadmap<\/a>/);
-    expect(footer).toMatch(/href="https:\/\/astraa.notion.site\/changelog"[^>]*>changelog<\/a>/);
+    expect(footer).not.toContain("roadmap");
+    expect(footer).not.toContain("notion.site");
   });
 
   it("shows the full live directory without turning gated items into clickable links", () => {

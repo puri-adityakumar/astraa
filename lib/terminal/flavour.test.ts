@@ -48,6 +48,7 @@ describe("terminalRewritePath", () => {
 
   it("returns null for always-legacy routes and near misses", () => {
     expect(terminalRewritePath("/explore")).toBeNull();
+    expect(terminalRewritePath("/changelog")).toBeNull();
     expect(terminalRewritePath("/privacy")).toBeNull();
     expect(terminalRewritePath("/tool")).toBeNull();
     expect(terminalRewritePath("/toolsfoo")).toBeNull();
