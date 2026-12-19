@@ -1,17 +1,26 @@
 "use client";
 
 import { useId } from "react";
-import { Download, Lock, RotateCcw, Unlock } from "lucide-react";
+import { Check, Copy, Download, Lock, RotateCcw, Unlock } from "lucide-react";
 import { MAX_IMAGE_EDGE } from "@/lib/image/image-utils";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { FormatSelector } from "./format-selector";
 import type { ImageOptions } from "@/lib/image/types";
 
-export type ExportStatus = "idle" | "encoding" | "requested" | "error";
+export type ExportStatus =
+  | "idle"
+  | "encoding"
+  | "requested"
+  | "copying"
+  | "copied"
+  | "error"
+  | "copy-error"
+  | "copy-unsupported";
 
 interface ImageControlsProps {
   panel: boolean;
@@ -29,6 +38,7 @@ interface ImageControlsProps {
   onDimensionChange: (axis: "width" | "height", value: string) => void;
   onLockChange: (locked: boolean) => void;
   onOptionsChange: (options: Partial<ImageOptions>) => void;
+  onCopy: () => void;
   onReset: () => void;
 }
 
@@ -63,6 +73,7 @@ export function ImageControls({
   onDimensionChange,
   onLockChange,
   onOptionsChange,
+  onCopy,
   onReset,
 }: ImageControlsProps) {
   const fieldsId = useId();
@@ -78,6 +89,12 @@ export function ImageControls({
   const newSize = estimatedByteSize === "unavailable" ? "Unavailable"
     : canDownload && estimatedByteSize === null ? "Estimating…"
     : formatBytes(estimatedByteSize);
+  const isBusy = exportStatus === "encoding" || exportStatus === "copying";
+  const isCopied = exportStatus === "copied";
+  const isStatusError =
+    exportStatus === "error"
+    || exportStatus === "copy-error"
+    || exportStatus === "copy-unsupported";
 
   return (
     <div className={cn("min-w-0", panel ? "space-y-3" : "space-y-5")}>
@@ -235,7 +252,7 @@ export function ImageControls({
             </dd>
           </div>
         </dl>
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] gap-2">
           <Button
             type="button"
             variant="outline"
@@ -247,27 +264,63 @@ export function ImageControls({
             <RotateCcw aria-hidden="true" />
             Reset
           </Button>
-          <Button
-            type="submit"
-            disabled={!canDownload}
-            aria-disabled={exportStatus === "encoding" || undefined}
-            className={cn(
-              "min-h-touch px-2",
-              panel && "border border-term-accent bg-[var(--term-soft)] text-[var(--term-strong)]",
-              panel && "hover:bg-term-surface2",
-              panel && TERM_FOCUS,
-            )}
-          >
-            <Download aria-hidden="true" />
-            Download
-          </Button>
+          <Tooltip delayDuration={150}>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onCopy}
+                disabled={!canDownload}
+                aria-disabled={isBusy || undefined}
+                aria-label={isCopied ? "Copied to clipboard" : "Copy to clipboard"}
+                className={cn(
+                  "min-h-touch min-w-touch px-2",
+                  panel && TERM_CONTROL,
+                  isCopied && (
+                    panel ? "text-term-green" : "text-emerald-600 dark:text-emerald-400"
+                  ),
+                )}
+              >
+                {isCopied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              {isCopied ? "Copied to clipboard" : "Copy to clipboard"}
+            </TooltipContent>
+          </Tooltip>
+          <Tooltip delayDuration={150}>
+            <TooltipTrigger asChild>
+              <Button
+                type="submit"
+                disabled={!canDownload}
+                aria-disabled={isBusy || undefined}
+                aria-label="Download image"
+                className={cn(
+                  "min-h-touch min-w-touch px-2",
+                  panel
+                    && "border border-term-accent bg-[var(--term-soft)] text-[var(--term-strong)]",
+                  panel && "hover:bg-term-surface2",
+                  panel && TERM_FOCUS,
+                )}
+              >
+                <Download aria-hidden="true" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Download image</TooltipContent>
+          </Tooltip>
         </div>
         <p role="status" className={cn(
-          "text-xs empty:sr-only", exportStatus === "error" ? error : muted,
+          "text-xs empty:sr-only", isStatusError ? error : muted,
         )}>
           {exportStatus === "encoding" && "Preparing download…"}
           {exportStatus === "requested" && "Download requested."}
+          {exportStatus === "copying" && "Copying image…"}
+          {exportStatus === "copied" && "Copied to clipboard."}
           {exportStatus === "error" && "Could not export. Try a smaller size or another format."}
+          {exportStatus === "copy-unsupported"
+            && "Clipboard copy isn't available in this browser."}
+          {exportStatus === "copy-error"
+            && "Could not copy image. Allow clipboard access or download instead."}
         </p>
       </div>
     </div>

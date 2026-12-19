@@ -4,9 +4,12 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ScanLine, Upload } from "lucide-react";
 import { logError } from "@/lib/error-handler";
 import {
+  CLIPBOARD_IMAGE_FORMAT,
+  copyImageToClipboard,
   downloadImage,
   editDimensions,
   encodeImage,
+  isImageClipboardSupported,
   MAX_IMAGE_EDGE,
   MAX_IMAGE_PIXELS,
   validateDimensions,
@@ -35,6 +38,7 @@ type UploadState =
   };
 
 const EMPTY_DIMENSIONS = { width: "", height: "" };
+const COPIED_RESET_MS = 2000;
 const EDGE_LIMIT = MAX_IMAGE_EDGE.toLocaleString("en-US");
 const PIXEL_LIMIT = MAX_IMAGE_PIXELS.toLocaleString("en-US");
 
@@ -49,14 +53,23 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
 
   const uploadUrl = useRef<string | null>(null);
   const outputRevision = useRef(0);
+  const copiedTimer = useRef<number | null>(null);
   const source = upload.status === "ready" ? upload : null;
   const { dimensions, invalidWidth, invalidHeight, tooManyPixels } = useMemo(
     () => validateDimensions(draft),
     [draft],
   );
 
+  function clearCopiedTimer(): void {
+    if (copiedTimer.current !== null) {
+      window.clearTimeout(copiedTimer.current);
+      copiedTimer.current = null;
+    }
+  }
+
   useEffect(() => () => {
     outputRevision.current += 1;
+    clearCopiedTimer();
     if (uploadUrl.current) URL.revokeObjectURL(uploadUrl.current);
     uploadUrl.current = null;
   }, []);
@@ -78,6 +91,7 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
 
   function invalidateOutput(): void {
     outputRevision.current += 1;
+    clearCopiedTimer();
     setEstimatedSize(null);
     setExportStatus("idle");
   }
@@ -125,8 +139,11 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
 
   async function handleDownload(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (!source || !dimensions || exportStatus === "encoding") return;
+    if (!source || !dimensions || exportStatus === "encoding" || exportStatus === "copying") {
+      return;
+    }
 
+    clearCopiedTimer();
     const revision = outputRevision.current;
     setExportStatus("encoding");
     try {
@@ -139,6 +156,39 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
       if (revision !== outputRevision.current) return;
       setExportStatus("error");
       logError(error, { context: "Image Resizer export" });
+    }
+  }
+
+  async function handleCopy(): Promise<void> {
+    if (!source || !dimensions || exportStatus === "encoding" || exportStatus === "copying") {
+      return;
+    }
+
+    clearCopiedTimer();
+    if (!isImageClipboardSupported()) {
+      setExportStatus("copy-unsupported");
+      return;
+    }
+
+    const revision = outputRevision.current;
+    setExportStatus("copying");
+    try {
+      await copyImageToClipboard(() =>
+        encodeImage(source.image, dimensions, { format: CLIPBOARD_IMAGE_FORMAT, quality: 100 }),
+      );
+      if (revision !== outputRevision.current) return;
+
+      setExportStatus("copied");
+      copiedTimer.current = window.setTimeout(() => {
+        copiedTimer.current = null;
+        if (revision === outputRevision.current) {
+          setExportStatus((current) => (current === "copied" ? "idle" : current));
+        }
+      }, COPIED_RESET_MS);
+    } catch (error) {
+      if (revision !== outputRevision.current) return;
+      setExportStatus("copy-error");
+      logError(error, { context: "Image Resizer clipboard copy" });
     }
   }
 
@@ -240,6 +290,7 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
         invalidateOutput();
         setOptions((current) => ({ ...current, ...changes }));
       }}
+      onCopy={() => void handleCopy()}
       onReset={() => {
         if (!source) return;
         invalidateOutput();
