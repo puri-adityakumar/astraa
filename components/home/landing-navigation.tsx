@@ -1,10 +1,13 @@
 "use client";
 
-import { Compass, Github, Home, Menu, Wrench } from "lucide-react";
+import { Compass, Github, Home, Menu, Star, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { useSiteStats } from "@/hooks/use-site-stats";
 import { cn } from "@/lib/utils";
+import { formatCount } from "@/lib/web/format-count";
+import { GITHUB_REPO_URL } from "@/lib/web/github";
 import { restoreWebFocus } from "@/lib/web/navigation-focus";
 import { SearchButton, type SearchTriggerProps } from "@/components/command-menu";
 import { Logo } from "@/components/logo";
@@ -23,10 +26,29 @@ const MOBILE_LINKS = [
   { href: "/", label: "Home", icon: Home },
   { href: "/explore", label: "Explore", icon: Compass },
   { href: "/tools", label: "Tools Arsenal", icon: Wrench },
-  { href: "/contribute", label: "Contribute", icon: Github },
 ];
 
-function MobileMenu({ onSearch }: SearchTriggerProps) {
+function githubLabel(stars: number | null): string {
+  return stars
+    ? `astraa on GitHub, ${stars.toLocaleString("en-US")} stars`
+    : "astraa on GitHub";
+}
+
+function StarCount({ stars, className }: { stars: number | null; className?: string }) {
+  if (!stars) return null;
+  return (
+    <span className={cn("flex items-center gap-1.5 tabular-nums", className)}>
+      <Star aria-hidden="true" className="size-4 fill-current text-[#3758de]" />
+      {formatCount(stars)}
+    </span>
+  );
+}
+
+interface MobileMenuProps extends SearchTriggerProps {
+  stars: number | null;
+}
+
+function MobileMenu({ onSearch, stars }: MobileMenuProps) {
   const trigger = useRef<HTMLButtonElement>(null);
 
   return (
@@ -70,6 +92,20 @@ function MobileMenu({ onSearch }: SearchTriggerProps) {
               </Button>
             </DialogClose>
           ))}
+          <DialogClose asChild>
+            <Button variant="ghost" className="justify-start gap-3 landscape:px-2" asChild>
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={githubLabel(stars)}
+              >
+                <Github aria-hidden="true" />
+                GitHub
+                <StarCount stars={stars} className="ml-auto" />
+              </a>
+            </Button>
+          </DialogClose>
           <TryTerminalButton
             className="justify-start gap-3 px-4 landscape:col-span-2 landscape:px-2"
           />
@@ -81,6 +117,7 @@ function MobileMenu({ onSearch }: SearchTriggerProps) {
 
 export function LandingNavigation({ onSearch }: SearchTriggerProps) {
   const [scrolled, setScrolled] = useState(false);
+  const stars = useSiteStats()?.stars ?? null;
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
@@ -110,20 +147,29 @@ export function LandingNavigation({ onSearch }: SearchTriggerProps) {
           <SearchButton onSearch={onSearch} />
         </div>
         <div className="flex items-center justify-end gap-2 sm:gap-1 xl:gap-3">
-          <Button variant="ghost" className="hidden px-0 lg:inline-flex xl:px-4" asChild>
-            <Link href="/tools" title="Tools">
-              <Wrench aria-hidden="true" />
-              <span className="sr-only xl:not-sr-only">Tools</span>
-            </Link>
-          </Button>
-          <TryTerminalButton className="hidden sm:inline-flex" />
+          <TryTerminalButton compact className="hidden sm:inline-flex" />
           <ThemeToggle />
-          <Button variant="ghost" size="icon" className="hidden sm:inline-flex" asChild>
-            <Link href="/contribute" aria-label="Contribute on GitHub">
-              <Github aria-hidden="true" />
-            </Link>
-          </Button>
-          <MobileMenu onSearch={onSearch} />
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={githubLabel(stars)}
+            className={cn(
+              "hidden min-h-touch items-center gap-2 rounded-md px-2 font-mono text-xs uppercase",
+              "tracking-wider text-muted-foreground transition-colors hover:text-foreground",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex",
+            )}
+          >
+            <Github aria-hidden="true" className="size-4" />
+            GitHub
+            {stars ? (
+              <>
+                <span aria-hidden="true" className="h-4 w-px bg-border" />
+                <StarCount stars={stars} />
+              </>
+            ) : null}
+          </a>
+          <MobileMenu onSearch={onSearch} stars={stars} />
         </div>
       </div>
     </nav>

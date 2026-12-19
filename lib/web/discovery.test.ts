@@ -7,6 +7,7 @@ import { tools } from "@/lib/tools";
 import { games } from "@/lib/games";
 import { HeroSection } from "@/components/home/hero-section";
 import { ContentGrid } from "@/components/content-grid";
+import { LandingNavigation } from "@/components/home/landing-navigation";
 import { SearchButton } from "@/components/command-menu";
 import { ExploreClient } from "@/components/explore/explore-client";
 import { ToolsClient } from "@/components/tools/tools-client";
@@ -37,6 +38,18 @@ describe("Web discovery", () => {
     expect(button).toContain('aria-label="Search tools and games"');
     expect(button).toContain('aria-haspopup="dialog"');
     expect(button).toContain('aria-keyshortcuts="Control+k Meta+k Control+/ Meta+/"');
+  });
+
+  it("keeps the landing header to search, terminal, theme and the GitHub repo", () => {
+    const header = renderToStaticMarkup(createElement(LandingNavigation, { onSearch: () => {} }));
+    expect(header).not.toContain('href="/contribute"');
+    expect(header).not.toContain('href="/tools"');
+    expect(header).toMatch(
+      /<a [^>]*href="https:\/\/github.com\/puri-adityakumar\/astraa"[^>]*target="_blank"/,
+    );
+    expect(header).toContain('aria-label="astraa on GitHub"');
+    expect(header).toContain('<span class="sr-only">Switch to Terminal</span>');
+    expect(header).not.toContain("<span>Switch to Terminal</span>");
   });
 
   it("shows the full live directory without turning gated items into clickable links", () => {

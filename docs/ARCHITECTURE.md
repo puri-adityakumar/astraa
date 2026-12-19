@@ -55,7 +55,6 @@ app/
 │   │                       #   units, calculator, json, sql, music, …)
 │   ├── games/              # Game pages (including Wayfinder at /games/pacman)
 │   ├── explore/            # Activity feed
-│   ├── contribute/         # Contribution page
 │   └── privacy/            # Privacy policy
 ├── terminal/               # Terminal flavour (default; never visible in the URL)
 │   ├── layout.tsx          # Terminal chrome and colour schemes
@@ -108,7 +107,6 @@ graph LR
         Tools["/tools"]
         Games["/games"]
         Explore["/explore"]
-        Contribute["/contribute"]
         Privacy["/privacy"]
     end
 

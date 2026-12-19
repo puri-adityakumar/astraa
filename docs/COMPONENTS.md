@@ -27,7 +27,6 @@ graph TB
         Games[Games Page]
         ToolPage[Tool Pages]
         Explore[Explore Page]
-        Contribute[Contribute Page]
     end
 
     subgraph Navigation
