@@ -210,6 +210,18 @@ const config: Config = {
         "55%": { opacity: "1", "stroke-dashoffset": "0" },
         "100%": { opacity: "0", "stroke-dashoffset": "-1" },
       },
+      // Box-shadow only: a transform breath would override the nav's
+      // show/hide translate classes.
+      "nav-breathe": {
+        "0%, 100%": {
+          boxShadow:
+            "0 1px 2px 0 rgb(0 0 0 / 0.05), 0 0 0 0 hsl(var(--primary)/0)",
+        },
+        "50%": {
+          boxShadow:
+            "0 1px 2px 0 rgb(0 0 0 / 0.05), 0 0 28px 6px hsl(var(--primary)/0.3)",
+        },
+      },
     },
     animation: {
       'accordion-down': 'accordion-down 0.2s ease-out',
@@ -226,6 +238,7 @@ const config: Config = {
       "spin-around": "spin-around calc(var(--speed) * 2) infinite linear",
       "foldout-wiggle": "foldout-wiggle 0.7s cubic-bezier(0.36, 0.07, 0.19, 0.97) both",
       "foldout-burst": "foldout-burst 0.55s ease-out 0.1s both",
+      "nav-breathe": "nav-breathe 7s ease-in-out infinite",
     },
   },
   plugins: [require('tailwindcss-animate'), require('@tailwindcss/typography')],

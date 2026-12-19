@@ -130,8 +130,13 @@ export function LandingNavigation({ onSearch }: SearchTriggerProps) {
     <nav
       aria-label="Main navigation"
       className={cn(
-        "sticky top-0 z-40 border-b",
-        scrolled ? "bg-background" : "border-transparent",
+        "sticky top-0 z-40 border-b transition-colors",
+        scrolled
+          ? cn(
+            "bg-background/90 border-border/60 backdrop-blur-md",
+            "supports-[backdrop-filter]:bg-background/55",
+          )
+          : "border-transparent",
       )}
     >
       <div

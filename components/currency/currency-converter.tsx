@@ -253,8 +253,7 @@ export function CurrencyConverterClient({ variant = "page" }: { variant?: "page"
           "space-y-1.5",
           compact
             ? "border-t border-term-surface2 pt-2"
-            : "rounded-lg border border-primary/20 border-l-2 border-l-primary"
-              + " bg-primary/5 p-3 sm:p-4",
+            : "rounded-lg border border-primary/20 bg-primary/5 p-3 sm:p-4",
         )}>
           <div className="flex min-h-11 items-center justify-between gap-2">
             <div className="min-w-0">
