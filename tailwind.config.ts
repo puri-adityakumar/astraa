@@ -222,6 +222,14 @@ const config: Config = {
             "0 1px 2px 0 rgb(0 0 0 / 0.05), 0 0 28px 6px hsl(var(--primary)/0.3)",
         },
       },
+      "scroll-hint-down": {
+        "0%, 100%": { transform: "translateY(0)" },
+        "50%": { transform: "translateY(3px)" },
+      },
+      "scroll-hint-up": {
+        "0%, 100%": { transform: "translateY(0)" },
+        "50%": { transform: "translateY(-3px)" },
+      },
     },
     animation: {
       'accordion-down': 'accordion-down 0.2s ease-out',
@@ -239,6 +247,8 @@ const config: Config = {
       "foldout-wiggle": "foldout-wiggle 0.7s cubic-bezier(0.36, 0.07, 0.19, 0.97) both",
       "foldout-burst": "foldout-burst 0.55s ease-out 0.1s both",
       "nav-breathe": "nav-breathe 7s ease-in-out infinite",
+      "scroll-hint-down": "scroll-hint-down 2s ease-in-out infinite",
+      "scroll-hint-up": "scroll-hint-up 2s ease-in-out infinite",
     },
   },
   plugins: [require('tailwindcss-animate'), require('@tailwindcss/typography')],
