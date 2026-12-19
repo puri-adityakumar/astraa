@@ -1,174 +1,122 @@
-"use client"
+import { Github } from "lucide-react";
+import Link from "next/link";
 
-import Link from "next/link"
-import { useState, useEffect, useMemo } from "react"
-import { Github, Twitter, Send } from "lucide-react"
 import { cn } from "@/lib/utils";
-import { focusDirectory } from "@/lib/web/navigation-focus";
-import { Logo } from "@/components/logo"
-import { AvatarCircles } from "@/components/ui/avatar-circles"
+import type { FooterVariant } from "@/lib/web/footer";
+import { GITHUB_REPO_URL } from "@/lib/web/github";
+import { Logo } from "@/components/logo";
 
-interface Contributor {
-  id: number
-  login: string
-  avatar_url?: string | null
-  html_url: string
+function XMark({ className }: { className?: string }): React.JSX.Element {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+    >
+      <path
+        d={
+          "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68" +
+          "l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+        }
+      />
+    </svg>
+  );
 }
 
-export function Footer() {
-  const [contributors, setContributors] = useState<Contributor[]>([])
+const SOCIAL_LINKS = [
+  {
+    href: "https://x.com/adityawaslost",
+    label: "Aditya on X",
+    icon: <XMark className="size-3.5" />,
+  },
+  {
+    href: GITHUB_REPO_URL,
+    label: "astraa on GitHub",
+    icon: <Github aria-hidden="true" className="size-4" />,
+  },
+];
 
-  useEffect(() => {
-    fetch('https://api.github.com/repos/puri-adityakumar/astraa/contributors')
-      .then(res => res.json())
-      .then(data => {
-        if (Array.isArray(data)) {
-          setContributors(data)
-        }
-      })
-      .catch(() => {
-        // Silent fail - avatar will show default
-      })
-  }, [])
+const FOOTER_LINKS = [
+  { href: "/changelog", label: "changelog" },
+  { href: "/privacy", label: "privacy" },
+];
 
-  // Transform contributors for AvatarCircles
-  const avatarUrls = useMemo(() => {
-    if (contributors.length > 0) {
-      return contributors.slice(0, 5).map((c) => ({
-        name: c.login,
-        imageUrl: c.avatar_url,
-        profileUrl: c.html_url,
-      }))
-    }
-    return [{
-      name: "Aditya",
-      imageUrl: "https://github.com/puri-adityakumar.png",
-      profileUrl: "https://github.com/puri-adityakumar",
-    }]
-  }, [contributors])
+const TEXT_LINK = cn(
+  "inline-flex items-center min-h-touch text-muted-foreground rounded-sm transition-colors",
+  "hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+);
 
-  // Calculate remaining contributors count
-  const remainingCount = contributors.length > 5 ? contributors.length - 5 : 0
+interface FooterProps {
+  variant?: FooterVariant;
+}
+
+export function Footer({ variant = "full" }: FooterProps): React.JSX.Element {
+  const isCompact = variant === "compact";
 
   return (
     <footer className="relative w-full">
-      <div className="container px-4 md:px-6 py-6 md:py-8 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between gap-6 md:gap-12">
-          {/* Left Section */}
-          <div className="space-y-3 max-w-md">
-            <div>
-              <Logo className="text-3xl md:text-4xl [&>span:last-child]:text-base md:[&>span:last-child]:text-xl" />
-            </div>
-            <p className="text-muted-foreground text-sm leading-relaxed">
-              A collection of helpful utility tools for developers and creators,
-              built with modern web technologies. Designed for speed,
-              accessibility, and ease of use.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-sm font-semibold text-foreground">Contributed by:</span>
-              <AvatarCircles
-                avatarUrls={avatarUrls}
-                numPeople={remainingCount}
-              />
-            </div>
+      <div
+        className={cn(
+          "mx-auto max-w-7xl px-4 pb-3 sm:px-6 lg:px-8",
+          isCompact ? "pt-2" : "pt-6",
+        )}
+      >
+        {!isCompact && (
+          <div className="flex items-center justify-between gap-4 pb-2">
+            <Logo compact />
+            <ul className="flex items-center -mr-1">
+              {SOCIAL_LINKS.map(({ href, label, icon }) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    className={cn(
+                      "group inline-grid size-11 place-items-center rounded-full",
+                      "focus-visible:outline-none",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "grid place-items-center size-9 text-muted-foreground",
+                        "rounded-full border border-border transition-colors",
+                        "group-hover:border-foreground/30 group-hover:bg-muted",
+                        "group-hover:text-foreground group-focus-visible:ring-2",
+                        "group-focus-visible:ring-ring",
+                      )}
+                    >
+                      {icon}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
-
-          {/* Right Section - Left aligned on mobile, right aligned on desktop */}
-          <div className="flex flex-col gap-2 md:gap-3 items-center md:items-end md:justify-end">
-            {/* Social Icons */}
-            <div className="flex items-center gap-1 [&_a]:grid [&_a]:place-items-center">
-              <Link
-                href="https://github.com/puri-adityakumar/astraa"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="GitHub"
-              >
-                <Github className="h-5 w-5" />
-              </Link>
-              <Link
-                href="https://x.com/astraadottech"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="X (Twitter)"
-              >
-                <Twitter className="h-4 w-4" />
-              </Link>
-              <Link
-                href="https://t.me/astraadottech"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="Telegram"
-              >
-                <Send className="h-5 w-5" />
-              </Link>
-            </div>
-
-            {/* Text Links */}
-            <div
-              className={cn(
-                "flex flex-wrap items-center justify-center gap-x-4 text-sm text-muted-foreground",
-                "md:justify-end md:gap-x-6 [&_a]:inline-flex [&_a]:items-center",
-              )}
-            >
-              <Link
-                href="/explore"
-                onNavigate={() => focusDirectory("/explore")}
-                className="hover:text-primary"
-              >
-                Explore
-              </Link>
-              <Link
-                href="/tools"
-                onNavigate={() => focusDirectory("/tools")}
-                className="hover:text-primary"
-              >
-                Tools
-              </Link>
-              <Link
-                href="https://astraa.notion.site/roadmap"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-foreground transition-colors"
-              >
-                Roadmap
-              </Link>
-              <Link
-                href="https://astraa.notion.site/roadmap"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-foreground transition-colors"
-              >
-                Docs
-              </Link>
-              <Link
-                href="https://astraa.notion.site/changelog"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-foreground transition-colors"
-              >
-                Changelog
-              </Link>
-              <Link
-                href="/privacy"
-                className="hover:text-foreground transition-colors"
-              >
-                Privacy Policy
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Section */}
-        <div className="mt-6 flex justify-center border-t pt-6 md:justify-start">
-          <p className="text-xs md:text-sm text-muted-foreground">
-            &copy; {new Date().getFullYear()} Astraa. All rights reserved.
-          </p>
+        )}
+        <div
+          className={cn(
+            "flex flex-col pt-1 text-xs border-t border-border",
+            "sm:flex-row sm:items-center sm:justify-between",
+          )}
+        >
+          <span className="inline-flex min-h-touch items-center text-muted-foreground">
+            &copy; {new Date().getFullYear()} Astraa
+          </span>
+          <nav aria-label="Footer">
+            <ul className="flex flex-wrap items-center gap-x-6">
+              {FOOTER_LINKS.map(({ href, label }) => (
+                <li key={href}>
+                  <Link href={href} className={TEXT_LINK}>
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </div>
     </footer>
-  )
+  );
 }

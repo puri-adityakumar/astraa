@@ -17,9 +17,10 @@ interface PageTransitionProps {
    * @default "fade"
    */
   type?: "fade" | "slide" | "scale" | "none"
+  className?: string
 }
 
-export function PageTransition({ children, type = "fade" }: PageTransitionProps) {
+export function PageTransition({ children, type = "fade", className }: PageTransitionProps) {
   const pathname = usePathname()
   const shouldReduce = useReducedMotion()
 
@@ -58,6 +59,7 @@ export function PageTransition({ children, type = "fade" }: PageTransitionProps)
         animate={selectedVariant.animate}
         exit={selectedVariant.exit}
         transition={selectedVariant.transition}
+        className={className}
       >
         {children}
       </motion.div>

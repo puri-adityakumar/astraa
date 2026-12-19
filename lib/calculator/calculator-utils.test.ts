@@ -132,4 +132,73 @@ describe("scientificFunctions", () => {
   it("calculates natural log", () => {
     expect(scientificFunctions.ln(Math.E)).toBeCloseTo(1);
   });
+  it("calculates inverse trig in RAD, DEG, and GRAD", () => {
+    expect(evaluateExpression("asin(0.5)", "DEG")).toBe(30);
+    expect(evaluateExpression("acos(0.5)", "DEG")).toBe(60);
+    expect(evaluateExpression("atan(1)", "DEG")).toBe(45);
+    expect(evaluateExpression("asin(1)", "GRAD")).toBe(100);
+    expect(evaluateExpression("acos(-1)", "GRAD")).toBe(200);
+    expect(evaluateExpression("atan(1)", "GRAD")).toBe(50);
+    expect(evaluateExpression("asin(1)", "RAD")).toBeCloseTo(Math.PI / 2);
+    expect(evaluateExpression("asin(2)", "DEG")).toBeNaN();
+    expect(evaluateExpression("acos(-2)", "DEG")).toBeNaN();
+  });
+  it("handles exact special angles and poles in DEG and GRAD", () => {
+    expect(evaluateExpression("sin(30)", "DEG")).toBe(0.5);
+    expect(evaluateExpression("cos(60)", "DEG")).toBe(0.5);
+    expect(evaluateExpression("sin(100)", "GRAD")).toBe(1);
+    expect(evaluateExpression("cos(100)", "GRAD")).toBe(0);
+    expect(evaluateExpression("tan(100)", "GRAD")).toBeNaN();
+    expect(evaluateExpression("tan(50)", "GRAD")).toBe(1);
+    expect(evaluateExpression("sec(0)", "DEG")).toBe(1);
+    expect(evaluateExpression("sec(90)", "DEG")).toBeNaN();
+    expect(evaluateExpression("csc(0)", "DEG")).toBeNaN();
+    expect(evaluateExpression("cot(45)", "DEG")).toBe(1);
+  });
+  it("calculates hyperbolic and inverse hyperbolic functions", () => {
+    expect(evaluateExpression("sinh(0)")).toBe(0);
+    expect(evaluateExpression("cosh(0)")).toBe(1);
+    expect(evaluateExpression("tanh(0)")).toBe(0);
+    expect(evaluateExpression("asinh(sinh(1.5))")).toBeCloseTo(1.5);
+    expect(evaluateExpression("acosh(cosh(2))")).toBeCloseTo(2);
+    expect(evaluateExpression("atanh(tanh(0.5))")).toBeCloseTo(0.5);
+    expect(evaluateExpression("acosh(0.5)")).toBeNaN();
+    expect(formatFiniteResult(evaluateExpression("atanh(1)"))).toBeNull();
+  });
+  it("calculates powers, roots, logs, and rounding", () => {
+    expect(evaluateExpression("sq(0.1)")).toBe(0.01);
+    expect(evaluateExpression("cube(3)")).toBe(27);
+    expect(evaluateExpression("cbrt(-8)")).toBe(-2);
+    expect(evaluateExpression("∛(27)")).toBe(3);
+    expect(evaluateExpression("log2(8)")).toBe(3);
+    expect(evaluateExpression("pow10(3)")).toBe(1000);
+    expect(evaluateExpression("pow2(10)")).toBe(1024);
+    expect(evaluateExpression("exp(0)")).toBe(1);
+    expect(evaluateExpression("floor(3.9)")).toBe(3);
+    expect(evaluateExpression("ceil(3.1)")).toBe(4);
+    expect(evaluateExpression("round(3.5)")).toBe(4);
+  });
+  it("calculates binary scientific operators (mod, yroot, logbase, nCr, nPr)", () => {
+    expect(evaluateExpression("10 mod 3")).toBe(1);
+    expect(evaluateExpression("0.3 mod 0.1")).toBe(0);
+    expect(evaluateExpression("10 mod 0")).toBeNaN();
+    expect(evaluateExpression("27 ʸ√ 3")).toBe(3);
+    expect(evaluateExpression("64 yroot 3")).toBe(4);
+    expect(evaluateExpression("(-8) yroot 3")).toBe(-2);
+    expect(evaluateExpression("-16 yroot 4")).toBe(-2);
+    expect(evaluateExpression("(-16) yroot 4")).toBeNaN();
+    expect(evaluateExpression("8 logᵧ 2")).toBe(3);
+    expect(evaluateExpression("1000 logbase 10")).toBe(3);
+    expect(evaluateExpression("8 logbase 1")).toBeNaN();
+    expect(evaluateExpression("5 nCr 2")).toBe(10);
+    expect(evaluateExpression("5 nPr 2")).toBe(20);
+    expect(evaluateExpression("1000 nCr 2")).toBe(499500);
+    expect(evaluateExpression("3 nCr 5")).toBeNaN();
+  });
+  it("supports constants tau, phi, and Ans", () => {
+    expect(evaluateExpression("τ")).toBe(2 * Math.PI);
+    expect(evaluateExpression("tau/2")).toBeCloseTo(Math.PI);
+    expect(evaluateExpression("φ")).toBeCloseTo(1.618033988749895);
+    expect(evaluateExpression("2*Ans+3", "RAD", 5)).toBe(13);
+  });
 });

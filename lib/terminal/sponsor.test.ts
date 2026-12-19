@@ -6,7 +6,7 @@ describe("terminal sponsorship", () => {
     expect(SPONSOR).toBeNull();
   });
 
-  it("sends sponsor enquiries to the contribution page", () => {
-    expect(SPONSOR_CONTACT_HREF).toBe("/contribute");
+  it("sends sponsor enquiries to GitHub Sponsors", () => {
+    expect(SPONSOR_CONTACT_HREF).toBe("https://github.com/sponsors/puri-adityakumar");
   });
 });

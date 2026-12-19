@@ -1,9 +1,8 @@
 "use client";
 
 import { useId, useRef, useState, type ReactNode } from "react";
-import { ArrowDownUp, Copy, RotateCcw } from "lucide-react";
+import { ArrowDownUp, RotateCcw } from "lucide-react";
 
-import { getUserFriendlyError, logError } from "@/lib/error-handler";
 import { evaluateUnitConversion, UNIT_RANGE_ERROR } from "@/lib/unit-conversions";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -16,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useToast } from "@/components/ui/use-toast";
 import type { UnitConverterVariant } from "@/components/units/unit-converter";
 import type { Unit, UnitCategory } from "@/lib/unit-conversions";
 
@@ -47,7 +45,6 @@ export function UnitConverterForm({
   const id = useId();
   const amount = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState({ text: "1", bad: false });
-  const { toast } = useToast();
   const compact = variant === "panel";
   const result = evaluateUnitConversion(input.text, from, to, category.name);
   const value = !input.bad && result.type === "result" ? result.value : null;
@@ -73,22 +70,6 @@ export function UnitConverterForm({
     if (first && second) onUnitsChange(first, second);
     setInput({ text: "1", bad: false });
     amount.current?.focus();
-  }
-
-  async function copyResult() {
-    if (value === null) return;
-    try {
-      await navigator.clipboard.writeText(String(value));
-      toast({ title: "Result copied" });
-    } catch (error) {
-      const details = getUserFriendlyError(error);
-      toast({
-        title: "Could not copy the result",
-        description: details.message,
-        variant: "destructive",
-      });
-      logError(error, { context: "units/copy-result" });
-    }
   }
 
   function unitSelect(direction: "From" | "To") {
@@ -174,24 +155,11 @@ export function UnitConverterForm({
       {compact ? "Swap" : "Swap units"}
     </Button>
   );
-  const copyAndReset = (
-    <>
-      <Button
-        type="button"
-        variant={compact ? "ghost" : "outline"}
-        onClick={copyResult}
-        disabled={value === null}
-        aria-label="Copy result"
-        className={action}
-      >
-        <Copy aria-hidden="true" className="size-4" />
-        Copy
-      </Button>
-      <Button type="button" variant="ghost" onClick={reset} className={action}>
-        <RotateCcw aria-hidden="true" className="size-4" />
-        Reset
-      </Button>
-    </>
+  const resetButton = (
+    <Button type="button" variant="ghost" onClick={reset} className={action}>
+      <RotateCcw aria-hidden="true" className="size-4" />
+      Reset
+    </Button>
   );
 
   if (compact) {
@@ -228,7 +196,7 @@ export function UnitConverterForm({
           border-term-surface2">
           <div className="flex flex-wrap gap-1">
             {swap}
-            {copyAndReset}
+            {resetButton}
           </div>
           <p className="py-1 text-xs text-term-muted">
             Try <code className="text-term-accent">/units 10 km to mi</code>
@@ -265,8 +233,8 @@ export function UnitConverterForm({
           {unitSelect("To")}
         </div>
       </div>
-      <div className="flex justify-end gap-2">
-        {copyAndReset}
+      <div className="flex justify-end">
+        {resetButton}
       </div>
     </div>
   );

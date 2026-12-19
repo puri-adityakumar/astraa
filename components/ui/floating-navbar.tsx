@@ -8,8 +8,6 @@ import { useReducedMotion } from "@/lib/animations/hooks";
 import { cn } from "@/lib/utils";
 import { SearchButton, type SearchTriggerProps } from "@/components/command-menu";
 import { Logo } from "@/components/logo";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { TryTerminalButton } from "@/components/try-terminal";
 import { Button } from "@/components/ui/button";
 
 export function FloatingNav({ onSearch }: SearchTriggerProps) {
@@ -38,6 +36,7 @@ export function FloatingNav({ onSearch }: SearchTriggerProps) {
         "fixed inset-x-0 top-6 z-40 mx-auto flex w-[calc(100%-1rem)] max-w-2xl",
         "items-center justify-between rounded-full border bg-card/90 px-2 py-2 shadow-sm",
         "backdrop-blur-lg dark:shadow-none",
+        !reducedMotion && "animate-nav-breathe",
         !reducedMotion && "transition-transform",
         "max-[319px]:[&>a:first-child]:justify-center",
         "min-[374px]:w-[calc(100%-2rem)] min-[374px]:gap-1 min-[374px]:px-4",
@@ -47,13 +46,15 @@ export function FloatingNav({ onSearch }: SearchTriggerProps) {
     >
       <Logo compact className="max-[319px]:hidden" />
       <SearchButton onSearch={onSearch} floating />
-      <div className="flex shrink-0 items-center xs:gap-2">
-        <ThemeToggle />
-        <TryTerminalButton compact />
-        <Button variant="ghost" size="icon" onClick={() => router.back()} aria-label="Go back">
-          <ArrowLeft aria-hidden="true" />
-        </Button>
-      </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => router.back()}
+        aria-label="Go back"
+        className="min-h-touch min-w-touch shrink-0 rounded-full"
+      >
+        <ArrowLeft aria-hidden="true" />
+      </Button>
     </nav>
   );
 }

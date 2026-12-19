@@ -25,7 +25,7 @@
   <a href="https://astraa.notion.site/">
     <img src="https://img.shields.io/badge/Blog-Notion-000000?logo=notion&style=for-the-badge" alt="Blog" />
   </a>
-  <a href="https://x.com/astraadottech">
+  <a href="https://x.com/adityawaslost">
     <img src="https://img.shields.io/badge/Follow-000000?logo=x&style=for-the-badge" alt="Community" />
   </a>
 </p>

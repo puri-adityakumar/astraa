@@ -366,9 +366,6 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
         <p className="text-base text-muted-foreground">
           Convert text or files, choose a Base64 format, and preview decoded images.
         </p>
-        <p className="text-xs text-muted-foreground">
-          All processing happens locally in your browser
-        </p>
       </motion.div>
       <motion.div variants={itemVariants}>{workspace}</motion.div>
     </motion.div>

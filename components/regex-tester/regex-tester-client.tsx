@@ -344,9 +344,6 @@ export function RegexTesterClient({ variant = "page" }: RegexTesterClientProps) 
         <p className="text-muted-foreground text-base sm:text-lg">
           Write a JavaScript pattern, test it against text, and inspect matches as you type.
         </p>
-        <p className="text-xs text-muted-foreground/70">
-          All processing happens locally in your browser
-        </p>
       </motion.div>
 
       <motion.div variants={itemVariants}>

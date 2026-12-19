@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { Compass, Github, Keyboard, Monitor, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { GITHUB_REPO_URL } from "@/lib/web/github";
 import { switchToLegacyFlavour } from "./flavour-switch";
 import { SponsorSlot } from "./sponsor-slot";
 import { ThemeTrigger } from "./theme-picker";
 
 const SITE_LINKS = [
-  { href: "/explore", label: "Explore", icon: Compass },
-  { href: "/contribute", label: "Contribute", icon: Github },
-  { href: "/privacy", label: "Privacy", icon: Shield },
+  { href: "/explore", label: "Explore", icon: Compass, external: false },
+  { href: GITHUB_REPO_URL, label: "GitHub", icon: Github, external: true },
+  { href: "/privacy", label: "Privacy", icon: Shield, external: false },
 ] as const;
 
 const ICON_CLASS =
@@ -39,10 +40,11 @@ export function WebSwitch() {
 export function SiteIcons({ onNavigate, onHelp }: SiteIconsProps) {
   return (
     <nav aria-label="Site" className="flex items-center justify-between gap-1">
-      {SITE_LINKS.map(({ href, label, icon: Icon }) => (
+      {SITE_LINKS.map(({ href, label, icon: Icon, external }) => (
         <Link
           key={href}
           href={href}
+          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
           aria-label={label}
           title={label}
           onClick={() => onNavigate?.()}

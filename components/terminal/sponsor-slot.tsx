@@ -18,6 +18,8 @@ export function SponsorSlot({ compact = false, sponsor = SPONSOR }: SponsorSlotP
       {sponsor === null ? (
         <a
           href={SPONSOR_CONTACT_HREF}
+          target="_blank"
+          rel="noopener noreferrer"
           className={cn(
             "relative flex min-h-touch flex-col items-center justify-center gap-2 rounded-xl",
             "border border-dashed border-[var(--term-rim)] px-3 text-center font-mono",

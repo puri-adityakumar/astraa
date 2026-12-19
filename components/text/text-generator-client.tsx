@@ -137,9 +137,6 @@ export function TextGeneratorClient({ variant = "page" }: TextGeneratorClientPro
           <p className="text-pretty text-base text-muted-foreground sm:text-lg">
             Generate classic lorem ipsum placeholder text in words, sentences, or paragraphs.
           </p>
-          <p className="text-xs text-muted-foreground">
-            All processing happens locally in your browser
-          </p>
         </header>
       )}
 

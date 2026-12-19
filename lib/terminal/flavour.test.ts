@@ -48,6 +48,7 @@ describe("terminalRewritePath", () => {
 
   it("returns null for always-legacy routes and near misses", () => {
     expect(terminalRewritePath("/explore")).toBeNull();
+    expect(terminalRewritePath("/changelog")).toBeNull();
     expect(terminalRewritePath("/privacy")).toBeNull();
     expect(terminalRewritePath("/tool")).toBeNull();
     expect(terminalRewritePath("/toolsfoo")).toBeNull();
@@ -64,7 +65,6 @@ describe("terminalRewritePath", () => {
       "/tools/hash",
       "/tools/nope",
       "/explore",
-      "/contribute",
       "/privacy",
       "/games",
       "/games/chess",
@@ -104,7 +104,7 @@ describe("isTerminalCapablePath", () => {
     expect(isTerminalCapablePath("/tools/nope")).toBe(false);
   });
 
-  it.each(["/explore", "/contribute", "/privacy", "/games", "/games/chess"])(
+  it.each(["/explore", "/privacy", "/games", "/games/chess"])(
     "rejects the always-legacy route %s",
     (path) => {
       expect(isTerminalCapablePath(path)).toBe(false);

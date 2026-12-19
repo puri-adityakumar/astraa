@@ -1,6 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: { unoptimized: false },
+  async redirects() {
+    return [
+      // The contribute page now lives as a section on the Web home page.
+      { source: "/contribute", destination: "/#contribute", permanent: true },
+    ];
+  },
   async headers() {
     const isProduction = process.env.NODE_ENV === "production";
     const contentSecurityPolicy = [

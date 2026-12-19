@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { GITHUB_REPO_URL } from "@/lib/web/github";
 import { ContributorAvatar } from "@/components/contributor-avatar";
 import { Button } from "@/components/ui/button";
 
@@ -23,7 +24,7 @@ const EXCLUDED_USERS = [
   "github-actions[bot]",
 ];
 
-export function ContributeClient() {
+export function ContributeSection() {
   const [contributors, setContributors] = useState<Contributor[]>([]);
   const [status, setStatus] = useState<"loading" | "loaded" | "unavailable">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -59,15 +60,16 @@ export function ContributeClient() {
   }
 
   return (
-    <div className="container max-w-5xl pt-24 pb-12 space-y-16">
+    <section
+      id="contribute"
+      aria-labelledby="contribute-heading"
+      className="mx-auto max-w-5xl scroll-mt-16 space-y-16 pb-12 pt-24"
+    >
       {/* Header Section */}
       <div className="text-center space-y-4">
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-          Contribute to{" "}
-          <span style={{ fontFamily: "'Funnel Display', sans-serif" }}>
-            astraa
-          </span>
-        </h1>
+        <h2 id="contribute-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">
+          Contribute to <span className="font-logo">astraa</span>
+        </h2>
         <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
           Built by developers, for developers. Help us shape the future of
           this open-source collection of tools.
@@ -80,7 +82,7 @@ export function ContributeClient() {
           sm:max-w-none sm:flex-row sm:justify-center">
           <Button asChild size="lg" className="rounded-full px-8">
             <Link
-              href="https://github.com/puri-adityakumar/astraa"
+              href={GITHUB_REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -143,13 +145,13 @@ export function ContributeClient() {
 
       {/* Top Contributors Section */}
       <div className="space-y-8">
-        <h2
+        <h3
           ref={contributorsHeading}
           tabIndex={-1}
           className="scroll-mt-24 text-center text-2xl font-bold sm:text-3xl"
         >
           Top Contributors
-        </h2>
+        </h3>
 
         <div className={cn("space-y-3 text-center", contributors.length > 0 && "sr-only")}>
           <p role="status" className="text-sm text-muted-foreground">
@@ -218,9 +220,9 @@ export function ContributeClient() {
 
       {/* Getting Started Section */}
       <div className="space-y-8">
-        <h2 className="text-2xl sm:text-3xl font-bold text-center">
+        <h3 className="text-2xl sm:text-3xl font-bold text-center">
           Getting Started
-        </h2>
+        </h3>
 
         <div className="max-w-2xl mx-auto space-y-6">
           <div className="flex items-start gap-4">
@@ -288,24 +290,22 @@ export function ContributeClient() {
             <div>
               <p className="font-medium">Reach out to us</p>
               <p className="text-sm text-muted-foreground">
-                Connect with us on{" "}
+                Connect on{" "}
                 <Link
-                  href="https://x.com/astraadottech"
+                  href="https://x.com/adityawaslost"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-foreground hover:underline"
                 >
-                  X (formerly Twitter)
+                  X (@adityawaslost)
                 </Link>
-                {" "}or{" "}
-                <Link
-                  href="https://t.me/astraadottech"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                {" "}or email{" "}
+                <a
+                  href="mailto:kumar.adityapuri@gmail.com"
                   className="text-foreground hover:underline"
                 >
-                  Telegram
-                </Link>
+                  kumar.adityapuri@gmail.com
+                </a>
                 .
               </p>
             </div>
@@ -340,6 +340,6 @@ export function ContributeClient() {
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
