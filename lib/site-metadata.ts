@@ -252,7 +252,7 @@ export const markdownMetadata: Metadata = {
 };
 
 const musicDescription =
-  "Plan a session with a Pomodoro timer, tasks and optional locally generated Still Air audio.";
+  "Plan a session with a Pomodoro timer, tasks, a generated lofi beat, Lofi Girl and soft noise.";
 
 export const musicMetadata: Metadata = {
   title: "Lofi Focus Studio",
@@ -260,7 +260,8 @@ export const musicMetadata: Metadata = {
   keywords: [
     "pomodoro timer",
     "productivity tool",
-    "ambient audio",
+    "lofi beats",
+    "white noise",
     "task manager",
     "focus studio",
   ],

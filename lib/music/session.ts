@@ -1,3 +1,6 @@
+import { NOISE_KINDS } from "./noise";
+import type { NoiseKind } from "./noise";
+
 export const WORK_MS = 25 * 60_000;
 export const BREAK_MS = 5 * 60_000;
 export const TASK_LIMIT = 100;
@@ -15,11 +18,16 @@ export interface FocusTask {
   completed: boolean;
 }
 
+export type MusicSource = "beat" | "lofi-girl";
+export type NoiseLevels = Record<NoiseKind, number>;
+
 export interface StudioSession {
   timer: FocusTimer;
   tasks: FocusTask[];
   volume: number;
   muted: boolean;
+  source: MusicSource;
+  noise: NoiseLevels;
 }
 
 export const INITIAL_TIMER: FocusTimer = { phase: "focus", remainingMs: WORK_MS, endsAt: null };
@@ -28,6 +36,8 @@ export const INITIAL_SESSION: StudioSession = {
   tasks: [],
   volume: 50,
   muted: false,
+  source: "beat",
+  noise: { white: 40, pink: 40, brown: 40 },
 };
 
 export function settleTimer(timer: FocusTimer, now: number): FocusTimer {
@@ -82,6 +92,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+function percent(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.round(Math.max(0, Math.min(100, value)))
+    : fallback;
+}
+
+function restoreNoise(value: unknown): NoiseLevels {
+  const saved = isRecord(value) ? value : {};
+  const levels = { ...INITIAL_SESSION.noise };
+  for (const kind of NOISE_KINDS) levels[kind] = percent(saved[kind], levels[kind]);
+  return levels;
+}
+
 export function restoreSession(value: unknown, now: number): StudioSession {
   if (!isRecord(value)) return INITIAL_SESSION;
   const saved = value.timer;
@@ -112,9 +135,9 @@ export function restoreSession(value: unknown, now: number): StudioSession {
   return {
     timer,
     tasks,
-    volume: typeof value.volume === "number" && Number.isFinite(value.volume)
-      ? Math.round(Math.max(0, Math.min(100, value.volume)))
-      : INITIAL_SESSION.volume,
+    volume: percent(value.volume, INITIAL_SESSION.volume),
     muted: value.muted === true,
+    source: value.source === "lofi-girl" ? "lofi-girl" : "beat",
+    noise: restoreNoise(value.noise),
   };
 }

@@ -13,12 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Illustrated Foldout icons for all six arcade games, with subtle hover and focus motion that respects reduced-motion preferences.
 - Contribution section integrated directly into the home page (`/#contribute`), replacing the standalone `/contribute` route with a permanent redirect.
 - Live GitHub star badge in the landing header backed by `/api/stats`.
+- Lofi Focus Studio music player: a generated "Night Desk" lofi beat with a dithered visualizer inspired by Windows Media Player's Battery, white, pink and brown noise made in the browser, and an optional click-to-load Lofi Girl YouTube player.
 
 ### Changed
 
 - Rebuilt the Web footer in a compact two-row layout, scoped to full footer on home/directory/info pages and a slim one-line footer on individual tool and game pages.
 - Simplified the floating subpage navbar to brand, search, and back navigation.
 - Removed redundant per-page `Last updated` dates and boilerplate local-processing subtitles across tool pages.
+- Lofi Focus Studio now uses a two-column card with the timer and tasks on the left and the music player on the right; the Night Desk beat replaces the Still Air loop.
 
 ### Removed
 

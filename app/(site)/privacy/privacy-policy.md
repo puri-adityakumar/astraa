@@ -24,8 +24,11 @@ the tab. Use the editor instead if you do not want the SQL echoed in the prompt.
   GitHub contributor data and avatars, and the sponsor button also come from outside Astraa.
   Requests to those services can reveal network details such as your IP address to the recipient.
   Following an external link takes you to a site with its own privacy practices.
-- **Lofi Focus Studio.** Optional Still Air audio is generated in your browser only after you
-  choose Play. The studio does not contact a streaming provider or fetch an external animation.
+- **Lofi Focus Studio.** The Night Desk beat and the white, pink and brown noise are generated
+  in your browser only after you choose Play or turn a noise on. Lofi Girl is optional: only
+  choosing **Load from YouTube** embeds YouTube’s player from `youtube-nocookie.com`, which can
+  receive your IP address and has its own privacy practices. Nothing is requested from YouTube
+  before that.
 - **Dino Jump.** Astraa’s game runs locally. Opening the external-game information does not
   contact that site. Only choosing **Open external site** opens `chromedino.com` in a separate tab,
   without sending the Astraa page as a referrer. The destination can receive your IP address and
@@ -42,9 +45,10 @@ the tab. Use the editor instead if you do not want the SQL echoed in the prompt.
 - **Temporary work.** The Terminal keeps command history and scrollback in memory, not in its
   saved preferences. Reloading or closing the tab clears that history. The JSON editor can
   also use tab-scoped storage to recover a small pending draft on reload.
-- **Lofi sessions.** The focus timer, task text and completion, volume and mute settings are
-  stored in this browser’s localStorage (`astraa-lofi-studio-v1`) so a session can resume.
-  They are not synced to an account. Audio stays off when you return until you choose Play.
+- **Lofi sessions.** The focus timer, task text and completion, volume, mute, music source and
+  noise levels are stored in this browser’s localStorage (`astraa-lofi-studio-v1`) so a session
+  can resume. They are not synced to an account. Audio and the YouTube player stay off when you
+  return until you start them again.
 
 Clearing Astraa's site data in your browser removes its cookies and saved work on that browser.
 Export anything you want to keep first.
