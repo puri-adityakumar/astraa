@@ -31,7 +31,6 @@ import { TERM_COLUMN } from "./column";
 import { BrowserPanel } from "./browser-panel";
 import { switchToLegacyFlavour } from "./flavour-switch";
 import { FoldoutMark } from "./foldout-mark";
-import { HomeBackdrop } from "./home-backdrop";
 import { HomeView } from "./home-view";
 import { PanelHost } from "./panel-host";
 import { PromptBar } from "./prompt-bar";
@@ -458,8 +457,7 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
           tabIndex={transcriptTabStop ? 0 : -1}
           className="flex min-h-0 flex-1 flex-col overflow-y-auto"
         >
-          <div className="relative isolate flex min-h-full flex-1 flex-col">
-            {!route && entries.length === 0 && <HomeBackdrop />}
+          <div className="flex min-h-full flex-1 flex-col">
             {entries.length > 0 && (
               <div
                 ref={transcriptRef}
