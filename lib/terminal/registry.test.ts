@@ -34,8 +34,8 @@ describe("registry list", () => {
     expect(getCommands().map((c) => c.name)).toEqual([
       "help",
       "clear",
-      "config",
       "theme",
+      "tools",
       "legacy",
       "calculator",
       "units",
@@ -70,8 +70,8 @@ describe("resolveCommand", () => {
   it("resolves built-ins by exact name", () => {
     expect(resolveCommand("help")?.name).toBe("help");
     expect(resolveCommand("clear")?.name).toBe("clear");
-    expect(resolveCommand("config")?.name).toBe("config");
-    expect(resolveCommand("SETTINGS")?.name).toBe("config");
+    expect(resolveCommand("theme")?.name).toBe("theme");
+    expect(resolveCommand("tools")?.name).toBe("tools");
   });
 
   it("resolves names case-insensitively", () => {
@@ -142,8 +142,8 @@ describe("suggest", () => {
     expect(suggest("th").map((c) => c.name)).toEqual(["theme"]);
     expect(suggest("/th").map((c) => c.name)).toEqual(["theme"]);
     expect(suggest("TH").map((c) => c.name)).toEqual(["theme"]);
-    expect(suggest("/con").map((c) => c.name)).toEqual(["config", "units"]);
-    expect(suggest("/SET").map((c) => c.name)).toEqual(["config"]);
+    expect(suggest("/con").map((c) => c.name)).toEqual(["units"]);
+    expect(suggest("/to").map((c) => c.name)).toEqual(["tools"]);
   });
 
   it("matches alias prefixes once registered", () => {
@@ -341,24 +341,11 @@ describe("runInput", () => {
     });
   });
 
-  it.each(["/config", "/settings", " /SeTtInGs \t "])(
-    "opens settings through the registered command %j",
-    async (input) => {
-      expect(await runInput(input, "mocha")).toEqual({
-        type: "builtin",
-        action: { kind: "config" },
-        output: [{ type: "text", text: "Opening settings." }],
-      });
-    },
-  );
-
-  it("runs config subcommands through its alias", async () => {
-    expect(await runInput("/settings theme LATTE", "mocha")).toEqual(
-      await runInput("/theme latte", "mocha"),
-    );
-    expect(await runInput("/config interface legacy", "mocha")).toEqual(
-      await runInput("/legacy", "mocha"),
-    );
+  it("opens the theme sidebar via bare /theme", async () => {
+    expect(await runInput("/theme", "firecrawl")).toEqual({
+      type: "builtin",
+      action: { kind: "themes" },
+    });
   });
 
   it("never throws when a command throws synchronously", async () => {

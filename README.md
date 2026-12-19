@@ -116,7 +116,7 @@ and its pages are otherwise unchanged.
 ### Colour schemes
 
 Use `/theme list` to see the Terminal palettes, including Firecrawl, Supabase, Vercel,
-Foldout, Cobalt and Paper. Switch with `/theme <name>` or `/config`.
+Foldout, Cobalt and Paper. Switch with `/theme <name>`, or run `/theme` to open the Theme tray.
 Panels inherit the active palette.
 
 ### Fonts

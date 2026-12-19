@@ -100,11 +100,42 @@
   box-shadow: inset 2px 0 var(--term-accent);
 }
 
-[data-flavour="terminal"] #term-tools-panel nav {
+[data-flavour="terminal"] #term-tools-panel nav,
+[data-flavour="terminal"] .term-tray-scroll {
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--term-rim) transparent;
 }
+
+@media (hover: hover) {
+  [data-flavour="terminal"] .term-tray-btn[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    right: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 4px 8px;
+    border: 1px solid var(--term-rim);
+    border-radius: 6px;
+    background: var(--term-card);
+    color: var(--term-fg);
+    font-family: var(--font-geist-mono), monospace;
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+    z-index: 60;
+    box-shadow: 0 6px 18px #0004;
+  }
+
+  [data-flavour="terminal"] .term-tray-btn[data-tip]:hover::after,
+  [data-flavour="terminal"] .term-tray-btn[data-tip]:focus-visible::after {
+    opacity: 1;
+  }
+}
+
 
 [data-flavour="terminal"] .term-chip {
   background: var(--term-tone);

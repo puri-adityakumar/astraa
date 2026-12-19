@@ -59,9 +59,9 @@ export function isTermTheme(value: unknown): value is TermTheme {
   );
 }
 
-/** Missing and garbage values resolve to the default theme (auto). */
+/** Missing and garbage values resolve to the default theme (firecrawl). */
 export function parseTermTheme(value: string | undefined | null): TermTheme {
-  return isTermTheme(value) ? value : TERM_THEME_AUTO;
+  return isTermTheme(value) ? value : DEFAULT_TERM_THEME;
 }
 
 /** document.cookie string for switching flavour (never httpOnly). */

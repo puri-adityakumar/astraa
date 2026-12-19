@@ -59,10 +59,10 @@ describe("outputToLiveText", () => {
     expect(outputToLiveText([])).toBe("");
   });
 
-  it("announces opening settings without requiring a new output block type", async () => {
-    const result = await runInput("/config", "auto");
+  it("announces theme switches cleanly", async () => {
+    const result = await runInput("/theme paper", "firecrawl");
     expect(result?.type).toBe("builtin");
     if (result?.type !== "builtin") return;
-    expect(outputToLiveText(result.output ?? [])).toBe("Opening settings.");
+    expect(outputToLiveText(result.output ?? [])).toBe("Theme set to paper.");
   });
 });

@@ -4,7 +4,8 @@ export const TERMINAL_SHORTCUTS = [
   { key: "Tab", description: "Complete" },
   { key: "Enter", description: "Run" },
   { key: "Esc", description: "Dismiss / close panel" },
+  { key: "Ctrl/⌘ B", description: "Tools tray" },
   { key: "Ctrl+L", description: "Clear" },
-  { key: "/config", description: "Settings" },
+  { key: "/theme", description: "Themes" },
   { key: "/help", description: "All commands" },
 ] as const;

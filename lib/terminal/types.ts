@@ -32,8 +32,9 @@ export type OutputBlock =
 export type BuiltinAction =
   | { kind: "clear" }
   | { kind: "theme"; theme: TermTheme }
+  | { kind: "themes" }
   | { kind: "legacy" }
-  | { kind: "config" };
+  | { kind: "tools" };
 
 /** Environment passed to every command run. */
 export interface CommandContext {
