@@ -108,6 +108,11 @@ describe("calculator command", () => {
     expect(await calculatorCommand.run("--deg", ctx)).toMatchObject({
       type: "answer", output: [{ type: "error" }],
     });
+    expect(await answerText("--grad sin(100)")).toBe("= 1");
+    expect(await answerText("--deg asin(0.5)")).toBe("= 30");
+    expect(await answerText("10 mod 3")).toBe("= 1");
+    expect(await answerText("5 nCr 2")).toBe("= 10");
+    expect(await answerText("cbrt(27) + log2(8)")).toBe("= 6");
   });
 
   it("is registered under its /calc alias and name, case-insensitively", () => {
