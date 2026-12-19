@@ -66,4 +66,4 @@ Export anything you want to keep first.
 
 ## Contact
 
-Questions about how Astraa handles data? Email [contact@astraa.tech](mailto:contact@astraa.tech).
+Questions about how Astraa handles data? Email [kumar.adityapuri@gmail.com](mailto:kumar.adityapuri@gmail.com).

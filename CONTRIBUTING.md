@@ -234,8 +234,7 @@ Merging development branch to main for release v<VERSION>
 
 ## Getting Help
 
-- **Telegram**: [astraadottech](https://t.me/astraadottech)
-- **X (Twitter)**: [@astraadottech](https://x.com/astraadottech)
-- **Email**: contact@astraa.tech
+- **X (Twitter)**: [@adityawaslost](https://x.com/adityawaslost)
+- **Email**: kumar.adityapuri@gmail.com
 
 Thank you for contributing to astraa!

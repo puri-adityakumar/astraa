@@ -53,11 +53,10 @@ describe("Web discovery", () => {
     expect(header).not.toContain("<span>Switch to Terminal</span>");
   });
 
-  it("keeps the footer to socials, contact and internal changelog and privacy links", () => {
+  it("keeps the footer to X, GitHub and internal changelog and privacy links", () => {
     const footer = renderToStaticMarkup(createElement(Footer));
     for (const [href, label] of [
-      ["https://x.com/astraadottech", "astraa on X"],
-      ["https://t.me/astraadottech", "astraa on Telegram"],
+      ["https://x.com/adityawaslost", "Aditya on X"],
       ["https://github.com/puri-adityakumar/astraa", "astraa on GitHub"],
     ]) {
       const link = footer.match(new RegExp(`<a [^>]*href="${href}"[^>]*>`))?.[0];
@@ -65,7 +64,8 @@ describe("Web discovery", () => {
       expect(link).toContain('target="_blank"');
       expect(link).toContain('rel="noopener noreferrer"');
     }
-    expect(footer).toContain('href="mailto:contact@astraa.tech"');
+    expect(footer).not.toContain("t.me");
+    expect(footer).not.toContain("mailto:");
     expect(footer).toMatch(/<a [^>]*href="\/changelog"[^>]*>changelog<\/a>/);
     expect(footer).toMatch(/<a [^>]*href="\/privacy"[^>]*>privacy<\/a>/);
     expect(footer).not.toContain("roadmap");
@@ -79,7 +79,9 @@ describe("Web discovery", () => {
     const footer = renderToStaticMarkup(createElement(Footer, { variant: "compact" }));
     expect(footer).not.toContain('aria-label="Astraa home"');
     expect(footer).not.toContain('aria-label="astraa on GitHub"');
-    expect(footer).toContain('href="mailto:contact@astraa.tech"');
+    expect(footer).not.toContain("t.me");
+    expect(footer).not.toContain("mailto:");
+    expect(footer).toContain("Astraa");
     expect(footer).toMatch(/<a [^>]*href="\/changelog"[^>]*>changelog<\/a>/);
     expect(footer).toMatch(/<a [^>]*href="\/privacy"[^>]*>privacy<\/a>/);
     expect(footer).not.toContain("roadmap");

@@ -1,4 +1,4 @@
-import { Github, Send } from "lucide-react";
+import { Github } from "lucide-react";
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
@@ -26,14 +26,9 @@ function XMark({ className }: { className?: string }): React.JSX.Element {
 
 const SOCIAL_LINKS = [
   {
-    href: "https://x.com/astraadottech",
-    label: "astraa on X",
+    href: "https://x.com/adityawaslost",
+    label: "Aditya on X",
     icon: <XMark className="size-3.5" />,
-  },
-  {
-    href: "https://t.me/astraadottech",
-    label: "astraa on Telegram",
-    icon: <Send aria-hidden="true" className="size-4" />,
   },
   {
     href: GITHUB_REPO_URL,
@@ -106,14 +101,9 @@ export function Footer({ variant = "full" }: FooterProps): React.JSX.Element {
             "sm:flex-row sm:items-center sm:justify-between",
           )}
         >
-          <div className="flex flex-wrap items-center gap-x-6">
-            <span className="inline-flex min-h-touch items-center text-muted-foreground">
-              &copy; {new Date().getFullYear()} Astraa
-            </span>
-            <a href="mailto:contact@astraa.tech" className={TEXT_LINK}>
-              contact@astraa.tech
-            </a>
-          </div>
+          <span className="inline-flex min-h-touch items-center text-muted-foreground">
+            &copy; {new Date().getFullYear()} Astraa
+          </span>
           <nav aria-label="Footer">
             <ul className="flex flex-wrap items-center gap-x-6">
               {FOOTER_LINKS.map(({ href, label }) => (

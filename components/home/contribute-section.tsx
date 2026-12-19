@@ -290,24 +290,22 @@ export function ContributeSection() {
             <div>
               <p className="font-medium">Reach out to us</p>
               <p className="text-sm text-muted-foreground">
-                Connect with us on{" "}
+                Connect on{" "}
                 <Link
-                  href="https://x.com/astraadottech"
+                  href="https://x.com/adityawaslost"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-foreground hover:underline"
                 >
-                  X (formerly Twitter)
+                  X (@adityawaslost)
                 </Link>
-                {" "}or{" "}
-                <Link
-                  href="https://t.me/astraadottech"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                {" "}or email{" "}
+                <a
+                  href="mailto:kumar.adityapuri@gmail.com"
                   className="text-foreground hover:underline"
                 >
-                  Telegram
-                </Link>
+                  kumar.adityapuri@gmail.com
+                </a>
                 .
               </p>
             </div>
