@@ -2,6 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
 import { TreeRow as TreeRowComponent } from "./tree/tree-row";
 import { documentState, useJsonEditor } from "@/lib/stores/json-editor";
@@ -9,7 +10,7 @@ import { flatten } from "@/lib/json/flatten";
 import { joinPath } from "@/lib/json/paths";
 import { copyToClipboard } from "@/lib/clipboard";
 
-export function TreeView() {
+export function TreeView({ className }: { className?: string }) {
   const parsedValue = useJsonEditor((s) => s.parsedValue);
   const state = useJsonEditor(documentState);
   const parsing = state === "pending";
@@ -51,7 +52,10 @@ export function TreeView() {
       role="tree"
       aria-busy={parsing}
       inert={parsing}
-      className="h-full max-h-[60dvh] min-h-[240px] overflow-auto border rounded-md bg-background"
+      className={cn(
+        "h-full max-h-[60dvh] min-h-[240px] overflow-auto rounded-md border bg-background",
+        className,
+      )}
     >
       <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
         {virtualizer.getVirtualItems().map((vi) => {

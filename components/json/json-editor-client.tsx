@@ -5,7 +5,7 @@ import { SquareTerminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ViewPicker, ViewTabs } from "./view-tabs";
-import { CompactToolbar, Toolbar } from "./toolbar";
+import { Toolbar } from "./toolbar";
 import { StatusBar } from "./status-bar";
 import { TextView } from "./text-view";
 import { TreeView } from "./tree-view";
@@ -51,26 +51,41 @@ function FrameShell({ variant }: { variant: JsonEditorVariant }) {
   return (
     <JsonTerminalFrame
       variant={variant}
+      toolbar={!panel && (
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <ViewPicker panel={false} />
+          <ViewTabs panel={false} />
+          <Toolbar
+            run={line.run}
+            openCommands={line.openDialog}
+            showPanes={!line.panesUnavailable}
+            panesOpen={panesOpen}
+            textView={view === "text"}
+            desktop={line.isLg}
+          />
+        </div>
+      )}
       main={
         <div
           className={cn(
-            "flex min-h-0 min-w-0 flex-1 flex-col gap-2 lg:gap-4",
-            panel && "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:flex-row",
+            "flex min-h-0 min-w-0 flex-1 flex-col",
+            panel && [
+              "gap-2 lg:gap-4",
+              "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:flex-row",
+            ],
           )}
         >
-          <div
-            className={cn(
-              "flex items-center gap-1 lg:gap-3",
-              panel && [
+          {panel && (
+            <div
+              className={cn(
+                "flex items-center gap-1 lg:gap-3",
                 "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:shrink-0",
                 "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:flex-col",
                 "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:items-stretch",
-              ],
-            )}
-          >
-            <ViewPicker panel={panel} />
-            <ViewTabs panel={panel} />
-            {panel ? (
+              )}
+            >
+              <ViewPicker panel />
+              <ViewTabs panel />
               <Button
                 type="button"
                 variant="outline"
@@ -81,29 +96,29 @@ function FrameShell({ variant }: { variant: JsonEditorVariant }) {
                 <SquareTerminal aria-hidden />
                 Commands
               </Button>
-            ) : (
-              <CompactToolbar
-                run={line.run}
-                openCommands={line.openDialog}
-                showPanes={!line.panesUnavailable}
-                textView={view === "text"}
-              />
-            )}
-          </div>
-          {!panel && <Toolbar run={line.run} />}
+            </div>
+          )}
           <JsonPanes
             view={view}
             variant={variant}
-            desktop={line.isLg}
+            tabsVisible={panel ? line.isLg : line.isMd}
             panesOpen={panesOpen}
             content={{
               text: <TextView panel={panel} />,
-              ...(view === "tree" ? { tree: <TreeView /> } : {}),
-              ...(view === "convert" ? { convert: <ConvertView /> } : {}),
-              ...(view === "generate" ? { generate: <GenerateView /> } : {}),
+              ...(view === "tree" ? {
+                tree: panel ? <TreeView /> : (
+                  <TreeView className="h-[var(--json-document-height)] min-h-0 max-h-none" />
+                ),
+              } : {}),
+              ...(view === "convert" ? { convert: <ConvertView panel={panel} /> } : {}),
+              ...(view === "generate" ? { generate: <GenerateView panel={panel} /> } : {}),
             }}
             {...(!panel ? { command: commandBar } : {})}
-            {...(view !== "tree" ? { side: <TreeView /> } : {})}
+            {...(view !== "tree" ? {
+              side: panel ? <TreeView /> : (
+                <TreeView className="min-h-0 flex-1 rounded-none border-0" />
+              ),
+            } : {})}
           />
           {panel && commandBar}
         </div>
@@ -185,28 +200,16 @@ export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
 
   return (
     <div data-json-tool className={cn(
-      "container max-w-[1400px] space-y-4 px-4 pb-12 pt-[3.75rem] max-[374px]:px-0 sm:px-6",
-      "lg:space-y-8 lg:pt-16",
+      "relative mx-auto max-w-7xl space-y-3 pb-4 pt-[4.75rem] sm:space-y-8 lg:pt-20",
       "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:pt-12",
     )}>
-      {skipToCommand}
-      <div className={cn(
-        "space-y-2 text-center sm:text-left lg:space-y-4",
-        "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:flex",
-        "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:items-center",
-        "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:gap-3",
-        "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:space-y-0",
-      )}>
+      <header className="space-y-2">
+        {skipToCommand}
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           JSON Editor
         </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground lg:text-lg">
-          Paste JSON or drop a file up to 50 MB.
-          <span className="hidden lg:inline">
-            {" "}Edit in Text or Tree, convert to YAML, CSV or Markdown, or generate types and schemas.
-          </span>
-        </p>
-      </div>
+        <p className="text-base text-muted-foreground">Edit and transform JSON.</p>
+      </header>
 
       <JsonTerminalProvider>
         <FrameShell variant={variant} />
