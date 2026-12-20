@@ -17,15 +17,16 @@ type Props = {
   palette: HighlightResult | null;
   onCodeFit: (fits: boolean) => void;
   editing?: CodeEditing | undefined;
+  reserveEditor: boolean;
 };
 
 export function FittedCanvas({
-  compact, captureRef, layoutWidthRef, result, palette, onCodeFit, editing,
+  compact, captureRef, layoutWidthRef, result, palette, onCodeFit, editing, reserveEditor,
 }: Props) {
   const aspect = useSnippetGenerator((s) => s.aspect);
   const host = useRef<HTMLDivElement>(null);
   const reference = useRef<HTMLDivElement>(null);
-  const [area, setArea] = useState({ width: 0, height: 0 });
+  const [area, setArea] = useState({ width: 0, height: 0, sideEditor: false });
   const isCode = Boolean(editing);
   const ratio = aspect.w / aspect.h;
   const legacyWidth = !compact && isCode && ratio >= 1.3
@@ -55,9 +56,11 @@ export function FittedCanvas({
         : top + window.scrollY;
       const reserve = window.innerHeight <= 499 ? 12 : 62;
       const height = Math.max(1, Math.floor(bottom - layoutTop - reserve));
+      const sideEditor = window.innerWidth >= 400 && window.innerHeight <= 499;
       layoutWidthRef.current = width;
-      setArea((current) => current.width === width && current.height === height
-        ? current : { width, height });
+      setArea((current) =>
+        current.width === width && current.height === height && current.sideEditor === sideEditor
+          ? current : { width, height, sideEditor });
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -76,7 +79,9 @@ export function FittedCanvas({
 
   const logicalWidth = compact && !isCode ? aspect.w : area.width;
   const logicalHeight = compact && !isCode ? aspect.h : logicalWidth / ratio;
-  const fit = fittedDisplaySize(area.width, area.height, { w: logicalWidth, h: logicalHeight });
+  const displayWidth = reserveEditor && area.sideEditor
+    ? Math.max(0, area.width - 186) : area.width;
+  const fit = fittedDisplaySize(displayWidth, area.height, { w: logicalWidth, h: logicalHeight });
   const layout = isCode
     ? { width: fit.width, height: fit.height }
     : { width: logicalWidth, height: logicalHeight };

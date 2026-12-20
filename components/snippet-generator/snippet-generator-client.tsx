@@ -80,6 +80,7 @@ export function SnippetGeneratorClient({
   );
   const result = currentHighlight({ code, language, theme }, snapshot);
   const palette = snapshot?.result ?? null;
+  const showExpandedEditor = isCode && (!codeFits || aspect.h > aspect.w);
 
   const body = (
     <>
@@ -145,40 +146,49 @@ export function SnippetGeneratorClient({
         compact ? "font-mono" : "sm:px-4",
       )}>
         {isCode && (
-          <p id={helpId} className={cn(
-            "text-xs", compact ? "text-term-muted" : "text-muted-foreground",
-            "[@media(orientation:landscape)_and_(max-height:480px)]:sr-only",
-          )}>
-            Click or tap inside the image to edit.
-          </p>
+          <div className="relative flex items-center justify-between gap-2">
+            <p id={helpId} className={cn(
+              "text-xs", compact ? "text-term-muted" : "text-muted-foreground",
+              "[@media(orientation:landscape)_and_(max-height:480px)]:sr-only",
+            )}>
+              Click or tap inside the image to edit.
+            </p>
+            {showExpandedEditor && (
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className={cn(
+                    "ml-auto min-h-touch w-[5.5rem] shrink-0 !text-xs",
+                    "[@media(min-width:400px)_and_(max-height:499px)]:absolute",
+                    "[@media(min-width:400px)_and_(max-height:499px)]:right-1",
+                    "[@media(min-width:400px)_and_(max-height:499px)]:top-2",
+                    "[@media(min-width:400px)_and_(max-height:499px)]:z-10",
+                  )}>
+                    Edit code
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-lg">
+                  <DialogTitle>Edit snippet code</DialogTitle>
+                  <DialogDescription>
+                    <span id={expandedHelpId}>
+                      Changes update the image. Close to return to the full frame.
+                    </span>
+                  </DialogDescription>
+                  <CodeEditor id={expandedId} descriptionId={expandedHelpId} wrap={wrap} expanded />
+                </DialogContent>
+              </Dialog>
+            )}
+          </div>
         )}
-        <div className="relative">
-          <FittedCanvas
-            compact={compact}
-            captureRef={canvasRef}
-            layoutWidthRef={layoutWidth}
-            result={result}
-            palette={palette}
-            onCodeFit={setCodeFits}
-            editing={isCode ? { id: editorId, descriptionId: helpId, wrap } : undefined}
-          />
-          {isCode && (!codeFits || aspect.h > aspect.w) && (
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button variant="outline" className="absolute right-1 top-1 min-h-touch !text-xs">
-                  Edit code
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-lg">
-                <DialogTitle>Edit snippet code</DialogTitle>
-                <DialogDescription>
-                  <span id={expandedHelpId}>Changes update the image. Close to return to the full frame.</span>
-                </DialogDescription>
-                <CodeEditor id={expandedId} descriptionId={expandedHelpId} wrap={wrap} expanded />
-              </DialogContent>
-            </Dialog>
-          )}
-        </div>
+        <FittedCanvas
+          compact={compact}
+          captureRef={canvasRef}
+          layoutWidthRef={layoutWidth}
+          result={result}
+          palette={palette}
+          onCodeFit={setCodeFits}
+          editing={isCode ? { id: editorId, descriptionId: helpId, wrap } : undefined}
+          reserveEditor={showExpandedEditor}
+        />
         <div className={cn("flex flex-wrap items-baseline justify-between gap-x-2 text-xs",
           compact ? "text-term-muted" : "text-muted-foreground")}>
           <details>
