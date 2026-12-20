@@ -176,6 +176,7 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
     const mime = mode === "encode" ? "text/plain" : "application/octet-stream";
     try {
       downloadAsFile(downloadContent, filename, mime);
+      toast({ title: "Download started" });
     } catch (error) {
       const details = getUserFriendlyError(error);
       toast({
@@ -249,10 +250,11 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
         + " font-mono text-term-fg shadow-none",
     )}>
       <div className={cn(
-        "grid grid-cols-2 items-end gap-x-3 border-b px-3 pt-3",
+        "grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-center gap-x-2",
+        "border-b px-3 pb-2 pt-3 sm:grid-cols-[10rem_8rem_minmax(0,1fr)] sm:gap-x-3",
         compact
-          ? "border-term-surface2 bg-term-surface sm:grid-cols-[9rem_8rem_1fr] sm:pb-2"
-          : "border-border px-4 sm:px-6 md:grid-cols-[11rem_10rem_1fr] md:py-4",
+          ? "border-term-surface2 bg-term-surface"
+          : "border-border sm:px-5 sm:py-3",
       )}>
         <Base64Choice
           label="Direction"
@@ -270,16 +272,13 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
           onChange={handleInputTypeChange}
           compact={compact}
         />
-        <div className={cn(
-          "col-span-2",
-          compact ? "sm:col-span-1 sm:pb-0.5" : "md:col-span-1 md:pb-1",
-        )}>
+        <div className="col-span-2 min-w-0 sm:col-span-1 sm:ml-1">
           <Base64OptionsRow mode={mode} options={options} onChange={setOptions} compact={compact} />
         </div>
       </div>
       <div className={cn(
-        "grid min-w-0 items-start gap-4 px-3 py-3",
-        compact ? "gap-3" : "px-4 py-4 sm:px-6 sm:py-5 md:grid-cols-2",
+        "grid min-w-0 items-start gap-3 px-3 py-3",
+        !compact && "sm:gap-4 sm:px-5 md:grid-cols-2",
       )}>
         <div ref={sourceRef} className="min-w-0">
           <Base64Input
@@ -289,7 +288,7 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
             onTextChange={handleTextChange}
             file={fileInput}
             onFile={handleFile}
-            onClearFile={clearFile}
+            onClear={handleClear}
             invalid={status.kind === "invalid"}
             compact={compact}
           />
@@ -302,16 +301,15 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
           onCopy={handleCopy}
           onDownload={handleDownload}
           onSwap={handleSwap}
-          onClear={handleClear}
           compact={compact}
         />
       </div>
       {mode === "decode" && decodedBytes && (
-        <div className={cn("min-w-0 space-y-2 px-3 pb-3", !compact && "px-4 sm:px-6")}>
+        <div className={cn("min-w-0 space-y-2 px-3 pb-3", !compact && "sm:px-5")}>
           {imageMime && <Base64ImagePreview bytes={decodedBytes} mime={imageMime} />}
           <Base64HexPanel bytes={decodedBytes} />
           <p className={cn("text-xs", compact ? "text-term-muted" : "text-muted-foreground")}>
-            Download saves the original bytes, not the text preview.
+            Download saves the decoded bytes.
           </p>
         </div>
       )}
@@ -319,7 +317,7 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
         "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-3 py-2 text-xs",
         compact
           ? "border-term-surface2 bg-term-surface text-term-muted"
-          : "border-border bg-muted/30 px-4 text-muted-foreground sm:px-6",
+          : "border-border bg-muted/30 text-muted-foreground sm:px-5",
       )}>
         <Base64StatusFooter inputBytes={inputBytes} outputBytes={outputBytes} />
         <p><kbd className="font-mono">Ctrl/⌘ + Enter</kbd> to copy</p>
@@ -344,29 +342,29 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
 
   return (
     <motion.div
-      className="container max-w-4xl space-y-6 px-4 pb-12 pt-24 sm:px-6 sm:pt-28"
+      className="mx-auto max-w-5xl space-y-6 pb-4 pt-[4.75rem] sm:space-y-8 lg:pt-20"
       variants={containerVariants}
       initial="hidden"
       animate="show"
     >
-      <motion.div
+      <motion.header
         className="space-y-2"
         variants={headerVariants}
       >
         <p
-          className="flex items-center gap-2
-            text-xs font-[500] uppercase tracking-wider text-primary"
+          className="flex items-center gap-2 text-xs font-semibold uppercase
+            tracking-widest text-primary"
         >
           <Binary className="size-4" aria-hidden="true" />
-          Developer tools
+          Developer Tools
         </p>
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           Base64 Encoder &amp; Decoder
         </h1>
         <p className="text-base text-muted-foreground">
-          Convert text or files, choose a Base64 format, and preview decoded images.
+          Encode or decode text and files.
         </p>
-      </motion.div>
+      </motion.header>
       <motion.div variants={itemVariants}>{workspace}</motion.div>
     </motion.div>
   );

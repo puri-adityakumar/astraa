@@ -17,7 +17,7 @@ export function Base64StatusFooter({
 }: Base64StatusFooterProps) {
   return (
     <p aria-live="polite" className="tabular-nums">
-      {formatBytes(inputBytes)} in → {formatBytes(outputBytes)} out · UTF-8
+      {formatBytes(inputBytes)} in → {formatBytes(outputBytes)} out
     </p>
   );
 }
