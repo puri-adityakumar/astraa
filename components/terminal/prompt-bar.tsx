@@ -46,6 +46,8 @@ export function PromptBar({ onSubmit, onEscape, history, autoFocus = true }: Pro
   const [listDismissed, setListDismissed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [insertionNotice, setInsertionNotice] = useState("");
+  const [atEnd, setAtEnd] = useState(true);
+  const [composing, setComposing] = useState(false);
 
   useEffect(() => {
     if (autoFocus) inputRef.current?.focus();
@@ -74,8 +76,14 @@ export function PromptBar({ onSubmit, onEscape, history, autoFocus = true }: Pro
   const suggestions = useMemo(() => promptSuggestions(value), [value]);
   const parsed = parseInput(value);
   const command = parsed.kind === "command" ? resolveCommand(parsed.name) : undefined;
-  const listOpen = !listDismissed && suggestions.length > 0;
+  const listOpen = !listDismissed && !composing && suggestions.length > 0;
   const shortcutsOpen = value === "?" && !listDismissed;
+  const candidate = listOpen ? suggestions[Math.max(0, activeIndex)] : undefined;
+  const completion = candidate?.input !== value.trimStart() ? candidate : undefined;
+  const suffix = atEnd && /^\/[a-z]+$/i.test(value) &&
+    completion?.input.startsWith(value.toLowerCase())
+    ? completion.input.slice(value.length)
+    : "";
 
   const acceptSuggestion = (input: string) => {
     setInsertionNotice("");
@@ -123,10 +131,9 @@ export function PromptBar({ onSubmit, onEscape, history, autoFocus = true }: Pro
       if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) {
         return;
       }
-      const selected = (listOpen ? suggestions[activeIndex] : undefined) ?? suggestions[0];
-      if (!selected || selected.input === value.trimStart()) return;
+      if (!completion) return;
       event.preventDefault();
-      acceptSuggestion(selected.input);
+      acceptSuggestion(completion.input);
       return;
     }
     if (event.key === "Escape") {
@@ -183,7 +190,7 @@ export function PromptBar({ onSubmit, onEscape, history, autoFocus = true }: Pro
     >
       <div className={cn(TERM_COLUMN, "py-2")}>
         <div className="relative font-mono text-sm">
-          <div className="term-command-line flex items-center border-y border-term-surface2">
+          <div className="term-command-line relative flex items-center border-y border-term-surface2">
             <label htmlFor="term-prompt" className="sr-only">
               Terminal command
             </label>
@@ -214,7 +221,7 @@ export function PromptBar({ onSubmit, onEscape, history, autoFocus = true }: Pro
               aria-describedby={
                 shortcutsOpen ? "term-prompt-hints term-shortcuts" : "term-prompt-hints"
               }
-              aria-autocomplete="list"
+              aria-autocomplete={suffix ? "both" : "list"}
               aria-activedescendant={
                 listOpen && activeIndex >= 0 ? `term-suggestion-${activeIndex}` : undefined
               }
@@ -225,6 +232,11 @@ export function PromptBar({ onSubmit, onEscape, history, autoFocus = true }: Pro
               spellCheck={false}
               placeholder="Type a command or 2 + 2"
               value={value}
+              onCompositionStart={() => setComposing(true)}
+              onCompositionEnd={() => setComposing(false)}
+              onSelect={({ currentTarget }) => {
+                setAtEnd(currentTarget.selectionStart === currentTarget.value.length);
+              }}
               onBlur={() => {
                 setListDismissed(true);
                 setActiveIndex(-1);
@@ -234,6 +246,7 @@ export function PromptBar({ onSubmit, onEscape, history, autoFocus = true }: Pro
               }}
               onChange={(event) => {
                 setValue(event.target.value);
+                setAtEnd(event.target.selectionStart === event.target.value.length);
                 setInsertionNotice("");
                 setListDismissed(false);
                 setActiveIndex(-1);
@@ -257,6 +270,18 @@ export function PromptBar({ onSubmit, onEscape, history, autoFocus = true }: Pro
                 "[caret-color:var(--term-accent)] placeholder:text-term-muted",
               )}
             />
+            {suffix && (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "pointer-events-none absolute inset-x-0 ml-7 select-none truncate",
+                  "text-term-muted sm:ml-6",
+                )}
+                style={{ paddingLeft: `${value.length}ch` }}
+              >
+                {suffix}
+              </span>
+            )}
           </div>
           {listOpen && (
             <ul
@@ -276,14 +301,14 @@ export function PromptBar({ onSubmit, onEscape, history, autoFocus = true }: Pro
                   aria-selected={index === activeIndex}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => acceptSuggestion(command.input)}
-                  className="flex min-h-touch cursor-pointer items-center gap-3 px-3 py-2 text-sm"
+                  className="flex min-h-touch cursor-pointer items-center gap-2 px-3 py-2 text-sm sm:gap-3"
                 >
                   <span aria-hidden="true" className="w-2 shrink-0 text-term-accent">
                     {index === activeIndex ? "›" : ""}
                   </span>
                   <span className={cn(
-                    "flex w-32 shrink-0 items-baseline gap-2 overflow-hidden",
-                    command.name.startsWith("--") && "w-auto min-w-32",
+                    "flex shrink-0 items-baseline gap-2 overflow-hidden sm:w-32",
+                    command.name.startsWith("--") && "sm:w-auto sm:min-w-32",
                   )}>
                     <span className="shrink-0 text-[var(--term-strong)]">{command.name}</span>
                     {command.aliases.length > 0 && (
@@ -293,6 +318,17 @@ export function PromptBar({ onSubmit, onEscape, history, autoFocus = true }: Pro
                     )}
                   </span>
                   <span className="min-w-0 truncate text-term-muted">{command.summary}</span>
+                  {command === completion && (
+                    <kbd
+                      aria-hidden="true"
+                      className={cn(
+                        "ml-auto shrink-0 rounded border border-[var(--term-rim)] px-1.5",
+                        "font-mono text-xs leading-5 text-term-fg",
+                      )}
+                    >
+                      Tab
+                    </kbd>
+                  )}
                 </li>
               ))}
             </ul>
@@ -329,7 +365,9 @@ export function PromptBar({ onSubmit, onEscape, history, autoFocus = true }: Pro
         >
           <span>
             <span role="status">{insertionNotice}</span>
-            {!insertionNotice && (command?.flags
+            {!insertionNotice && (completion
+              ? `Tab to complete ${completion.name}`
+              : command?.flags
               ? `-- for flags · /help ${command.name}`
               : "/ for commands · ? for shortcuts")}
           </span>

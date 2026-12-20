@@ -468,6 +468,17 @@ describe("runInput", () => {
 });
 
 describe("prompt completion", () => {
+  it("offers clear for a partial command without executing it or rewriting arguments", () => {
+    for (const prefix of ["/cl", "/CL", "c/cl", " C/Cl"]) {
+      expect(promptSuggestions(prefix).map((entry) => entry.input)).toEqual(["/clear"]);
+    }
+    expect(promptSuggestions("/c")[0]?.input).toBe("/clear");
+    expect(promptSuggestions("c/cl more")).toEqual([]);
+    expect(promptSuggestions("x/cl")).toEqual([]);
+    expect(promptSuggestions("/base64 c/cl")).toEqual([]);
+    expect(promptSuggestions("2/3")).toEqual([]);
+  });
+
   it("keeps aliases and earlier flags when completing the last token", () => {
     expect(promptSuggestions("/PW --length 24 --sy").map((s) => s.input))
       .toEqual(["/PW --length 24 --symbols "]);

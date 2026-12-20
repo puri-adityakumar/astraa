@@ -99,7 +99,7 @@ export interface PromptSuggestion {
 }
 
 export function promptSuggestions(value: string): PromptSuggestion[] {
-  const line = value.trimStart();
+  const line = value.trimStart().replace(/^([a-z]+)\/(\1[a-z]+)$/i, "/$2");
   if (!line.startsWith("/")) return [];
   if (!/\s/.test(line)) {
     return suggest(line.slice(1)).map(({ name, summary, aliases }) => ({
