@@ -3,7 +3,9 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Palette, Monitor, Type, LayoutGrid, Share2, Image as ImageIcon, Sparkles } from "lucide-react";
+import {
+  ChevronDown, Palette, Monitor, Type, LayoutGrid, Share2, Image as ImageIcon, Sparkles, SlidersHorizontal,
+} from "lucide-react";
 import { STYLE_PRESETS } from "@/lib/snippet-generator/defaults";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -19,7 +21,7 @@ import { BgSection } from "./bg-section";
 import { WindowSection } from "./window-section";
 import { ThemeSection } from "./theme-section";
 import { FontSection } from "./font-section";
-import { LayoutSection } from "./layout-section";
+import { LayoutSection, PaddingSection } from "./layout-section";
 import { ExportSection } from "./export-section";
 import { useSnippetGenerator } from "@/lib/stores/snippet-generator";
 import type { ExportSizeProvider } from "@/lib/snippet-generator/use-export-actions";
@@ -33,16 +35,32 @@ type GroupProps = {
   icon: ReactNode;
   title: string;
   children: ReactNode;
+  collapsible?: boolean;
 };
 
-function Group({ icon, title, children }: GroupProps) {
+function Group({ icon, title, children, collapsible = false }: GroupProps) {
+  const label = (
+    <>
+      <span className="text-muted-foreground" aria-hidden>{icon}</span>
+      {title}
+    </>
+  );
+  if (collapsible) {
+    return (
+      <details className="group border-b last:border-b-0">
+        <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 px-4
+          text-sm font-medium hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
+          {label}
+          <ChevronDown aria-hidden className="ml-auto size-4 group-open:rotate-180" />
+        </summary>
+        <div className="px-4 pb-4 pt-1">{children}</div>
+      </details>
+    );
+  }
   return (
-    <section className="px-4 py-5 border-b last:border-b-0">
-      <h3 className="flex items-center gap-2 mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        <span className="text-muted-foreground/70" aria-hidden>
-          {icon}
-        </span>
-        {title}
+    <section className="border-b px-4 py-3 last:border-b-0">
+      <h3 className="mb-2 flex items-center gap-2 text-sm font-medium">
+        {label}
       </h3>
       {children}
     </section>
@@ -72,26 +90,27 @@ function PanelBody({ getCanvasNode, getExportSize }: Props) {
           </div>
         </Group>
       )}
-      <Group icon={<Palette className="h-3.5 w-3.5" />} title="Background">
+      <Group icon={<Type className="size-3.5" />} title={mode === "code" ? "Text & spacing" : "Spacing"}>
+        <div className="space-y-3">
+          {mode === "code" && <FontSection />}
+          <PaddingSection />
+        </div>
+      </Group>
+      <Group icon={<Palette className="size-3.5" />} title="Background" collapsible>
         <BgSection />
       </Group>
-      <Group icon={<Monitor className="h-3.5 w-3.5" />} title="Window">
+      <Group icon={<Monitor className="size-3.5" />} title="Window" collapsible>
         <WindowSection />
       </Group>
       {mode === "code" && (
-        <Group icon={<ImageIcon className="h-3.5 w-3.5" />} title="Theme">
+        <Group icon={<ImageIcon className="size-3.5" />} title="Syntax theme" collapsible>
           <ThemeSection />
         </Group>
       )}
-      {mode === "code" && (
-        <Group icon={<Type className="h-3.5 w-3.5" />} title="Font">
-          <FontSection />
-        </Group>
-      )}
-      <Group icon={<LayoutGrid className="h-3.5 w-3.5" />} title="Layout">
+      <Group icon={<LayoutGrid className="size-3.5" />} title="Layout" collapsible>
         <LayoutSection />
       </Group>
-      <Group icon={<Share2 className="h-3.5 w-3.5" />} title="Export">
+      <Group icon={<Share2 className="size-3.5" />} title="Export options" collapsible>
         <ExportSection getNode={getCanvasNode} getExportSize={getExportSize} />
       </Group>
     </div>
@@ -103,17 +122,19 @@ function SheetBody(props: Props) {
     <SheetContent
       side="bottom"
       className={cn(
-        "max-h-[80dvh] overflow-y-auto p-0",
+        "flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0",
         "[&>button:last-child]:top-2 [&>button:last-child]:right-2",
         "[&>button:last-child]:grid [&>button:last-child]:size-11",
         "[&>button:last-child]:place-items-center",
       )}
     >
-      <SheetHeader className="border-b px-4 py-4 pr-14">
+      <SheetHeader className="shrink-0 border-b px-4 py-3 pr-14">
         <SheetTitle>Customize</SheetTitle>
         <SheetDescription>Set the look, layout, and export size of your image.</SheetDescription>
       </SheetHeader>
-      <PanelBody {...props} />
+      <div className="min-h-0 overflow-y-auto">
+        <PanelBody {...props} />
+      </div>
     </SheetContent>
   );
 }
@@ -123,7 +144,7 @@ export function DesktopPanel(props: Props) {
     <aside
       className={cn(
         "hidden min-w-0 max-h-[calc(100dvh-7.5rem)] self-start",
-        "overflow-y-auto overscroll-contain rounded-lg border bg-card xl:sticky xl:top-24 xl:block",
+        "overflow-y-auto rounded-lg border bg-card xl:sticky xl:top-24 xl:block",
       )}
       aria-label="Customize panel"
     >
@@ -144,9 +165,17 @@ export function CustomizeSheet({
       <SheetTrigger asChild>
         <Button
           variant="outline"
-          className={cn("min-h-touch", className, compact && "px-2.5 font-mono text-xs")}
+          aria-label="Customize"
+          title="Customize"
+          className={cn(
+            "min-h-touch min-w-touch", className, compact && "px-2.5 font-mono text-xs",
+          )}
         >
-          Customize
+          <span className={cn(
+            !compact && "[@media(min-width:720px)_and_(max-height:480px)]:hidden",
+          )}>Customize</span>
+          {!compact && <SlidersHorizontal aria-hidden className="hidden
+            [@media(min-width:720px)_and_(max-height:480px)]:block" />}
         </Button>
       </SheetTrigger>
       <SheetBody {...props} />

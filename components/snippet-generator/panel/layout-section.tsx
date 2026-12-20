@@ -21,14 +21,62 @@ function clampDimension(raw: string): number {
   return Math.max(100, Math.min(4000, Number(raw) || 100));
 }
 
+export function PaddingSection() {
+  const paddingId = useId();
+  const [paddingDraft, setPaddingDraft] = useState<string | null>(null);
+  const padding = useSnippetGenerator((s) => s.padding);
+  const setPadding = useSnippetGenerator((s) => s.setPadding);
+
+  return (
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={paddingId}>Padding</Label>
+          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Input
+              id={paddingId}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={MAX_SNIPPET_PADDING}
+              step={1}
+              value={paddingDraft ?? padding}
+              className="min-h-touch w-16 px-2 tabular-nums"
+              onChange={(e) => setPaddingDraft(e.target.value)}
+              onBlur={() => {
+                if (paddingDraft !== null && paddingDraft !== "") {
+                  const value = Math.round(Number(paddingDraft));
+                  if (Number.isFinite(value)) {
+                    setPadding(Math.max(0, Math.min(MAX_SNIPPET_PADDING, value)));
+                  }
+                }
+                setPaddingDraft(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
+            />
+            <span>px</span>
+          </div>
+        </div>
+        <Slider
+          thumbProps={{ "aria-label": "Adjust snippet padding" }}
+          value={[padding]}
+          max={MAX_SNIPPET_PADDING}
+          step={1}
+          onValueChange={([value]) => {
+            if (value !== undefined) setPadding(value);
+          }}
+        />
+      </div>
+  );
+}
+
 export function LayoutSection() {
   const s = useSnippetGenerator();
   const lineNumbersId = useId();
   const shadowId = useId();
   const widthId = useId();
   const heightId = useId();
-  const paddingId = useId();
-  const [paddingDraft, setPaddingDraft] = useState<string | null>(null);
 
   // Keep uncommitted text drafts so users can type intermediate values (e.g.
   // "8" on the way to "800") without the field snapping to the 100 minimum on
@@ -58,47 +106,6 @@ export function LayoutSection() {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <Label htmlFor={paddingId}>Padding</Label>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Input
-              id={paddingId}
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={MAX_SNIPPET_PADDING}
-              step={1}
-              value={paddingDraft ?? s.padding}
-              className="min-h-touch w-16 px-2 tabular-nums"
-              onChange={(e) => setPaddingDraft(e.target.value)}
-              onBlur={() => {
-                if (paddingDraft !== null && paddingDraft !== "") {
-                  const value = Math.round(Number(paddingDraft));
-                  if (Number.isFinite(value)) {
-                    s.setPadding(Math.max(0, Math.min(MAX_SNIPPET_PADDING, value)));
-                  }
-                }
-                setPaddingDraft(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") e.currentTarget.blur();
-              }}
-            />
-            <span>px</span>
-          </div>
-        </div>
-        <Slider
-          thumbProps={{ "aria-label": "Adjust snippet padding" }}
-          value={[s.padding]}
-          max={MAX_SNIPPET_PADDING}
-          step={1}
-          onValueChange={([value]) => {
-            if (value !== undefined) s.setPadding(value);
-          }}
-        />
-      </div>
-
       <div className="flex items-center justify-between">
         <Label htmlFor={lineNumbersId} className="cursor-pointer">
           Line numbers

@@ -40,6 +40,7 @@ export function Toolbar({
   showPanes,
   panesOpen,
   textView,
+  invalid,
   desktop,
 }: {
   run: (command: string) => void;
@@ -47,11 +48,13 @@ export function Toolbar({
   showPanes: boolean;
   panesOpen: boolean;
   textView: boolean;
+  invalid: boolean;
   desktop: boolean;
 }) {
   const more = useRef<HTMLButtonElement>(null);
   const openAfterMenu = useRef(false);
   const formatShortcut = desktop ? "Ctrl/⌘ + S or F1" : "Ctrl/⌘ + S";
+  const suggestRepair = textView && invalid;
   const upload = (
     <span className="flex flex-col">
       <span>Upload JSON</span>
@@ -62,30 +65,31 @@ export function Toolbar({
   return (
     <div role="group" aria-label="JSON document actions" className="ml-auto flex shrink-0 gap-1">
       {textView && (
-        <>
           <Tooltip delayDuration={200}>
             <TooltipTrigger asChild>
               <Button
                 type="button"
-                aria-keyshortcuts={`Control+S Meta+S${desktop ? " F1" : ""}`}
+                aria-keyshortcuts={suggestRepair ? undefined
+                  : `Control+S Meta+S${desktop ? " F1" : ""}`}
                 className="min-h-touch px-3"
-                onClick={() => run("fmt")}
+                onClick={() => run(suggestRepair ? "repair" : "fmt")}
               >
-                Format
+                {suggestRepair ? "Repair" : "Format"}
               </Button>
             </TooltipTrigger>
             <TooltipContent className="motion-reduce:animate-none">
-              Format JSON ({formatShortcut})
+              {suggestRepair ? "Repair invalid JSON" : `Format JSON (${formatShortcut})`}
             </TooltipContent>
           </Tooltip>
-          <WebActionButton icon={Copy} label="Copy JSON" onClick={() => run("copy")} />
+      )}
+      <WebActionButton icon={Copy} label="Copy JSON" onClick={() => run("copy")} />
+      {textView && (
           <WebActionButton
             icon={Download}
             label="Download JSON"
             className="hidden lg:inline-flex"
             onClick={() => run("download")}
           />
-        </>
       )}
       <DropdownMenu>
         <Tooltip delayDuration={200}>
@@ -120,7 +124,7 @@ export function Toolbar({
             openCommands(trigger);
           }}
         >
-          {!textView && (
+          {(!textView || suggestRepair) && (
             <DropdownMenuItem
               className="min-h-touch"
               aria-keyshortcuts={`Control+S Meta+S${desktop ? " F1" : ""}`}
@@ -131,6 +135,7 @@ export function Toolbar({
             </DropdownMenuItem>
           )}
           {DOCUMENT_ACTIONS.map(({ command, label, shortcut, keys, key }) => {
+            if (suggestRepair && command === "repair") return null;
             const activeKeys = [keys, desktop ? key : undefined].filter(Boolean).join(" ");
             const hint = [shortcut, desktop ? key : undefined].filter(Boolean).join(" · ");
             return (
@@ -146,11 +151,6 @@ export function Toolbar({
             );
           })}
           <DropdownMenuSeparator />
-          {!textView && (
-            <DropdownMenuItem className="min-h-touch" onSelect={() => run("copy")}>
-              Copy JSON
-            </DropdownMenuItem>
-          )}
           {(!textView || !desktop) && (
             <DropdownMenuItem className="min-h-touch" onSelect={() => run("download")}>
               Download JSON

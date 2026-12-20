@@ -33,7 +33,8 @@ export function JsonTerminalFrame({
       )}
     >
       {toolbar && (
-        <div className="rounded-t-xl border-b bg-muted/30 px-2 py-1 sm:px-4 sm:py-2">
+        <div className="rounded-t-xl border-b bg-muted/30 px-2 py-1 sm:px-4 sm:py-2
+          [@media(orientation:landscape)_and_(max-height:480px)]:py-1">
           {toolbar}
         </div>
       )}
@@ -41,7 +42,8 @@ export function JsonTerminalFrame({
         data-testid="json-terminal-main"
         className={cn(
           "flex min-h-0 min-w-0 flex-1 flex-col",
-          variant === "panel" ? "p-3 xs:p-4 sm:p-6" : "p-2 sm:p-4",
+          variant === "panel" ? "p-3 xs:p-4 sm:p-6"
+            : "p-2 sm:p-4 [@media(orientation:landscape)_and_(max-height:480px)]:py-2",
         )}
       >
         {main}

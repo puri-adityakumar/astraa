@@ -76,7 +76,11 @@ export const TestStringArea = forwardRef<
   useImperativeHandle(
     ref,
     () => ({
-      focus: () => textareaRef.current?.focus(),
+      focus: () => {
+        const textarea = textareaRef.current;
+        textarea?.focus({ preventScroll: true });
+        textarea?.scrollIntoView({ block: "nearest" });
+      },
       focusMatch: (id, index, length) => {
         const ta = textareaRef.current;
         const overlay = overlayRef.current;
@@ -181,9 +185,8 @@ export const TestStringArea = forwardRef<
     </Button>
   );
 
-  return (
-    <div className={cn("min-w-0", compact ? "space-y-2" : "space-y-1.5")}>
-      <div className="flex items-center justify-between gap-2">
+  const toolbar = (
+      <div className="flex min-w-0 items-center justify-between gap-2">
         <label
           htmlFor="regex-test-string"
           className={cn("text-sm text-foreground", compact ? "font-medium" : "font-semibold")}
@@ -208,8 +211,13 @@ export const TestStringArea = forwardRef<
           )}
         </div>
       </div>
+  );
 
+  return (
+    <div className={cn("min-w-0", compact && "space-y-2")}>
+      {compact && toolbar}
       <FileDropZone
+        {...(!compact ? { toolbar } : {})}
         onText={(text) => {
           setTestString(clipToByteLimit(text, MAX_TEST_BYTES));
           onHoverMatch(null);
@@ -240,7 +248,7 @@ export const TestStringArea = forwardRef<
           autoCorrect="off"
           autoCapitalize="off"
           className={cn(
-            "relative block resize-y bg-transparent text-transparent caret-foreground",
+            "relative block scroll-mt-24 resize-y bg-transparent text-transparent caret-foreground",
             "font-mono text-sm leading-relaxed [scrollbar-gutter:stable]",
             compact ? "min-h-32" : "min-h-32 md:min-h-48 xl:min-h-56",
           )}

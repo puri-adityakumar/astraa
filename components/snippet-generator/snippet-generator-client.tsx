@@ -14,6 +14,7 @@ import { useSnippetGenerator } from "@/lib/stores/snippet-generator";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { ToolWorkspaceHeading } from "@/components/ui/tool-workspace-heading";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Canvas } from "./canvas";
 import { CanvasStatus } from "./canvas-status";
@@ -38,7 +39,7 @@ export function SnippetGeneratorClient({
   const [codeFits, setCodeFits] = useState(true);
   const [snapshot, setSnapshot] = useState<HighlightSnapshot | null>(null);
   const updateToolUsage = useToolSettings((s) => s.updateToolUsage);
-  const { code, mode, language, theme, screenshotDataUrl } = useSnippetGenerator();
+  const { code, mode, language, theme, screenshotDataUrl, aspect } = useSnippetGenerator();
   const { setLanguage, setScreenshot } = useSnippetGenerator.getState();
   const isCode = mode === "code";
 
@@ -70,22 +71,29 @@ export function SnippetGeneratorClient({
   const result = currentHighlight({ code, language, theme }, snapshot);
   const palette = snapshot?.result ?? null;
   const customization = { getCanvasNode, getExportSize };
+  const aspectRatio = aspect.w / aspect.h;
+  const stageWidth = !compact && isCode && aspectRatio >= 1.3
+    ? `min(100%, max(36rem, calc((100svh - 20.5rem) * ${aspectRatio})))`
+    : undefined;
 
   const body = (
     <>
       <div className={cn(
-        "flex flex-wrap items-center justify-between gap-2",
-        compact ? "border-b border-term-surface2 pb-2 font-mono" : "border-b p-3 sm:px-4",
+        "flex flex-wrap items-center gap-x-2 gap-y-1.5",
+        compact ? "border-b border-term-surface2 pb-2 font-mono" : "border-b px-2 py-2 sm:px-4",
       )}>
         <ModeToggle compact={compact} />
         <CustomizeSheet
           {...customization}
           compact={compact}
-          {...(compact ? {} : { className: "px-3 xl:hidden" })}
+          className={compact ? "ml-auto" : "order-1 ml-auto px-2 md:ml-0 xl:hidden"}
         />
-      </div>
-      <div className={cn("space-y-2", compact ? "pt-2 font-mono" : "p-3 sm:p-4")}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className={cn(
+          "order-2 flex basis-full flex-wrap items-center justify-between gap-1.5",
+          !compact && "md:basis-auto md:flex-1 "
+            + "[@media(min-width:720px)_and_(max-height:480px)]:flex-1 "
+            + "[@media(min-width:720px)_and_(max-height:480px)]:basis-auto",
+        )}>
           {isCode ? (
             <div className="flex flex-wrap items-center gap-1">
               <Label htmlFor={languageId} className="sr-only">Language</Label>
@@ -118,18 +126,26 @@ export function SnippetGeneratorClient({
                 <TooltipContent>Wrap long lines</TooltipContent>
               </Tooltip>
             </div>
-          ) : <span className="text-sm font-semibold">Screenshot</span>}
+          ) : <span aria-hidden />}
           <TopExport getNode={getCanvasNode} getExportSize={getExportSize} compact={compact} />
         </div>
+      </div>
+      <div className={cn("space-y-1.5", compact ? "pt-2 font-mono" : "px-2 pb-2 pt-1.5 sm:px-4")}>
         {isCode ? (
-          <p id={helpId} className={cn("text-xs", compact ? "text-term-muted" : "text-muted-foreground")}>
+          <p id={helpId} className={cn(
+            "text-xs", compact ? "text-term-muted" : "text-muted-foreground",
+          )}>
             Edit directly in the image.
           </p>
         ) : <ScreenshotSource dataUrl={screenshotDataUrl} onChange={setScreenshot} />}
-        <div className={cn(
-          "overflow-hidden rounded-md border focus-within:ring-2 focus-within:ring-ring",
-          compact && "border-term-surface2 focus-within:ring-term-accent",
-        )}>
+        <div
+          style={{ maxWidth: stageWidth }}
+          className={cn(
+            "mx-auto overflow-hidden rounded-md border focus-within:ring-2 focus-within:ring-ring",
+            compact && "border-term-surface2 focus-within:ring-term-accent",
+            stageWidth && "[@media(orientation:landscape)_and_(max-height:480px)]:!max-w-[min(100%,30rem)]",
+          )}
+        >
           {compact && !isCode ? (
             <FittedCanvas
               captureRef={canvasRef}
@@ -164,13 +180,12 @@ export function SnippetGeneratorClient({
   if (compact) return <div className="min-w-0">{body}</div>;
 
   return (
-    <div className="mx-auto max-w-[1300px] space-y-6 pb-8 pt-[4.75rem] sm:space-y-8 lg:pt-20">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Code Snippet Generator
-        </h1>
-        <p className="text-base text-muted-foreground">Create a PNG from code or a screenshot.</p>
-      </header>
+    <div className="mx-auto max-w-[1300px] space-y-4 pb-8 pt-[4.75rem] sm:space-y-5 lg:pt-20
+      [@media(orientation:landscape)_and_(max-height:480px)]:space-y-2
+      [@media(orientation:landscape)_and_(max-height:480px)]:pt-12">
+      <ToolWorkspaceHeading title="Code Snippet Generator">
+        Edit code and export PNGs.
+      </ToolWorkspaceHeading>
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
         <Card className="min-w-0">{body}</Card>
         <DesktopPanel {...customization} />

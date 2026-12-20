@@ -44,7 +44,10 @@ export function ModeToggle({ compact = false }: { compact?: boolean }) {
                   : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <Icon className="h-3.5 w-3.5" aria-hidden />
+            <Icon className={cn(
+              "h-3.5 w-3.5",
+              !compact && "[@media(min-width:720px)_and_(max-height:480px)]:hidden",
+            )} aria-hidden />
             <span>{label}</span>
           </button>
         );

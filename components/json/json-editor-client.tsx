@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { SquareTerminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { ToolWorkspaceHeading } from "@/components/ui/tool-workspace-heading";
 import { ViewPicker, ViewTabs } from "./view-tabs";
 import { Toolbar } from "./toolbar";
 import { StatusBar } from "./status-bar";
@@ -19,7 +20,7 @@ import {
 import { JsonTerminalFrame } from "./terminal/json-terminal-frame";
 import { JsonPanes } from "./terminal/json-panes";
 import { JsonCommandBar, useJsonCommandLine } from "./terminal/json-command-bar";
-import { useJsonEditor } from "@/lib/stores/json-editor";
+import { documentState, useJsonEditor } from "@/lib/stores/json-editor";
 import { useToolSettings } from "@/lib/stores/tool-settings";
 import { createParseClient, type ParseClient } from "@/lib/json/parse-client";
 import { parseJson } from "@/lib/json/numbers";
@@ -43,6 +44,7 @@ const skipToCommand = (
 
 function FrameShell({ variant }: { variant: JsonEditorVariant }) {
   const view = useJsonEditor((s) => s.view);
+  const state = useJsonEditor(documentState);
   const { panesOpen } = useJsonTerminal();
   const panel = variant === "panel";
   const line = useJsonCommandLine({ variant, hasSide: view !== "tree" });
@@ -61,6 +63,7 @@ function FrameShell({ variant }: { variant: JsonEditorVariant }) {
             showPanes={!line.panesUnavailable}
             panesOpen={panesOpen}
             textView={view === "text"}
+            invalid={state === "invalid"}
             desktop={line.isLg}
           />
         </div>
@@ -200,16 +203,12 @@ export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
 
   return (
     <div data-json-tool className={cn(
-      "relative mx-auto max-w-7xl space-y-3 pb-4 pt-[4.75rem] sm:space-y-8 lg:pt-20",
+      "relative mx-auto max-w-7xl space-y-3 pb-4 pt-[4.75rem] sm:space-y-5 lg:pt-20",
+      "[@media(orientation:landscape)_and_(max-height:480px)]:space-y-2",
       "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:pt-12",
     )}>
-      <header className="space-y-2">
-        {skipToCommand}
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          JSON Editor
-        </h1>
-        <p className="text-base text-muted-foreground">Edit and transform JSON.</p>
-      </header>
+      <ToolWorkspaceHeading title="JSON Editor">Edit and transform JSON.</ToolWorkspaceHeading>
+      {skipToCommand}
 
       <JsonTerminalProvider>
         <FrameShell variant={variant} />

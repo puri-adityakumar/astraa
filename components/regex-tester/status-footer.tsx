@@ -47,12 +47,8 @@ export function StatusFooter({
         </span>
         {compact && <span aria-hidden="true" className="text-muted-foreground/40">·</span>}
         <span>{!compact && "Match time: "}{elapsedMs.toFixed(1)} ms</span>
-        {compact && (
-          <>
-            <span aria-hidden="true" className="text-muted-foreground/40">·</span>
-            <span>{formatKb(bytes)} KB / {formatKb(cap)} KB cap</span>
-          </>
-        )}
+        <span aria-hidden="true" className="text-muted-foreground/40">·</span>
+        <span>{formatKb(bytes)} KB / {formatKb(cap)} KB cap</span>
       </div>
       <div className="flex items-center gap-2">
         {pending ? (

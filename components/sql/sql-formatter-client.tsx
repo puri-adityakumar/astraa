@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { ToolWorkspaceHeading } from "@/components/ui/tool-workspace-heading";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -137,14 +138,34 @@ export function SqlFormatterClient({ variant = "page" }: { variant?: "page" | "p
     ? "min-h-36 sm:min-h-48 md:min-h-64 [@media(max-height:480px)]:min-h-32"
     : "min-h-32 md:min-h-56 lg:min-h-[clamp(16rem,35vh,26rem)] "
       + "[@media(max-height:480px)]:min-h-32";
+  const feedbackAfterOutput = !isPanel && output !== null;
+  const feedbackRow = (
+    <p
+      {...(isPanel ? { id: `${id}-feedback`, role: "status", "aria-atomic": true }
+        : { "aria-hidden": true })}
+      className={cn(
+        "mt-2 leading-relaxed",
+        isPanel || isError ? "text-sm" : "text-xs empty:sr-only",
+        isError ? (isPanel ? "text-term-red" : "text-destructive") : muted,
+      )}
+    >
+      {status}
+    </p>
+  );
 
   const editor = (
     <div className={cn(
       "grid min-w-0 md:grid-cols-2",
       isPanel ? "mt-3 gap-4 border-t border-term-surface2 pt-3 md:gap-5"
-        : "items-start gap-2 p-3 sm:gap-4 sm:px-5",
+        : "items-start gap-2 px-3 py-2 sm:gap-4 sm:px-5 "
+          + "[@media(min-width:620px)_and_(orientation:landscape)_and_(max-height:480px)]:grid-cols-2",
     )}>
       <section className="min-w-0">
+        {!isPanel && (
+          <p id={`${id}-feedback`} role="status" aria-atomic="true" className="sr-only">
+            {status}
+          </p>
+        )}
         <div className={cn(
           "flex min-h-touch items-center justify-between gap-2",
           !isPanel && "mb-1.5",
@@ -222,18 +243,7 @@ export function SqlFormatterClient({ variant = "page" }: { variant?: "page" | "p
             <kbd className={cn("hidden text-xs lg:inline", muted)}>Ctrl/⌘+Enter</kbd>
           )}
         </div>
-        <p
-          id={`${id}-feedback`}
-          role="status"
-          aria-atomic="true"
-          className={cn(
-            "mt-2 leading-relaxed",
-            isPanel || isError ? "text-sm" : "text-xs empty:mt-0",
-            isError ? (isPanel ? "text-term-red" : "text-destructive") : muted,
-          )}
-        >
-          {status}
-        </p>
+        {!feedbackAfterOutput && feedbackRow}
       </section>
 
       <section className={cn(
@@ -270,17 +280,18 @@ export function SqlFormatterClient({ variant = "page" }: { variant?: "page" | "p
               "overflow-auto whitespace-pre-wrap rounded-md border px-3 py-2",
               "font-mono leading-6 [overflow-wrap:anywhere]",
               line, editorHeight, isPanel ? "max-h-80 bg-term-surface text-sm"
-                : "max-h-[max(20rem,65vh)] bg-muted/30 text-base md:text-sm",
+                : "max-h-[max(24rem,70dvh)] bg-muted/30 text-base md:text-sm",
             )}
           >
             <code>{output}</code>
           </pre>
         ) : (
           <p className={cn("rounded-md border px-3 py-2 text-sm leading-6",
-            line, muted, isPanel ? "md:min-h-64" : cn("bg-muted/30", editorHeight))}>
+            line, muted, isPanel ? "md:min-h-64" : "bg-muted/30 md:min-h-56")}>
             {isPanel ? "Formatted SQL will appear here." : "Result appears here…"}
           </p>
         )}
+        {feedbackAfterOutput && feedbackRow}
         {isPanel && (
           <div className="mt-2 flex flex-wrap gap-2">
             <Button
@@ -325,15 +336,10 @@ export function SqlFormatterClient({ variant = "page" }: { variant?: "page" | "p
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-4 pt-[4.75rem] sm:space-y-8 lg:pt-20">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          SQL Formatter
-        </h1>
-        <p className="text-base text-muted-foreground">
-          Format and check SQL locally, without running it.
-        </p>
-      </header>
+    <div className="mx-auto max-w-5xl space-y-4 pb-4 pt-[4.75rem] sm:space-y-5 lg:pt-20
+      [@media(orientation:landscape)_and_(max-height:480px)]:space-y-2
+      [@media(orientation:landscape)_and_(max-height:480px)]:pt-12">
+      <ToolWorkspaceHeading title="SQL Formatter">Format SQL without running it.</ToolWorkspaceHeading>
       <Card className="min-w-0">
         {editor}
         <footer className={cn(

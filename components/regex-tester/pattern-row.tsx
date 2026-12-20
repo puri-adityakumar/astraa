@@ -144,7 +144,8 @@ export const PatternRow = forwardRef<
               </DropdownMenu>
             </div>
           </div>
-          <div className="grid min-w-0 items-center gap-2 pb-1 lg:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="grid min-w-0 items-center gap-2 pb-1 lg:grid-cols-[minmax(0,1fr)_auto]
+            [@media(min-width:620px)_and_(orientation:landscape)_and_(max-height:480px)]:grid-cols-[minmax(0,1fr)_auto]">
             {input}
             <div className="flex items-center gap-2">
               <span className="hidden text-xs text-muted-foreground min-[390px]:inline">Flags</span>

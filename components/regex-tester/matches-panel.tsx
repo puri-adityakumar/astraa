@@ -18,6 +18,7 @@ export interface MatchesPanelProps {
   hoveredMatchId: number | null;
   onHoverMatch: (id: number | null) => void;
   onJumpToMatch: (matchId: number) => void;
+  onBackToText?: () => void;
   emptyMessage: string;
   compact?: boolean;
 }
@@ -44,6 +45,7 @@ export function MatchesPanel({
   hoveredMatchId,
   onHoverMatch,
   onJumpToMatch,
+  onBackToText,
   emptyMessage,
   compact = false,
 }: MatchesPanelProps) {
@@ -111,7 +113,20 @@ export function MatchesPanel({
             ({matches.length})
           </span>
         </p>
-        <DropdownMenu>
+        <div className="flex items-center gap-1">
+          {onBackToText && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="min-h-touch px-2 md:hidden
+                [@media(min-width:620px)_and_(orientation:landscape)_and_(max-height:480px)]:hidden"
+              onClick={onBackToText}
+            >
+              Edit text
+            </Button>
+          )}
+          <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
@@ -132,7 +147,8 @@ export function MatchesPanel({
               CSV
             </DropdownMenuItem>
           </DropdownMenuContent>
-        </DropdownMenu>
+          </DropdownMenu>
+        </div>
       </div>
 
       <div

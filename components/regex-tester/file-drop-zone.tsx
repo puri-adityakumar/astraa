@@ -10,6 +10,7 @@ import {
 } from "react";
 import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,7 @@ export const DROP_ACCEPT = [
 export interface FileDropZoneProps {
   children: ReactNode;
   status: ReactNode;
+  toolbar?: ReactNode;
   onText: (text: string) => void;
 }
 
@@ -40,7 +42,7 @@ function isFileDrag(event: DragEvent<HTMLDivElement>): boolean {
   return types.includes("Files") || types.includes("application/x-moz-file");
 }
 
-export function FileDropZone({ children, status, onText }: FileDropZoneProps) {
+export function FileDropZone({ children, status, toolbar, onText }: FileDropZoneProps) {
   const [active, setActive] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const dragDepthRef = useRef(0);
@@ -124,7 +126,36 @@ export function FileDropZone({ children, status, onText }: FileDropZoneProps) {
   }, []);
 
   return (
-    <div>
+    <div className={cn(toolbar && "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1")}>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={DROP_ACCEPT.join(",")}
+        hidden
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) loadFile(file);
+        }}
+      />
+      {toolbar}
+      {toolbar && (
+        <Tooltip delayDuration={150}>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Load text file"
+              className="min-h-touch min-w-touch"
+              onClick={() => inputRef.current?.click()}
+            >
+              <Upload aria-hidden="true" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Load text file · up to 100 KB</TooltipContent>
+        </Tooltip>
+      )}
       <div
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
@@ -138,7 +169,7 @@ export function FileDropZone({ children, status, onText }: FileDropZoneProps) {
           setActive(false);
           if (file) loadFile(file);
         }}
-        className="relative"
+        className={cn("relative", toolbar && "col-span-2")}
       >
         {children}
         {active && (
@@ -156,18 +187,7 @@ export function FileDropZone({ children, status, onText }: FileDropZoneProps) {
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-2">
-        <input
-          ref={inputRef}
-          type="file"
-          accept={DROP_ACCEPT.join(",")}
-          hidden
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = "";
-            if (file) loadFile(file);
-          }}
-        />
+      {!toolbar && <div className="flex flex-wrap items-center justify-between gap-x-2">
         <Button
           type="button"
           variant="ghost"
@@ -179,7 +199,7 @@ export function FileDropZone({ children, status, onText }: FileDropZoneProps) {
           Load text file
         </Button>
         {status}
-      </div>
+      </div>}
     </div>
   );
 }

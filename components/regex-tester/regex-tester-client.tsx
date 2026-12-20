@@ -10,6 +10,7 @@ import {
 } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { ToolWorkspaceHeading } from "@/components/ui/tool-workspace-heading";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import {
@@ -279,6 +280,7 @@ export function RegexTesterClient({ variant = "page" }: RegexTesterClientProps) 
       hoveredMatchId={hoveredMatchId}
       onHoverMatch={setHoveredMatchId}
       onJumpToMatch={handleJumpToMatch}
+      {...(!compact ? { onBackToText: () => testStringRef.current?.focus() } : {})}
       compact={compact}
       emptyMessage={
         patternError ? "Fix the pattern to see matches."
@@ -349,29 +351,29 @@ export function RegexTesterClient({ variant = "page" }: RegexTesterClientProps) 
   return (
     <motion.div
       onKeyDown={onKey}
-      className="mx-auto max-w-5xl space-y-6 pb-4 pt-[4.75rem] sm:space-y-8 lg:pt-20"
+      className="mx-auto max-w-5xl space-y-4 pb-4 pt-[4.75rem] sm:space-y-5 lg:pt-20
+        [@media(orientation:landscape)_and_(max-height:480px)]:space-y-2
+        [@media(orientation:landscape)_and_(max-height:480px)]:pt-12"
       variants={containerVariants}
       initial="hidden"
       animate="show"
     >
-      <motion.header className="space-y-2" variants={headerVariants}>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Regex Tester
-        </h1>
-        <p className="text-base text-muted-foreground">
-          Test JavaScript patterns and inspect matches.
-        </p>
-      </motion.header>
+      <motion.div variants={headerVariants}>
+        <ToolWorkspaceHeading title="Regex Tester">Test patterns and inspect matches.</ToolWorkspaceHeading>
+      </motion.div>
 
       <motion.div variants={itemVariants}>
         <Card className="min-w-0">
           <div className="border-b border-border bg-muted/20 px-2 py-2 min-[360px]:px-3 sm:px-5">
             {patternRow}
           </div>
-          <div className="grid min-w-0 items-start gap-3 px-3 py-3 sm:gap-4 sm:px-5
-            md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:gap-5">
+          <div className="grid min-w-0 items-start gap-2 px-3 py-2 sm:gap-4 sm:px-5
+            md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:gap-5
+            [@media(min-width:620px)_and_(orientation:landscape)_and_(max-height:480px)]:grid-cols-2">
             {testEditor}
-            <div className="min-w-0 border-t border-border pt-3 md:border-0 md:pt-0">
+            <div className="min-w-0 border-t border-border pt-1 md:border-0 md:pt-0
+              [@media(min-width:620px)_and_(orientation:landscape)_and_(max-height:480px)]:border-0
+              [@media(min-width:620px)_and_(orientation:landscape)_and_(max-height:480px)]:pt-0">
               {results}
             </div>
           </div>
