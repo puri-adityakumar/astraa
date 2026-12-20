@@ -139,6 +139,8 @@ export function SqlFormatterClient({ variant = "page" }: { variant?: "page" | "p
     : "min-h-32 md:min-h-56 lg:min-h-[clamp(16rem,35vh,26rem)] "
       + "[@media(max-height:480px)]:min-h-32";
   const feedbackAfterOutput = !isPanel && output !== null;
+  const editorHeaderGap = !isPanel && ("mb-1.5 "
+    + "[@media(min-width:620px)_and_(orientation:landscape)_and_(max-height:480px)]:mb-0.5");
   const feedbackRow = (
     <p
       {...(isPanel ? { id: `${id}-feedback`, role: "status", "aria-atomic": true }
@@ -158,7 +160,8 @@ export function SqlFormatterClient({ variant = "page" }: { variant?: "page" | "p
       "grid min-w-0 md:grid-cols-2",
       isPanel ? "mt-3 gap-4 border-t border-term-surface2 pt-3 md:gap-5"
         : "items-start gap-2 px-3 py-2 sm:gap-4 sm:px-5 "
-          + "[@media(min-width:620px)_and_(orientation:landscape)_and_(max-height:480px)]:grid-cols-2",
+          + "[@media(min-width:620px)_and_(orientation:landscape)_and_(max-height:480px)]:grid-cols-2 "
+          + "[@media(min-width:620px)_and_(orientation:landscape)_and_(max-height:480px)]:py-1",
     )}>
       <section className="min-w-0">
         {!isPanel && (
@@ -168,7 +171,7 @@ export function SqlFormatterClient({ variant = "page" }: { variant?: "page" | "p
         )}
         <div className={cn(
           "flex min-h-touch items-center justify-between gap-2",
-          !isPanel && "mb-1.5",
+          editorHeaderGap,
         )}>
           <Label htmlFor={`${id}-input`} className="text-sm font-semibold">
             Input SQL
@@ -221,7 +224,10 @@ export function SqlFormatterClient({ variant = "page" }: { variant?: "page" | "p
               ? "ring-offset-term-bg focus-visible:ring-term-accent"
               : "aria-[invalid=true]:border-destructive")}
         />
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className={cn(
+          "mt-2 flex flex-wrap items-center gap-2",
+          !isPanel && "[@media(min-width:620px)_and_(orientation:landscape)_and_(max-height:480px)]:mt-1",
+        )}>
           <Button
             type="button"
             variant={isPanel ? "outline" : "default"}
@@ -252,7 +258,7 @@ export function SqlFormatterClient({ variant = "page" }: { variant?: "page" | "p
       )}>
         <div className={cn(
           "flex min-h-touch items-center justify-between gap-2",
-          !isPanel && "mb-1.5",
+          editorHeaderGap,
         )}>
           <h2 id={`${id}-output`} className="text-sm font-semibold">Formatted SQL</h2>
           {!isPanel && (

@@ -33,7 +33,8 @@ export function FloatingNav({ onSearch }: SearchTriggerProps) {
         if (event.key === "Enter") event.stopPropagation();
       }}
       className={cn(
-        "fixed inset-x-0 top-6 z-40 mx-auto flex w-[calc(100%-1rem)] max-w-2xl",
+        "fixed inset-x-0 top-[var(--floating-nav-top,1.5rem)] z-40 mx-auto flex",
+        "w-[calc(100%-1rem)] max-w-2xl",
         "items-center justify-between rounded-full border bg-card/90 px-2 py-2 shadow-sm",
         "backdrop-blur-lg dark:shadow-none",
         !reducedMotion && "animate-nav-breathe",

@@ -70,22 +70,24 @@ export const TestStringArea = forwardRef<
   const setTestString = useRegexTester((s) => s.setTestString);
   const { toast } = useToast();
 
+  const workspaceRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const overlayRef = useRef<HTMLPreElement>(null);
+
+  const focusText = useCallback(() => {
+    textareaRef.current?.focus({ preventScroll: !compact });
+    if (!compact) workspaceRef.current?.scrollIntoView({ block: "nearest" });
+  }, [compact]);
 
   useImperativeHandle(
     ref,
     () => ({
-      focus: () => {
-        const textarea = textareaRef.current;
-        textarea?.focus({ preventScroll: true });
-        textarea?.scrollIntoView({ block: "nearest" });
-      },
+      focus: focusText,
       focusMatch: (id, index, length) => {
         const ta = textareaRef.current;
         const overlay = overlayRef.current;
         if (!ta) return;
-        ta.focus();
+        focusText();
         const offsetInTextarea = (offset: number) =>
           testString === ta.value
             ? offset
@@ -100,7 +102,7 @@ export const TestStringArea = forwardRef<
         overlay.scrollTop = ta.scrollTop;
       },
     }),
-    [testString],
+    [focusText, testString],
   );
 
   const handleChange = useCallback(
@@ -157,8 +159,8 @@ export const TestStringArea = forwardRef<
   const handleClear = useCallback(() => {
     setTestString("");
     onHoverMatch(null);
-    textareaRef.current?.focus();
-  }, [setTestString, onHoverMatch]);
+    focusText();
+  }, [setTestString, onHoverMatch, focusText]);
 
   useEffect(() => {
     // Keep overlay scroll aligned when textarea content shrinks below scroll offset.
@@ -214,7 +216,7 @@ export const TestStringArea = forwardRef<
   );
 
   return (
-    <div className={cn("min-w-0", compact && "space-y-2")}>
+    <div ref={workspaceRef} className={cn("min-w-0", compact ? "space-y-2" : "scroll-mt-24")}>
       {compact && toolbar}
       <FileDropZone
         {...(!compact ? { toolbar } : {})}

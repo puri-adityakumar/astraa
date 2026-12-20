@@ -274,6 +274,12 @@ body:has([data-flavour="legacy"]) {
   color: hsl(var(--muted-foreground));
 }
 
+@media (orientation: landscape) and (max-height: 480px) {
+  [data-flavour="legacy"]:has([data-tool-workspace-heading]) {
+    --floating-nav-top: max(0.5rem, env(safe-area-inset-top));
+  }
+}
+
 .web-hero .pencil {
   width: clamp(112px, 16vw, 294px);
   left: 1%;
