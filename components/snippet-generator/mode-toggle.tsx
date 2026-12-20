@@ -46,7 +46,8 @@ export function ModeToggle({ compact = false }: { compact?: boolean }) {
           >
             <Icon className={cn(
               "h-3.5 w-3.5",
-              !compact && "[@media(min-width:720px)_and_(max-height:480px)]:hidden",
+              !compact && "max-[360px]:hidden "
+                + "[@media(min-width:720px)_and_(max-height:480px)]:hidden",
             )} aria-hidden />
             <span>{label}</span>
           </button>
