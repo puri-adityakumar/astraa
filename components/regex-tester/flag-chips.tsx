@@ -25,7 +25,7 @@ const FLAGS: FlagInfo[] = [
   { flag: "y", label: "y", description: "Sticky — match from lastIndex only" },
 ];
 
-export function FlagChips() {
+export function FlagChips({ web = false }: { web?: boolean }) {
   const flags = useRegexTester((s) => s.flags);
   const toggleFlag = useRegexTester((s) => s.toggleFlag);
 
@@ -38,7 +38,10 @@ export function FlagChips() {
     <div
       role="group"
       aria-label="Regex flags"
-      className="flex flex-wrap items-center gap-1 sm:gap-2"
+      className={cn(
+        "flex flex-wrap items-center",
+        web ? "gap-px min-[360px]:gap-1" : "gap-1 sm:gap-2",
+      )}
     >
       {FLAGS.map(({ flag, label, description }) => {
         const active = flags.includes(flag);
@@ -52,7 +55,8 @@ export function FlagChips() {
                 aria-label={`${description} (flag ${flag})`}
                 className={cn(
                   "min-h-touch min-w-touch inline-flex items-center justify-center",
-                  "rounded-md border px-3 text-sm font-mono font-medium",
+                  "rounded-md border font-mono text-sm font-medium",
+                  web ? "px-0" : "px-3",
                   "transition-colors focus-visible:outline-none focus-visible:ring-2",
                   "focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background",
                   active

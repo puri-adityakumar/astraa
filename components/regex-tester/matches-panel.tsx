@@ -82,9 +82,15 @@ export function MatchesPanel({
 
   if (matches.length === 0) {
     return (
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-foreground">Matches</p>
-        <p className="text-sm italic text-muted-foreground">
+      <div className={compact ? "space-y-2" : "space-y-1.5"}>
+        <p className={compact ? "text-sm font-medium text-foreground"
+          : "flex min-h-touch items-center text-sm font-semibold text-foreground"}
+        >
+          Matches
+        </p>
+        <p className={compact ? "text-sm italic text-muted-foreground"
+          : "rounded-md border border-border bg-muted/30 px-3 py-4 text-sm text-muted-foreground"}
+        >
           {emptyMessage}
         </p>
       </div>
@@ -97,9 +103,9 @@ export function MatchesPanel({
     downloadBlob(matchesToCsv(matches), "regex-matches.csv", "text/csv");
 
   return (
-    <div className="space-y-2">
+    <div className={compact ? "space-y-2" : "min-w-0 space-y-1.5"}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-medium text-foreground">
+        <p className={cn("text-sm text-foreground", compact ? "font-medium" : "font-semibold")}>
           Matches{" "}
           <span className="text-muted-foreground tabular-nums">
             ({matches.length})
@@ -119,10 +125,10 @@ export function MatchesPanel({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={handleExportJson}>
+            <DropdownMenuItem onSelect={handleExportJson} className={cn(!compact && "min-h-touch")}>
               JSON
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={handleExportCsv}>
+            <DropdownMenuItem onSelect={handleExportCsv} className={cn(!compact && "min-h-touch")}>
               CSV
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -139,7 +145,7 @@ export function MatchesPanel({
         }}
         className={cn(
           "overflow-y-auto rounded-md border border-border",
-          compact ? "max-h-36" : "max-h-48",
+          compact ? "max-h-36" : "max-h-48 xl:max-h-56",
           "bg-muted/30",
           "focus-within:ring-2 focus-within:ring-ring",
           "focus-within:ring-offset-2 focus-within:ring-offset-background",
@@ -178,7 +184,10 @@ export function MatchesPanel({
                 <span className="text-muted-foreground tabular-nums">
                   idx {match.index}
                 </span>
-                <span className="text-foreground truncate max-w-[50%] sm:max-w-none">
+                <span className={cn(
+                  "truncate text-foreground",
+                  compact ? "max-w-[50%] sm:max-w-none" : "max-w-full",
+                )}>
                   &quot;{truncate(match.full, 40)}&quot;
                 </span>
               </div>

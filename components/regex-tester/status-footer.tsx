@@ -12,6 +12,7 @@ export interface StatusFooterProps {
   hardTimeout: boolean;
   pending: boolean;
   error: string | null;
+  compact: boolean;
 }
 
 function formatKb(bytes: number): string {
@@ -27,6 +28,7 @@ export function StatusFooter({
   hardTimeout,
   pending,
   error,
+  compact,
 }: StatusFooterProps) {
   return (
     <div
@@ -34,24 +36,23 @@ export function StatusFooter({
       aria-live="polite"
       className={cn(
         "flex flex-wrap items-center justify-between gap-2",
-        "pt-3 border-t border-border",
+        "border-t border-border",
         "text-xs text-muted-foreground tabular-nums",
+        compact ? "pt-3" : "bg-muted/30 px-3 py-2 sm:px-5",
       )}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <span>
+        <span className={cn(!compact && "sr-only")}>
           {matchCount} match{matchCount === 1 ? "" : "es"}
         </span>
-        <span aria-hidden="true" className="text-muted-foreground/40">
-          ·
-        </span>
-        <span>{elapsedMs.toFixed(1)} ms</span>
-        <span aria-hidden="true" className="text-muted-foreground/40">
-          ·
-        </span>
-        <span>
-          {formatKb(bytes)} KB / {formatKb(cap)} KB cap
-        </span>
+        {compact && <span aria-hidden="true" className="text-muted-foreground/40">·</span>}
+        <span>{!compact && "Match time: "}{elapsedMs.toFixed(1)} ms</span>
+        {compact && (
+          <>
+            <span aria-hidden="true" className="text-muted-foreground/40">·</span>
+            <span>{formatKb(bytes)} KB / {formatKb(cap)} KB cap</span>
+          </>
+        )}
       </div>
       <div className="flex items-center gap-2">
         {pending ? (

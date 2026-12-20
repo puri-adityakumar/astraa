@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/components/ui/use-toast";
 import { copyToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,7 @@ export interface CopyButtonProps {
   size?: ButtonProps["size"];
   className?: string;
   disabled?: boolean;
+  tooltip?: boolean;
 }
 
 export function CopyButton({
@@ -21,6 +23,7 @@ export function CopyButton({
   size = "icon",
   className,
   disabled,
+  tooltip = false,
 }: CopyButtonProps) {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
@@ -45,13 +48,14 @@ export function CopyButton({
 
   const isIcon = size === "icon";
 
-  return (
+  const inactive = disabled || text.length === 0;
+  const button = (
     <Button
       type="button"
       variant="outline"
       size={size}
       onClick={handleCopy}
-      disabled={disabled || text.length === 0}
+      disabled={inactive}
       aria-label={`Copy ${label}`}
       className={cn(
         "shrink-0 min-h-touch",
@@ -66,5 +70,15 @@ export function CopyButton({
       )}
       {!isIcon && <span className="ml-2">Copy</span>}
     </Button>
+  );
+
+  if (!tooltip) return button;
+  return (
+    <Tooltip delayDuration={150}>
+      <TooltipTrigger asChild>
+        {inactive ? <span className="inline-flex">{button}</span> : button}
+      </TooltipTrigger>
+      <TooltipContent>{copied ? "Copied" : `Copy ${label}`}</TooltipContent>
+    </Tooltip>
   );
 }

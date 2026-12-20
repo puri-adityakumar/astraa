@@ -13,6 +13,7 @@ import {
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/components/ui/use-toast";
 import { useRegexTester } from "@/lib/stores/regex-tester";
 import type { MatchResult } from "@/lib/regex-tester/types";
@@ -166,29 +167,45 @@ export const TestStringArea = forwardRef<
   }, [testString]);
 
   const bytes = byteLength(testString);
+  const clearButton = (
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      onClick={handleClear}
+      disabled={testString.length === 0}
+      aria-label="Clear test string"
+      className="shrink-0 min-h-touch min-w-touch"
+    >
+      <Trash2 className="h-4 w-4" aria-hidden="true" />
+    </Button>
+  );
 
   return (
-    <div className="space-y-2">
+    <div className={cn("min-w-0", compact ? "space-y-2" : "space-y-1.5")}>
       <div className="flex items-center justify-between gap-2">
         <label
           htmlFor="regex-test-string"
-          className="text-sm font-medium text-foreground"
+          className={cn("text-sm text-foreground", compact ? "font-medium" : "font-semibold")}
         >
           Test string
         </label>
-        <div className="flex items-center gap-2">
-          <CopyButton text={testString} label="test string" size="icon" />
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={handleClear}
-            disabled={testString.length === 0}
-            aria-label="Clear test string"
-            className="shrink-0 min-h-touch min-w-touch"
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-          </Button>
+        <div
+          role={compact ? undefined : "group"}
+          aria-label={compact ? undefined : "Test string actions"}
+          className={cn("flex items-center", compact ? "gap-2" : "gap-1")}
+        >
+          <CopyButton text={testString} label="test string" tooltip={!compact} />
+          {compact ? clearButton : (
+            <Tooltip delayDuration={150}>
+              <TooltipTrigger asChild>
+                {testString.length === 0 ? (
+                  <span className="inline-flex">{clearButton}</span>
+                ) : clearButton}
+              </TooltipTrigger>
+              <TooltipContent>Clear test string</TooltipContent>
+            </Tooltip>
+          )}
         </div>
       </div>
 
@@ -225,7 +242,7 @@ export const TestStringArea = forwardRef<
           className={cn(
             "relative block resize-y bg-transparent text-transparent caret-foreground",
             "font-mono text-sm leading-relaxed [scrollbar-gutter:stable]",
-            compact ? "min-h-32" : "min-h-40",
+            compact ? "min-h-32" : "min-h-32 md:min-h-48 xl:min-h-56",
           )}
         />
       </FileDropZone>
