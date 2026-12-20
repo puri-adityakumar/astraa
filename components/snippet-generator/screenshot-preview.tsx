@@ -36,6 +36,7 @@ export function ScreenshotSource({
   onChange: (dataUrl: string | null) => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const chooseButton = useRef<HTMLButtonElement>(null);
   const { toast } = useToast();
 
   const onSelectFile = async (file: File) => {
@@ -66,13 +67,25 @@ export function ScreenshotSource({
       <Button
         type="button"
         variant="outline"
-        onClick={() => {
-          if (dataUrl) onChange(null);
-          else fileInput.current?.click();
-        }}
+        ref={chooseButton}
+        className="min-h-touch"
+        onClick={() => fileInput.current?.click()}
       >
-        {dataUrl ? "Replace image" : "Upload screenshot"}
+        {dataUrl ? "Replace screenshot" : "Choose screenshot"}
       </Button>
+      {dataUrl && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-touch"
+          onClick={() => {
+            onChange(null);
+            chooseButton.current?.focus();
+          }}
+        >
+          Remove
+        </Button>
+      )}
       <p className="text-xs text-muted-foreground">PNG / JPG / WebP, max 5 MB</p>
       <input
         ref={fileInput}

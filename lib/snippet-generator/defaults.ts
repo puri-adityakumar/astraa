@@ -106,4 +106,51 @@ export const ASPECT_PRESETS = [
   { id: "story",    name: "Story 9:16",   w: 1080, h: 1920 },
 ];
 
-export const PADDING_PRESETS = [16, 32, 64, 128] as const;
+export const MAX_SNIPPET_PADDING = 128;
+
+export const STYLE_PRESETS = [
+  {
+    name: "Studio",
+    description: "Neutral frame and numbered lines",
+    settings: {
+      background: { kind: "solid", color: "#ededed" },
+      theme: "github-light",
+      font: { family: "Geist Mono", size: 14 },
+      windowChrome: "minimal",
+      padding: 20,
+      lineNumbers: true,
+      dropShadow: false,
+    },
+  },
+  {
+    name: "Cloud",
+    description: "Cool tones and a borderless code block",
+    settings: {
+      background: { kind: "solid", color: "#e1eafb" },
+      theme: "github-light",
+      font: { family: "IBM Plex Mono", size: 14 },
+      windowChrome: "none",
+      padding: 16,
+      lineNumbers: false,
+      dropShadow: false,
+    },
+  },
+  {
+    name: "Editorial",
+    description: "Warm paper and a simple filename bar",
+    settings: {
+      background: { kind: "solid", color: "#eee5d6" },
+      theme: "github-light",
+      font: { family: "IBM Plex Mono", size: 15 },
+      windowChrome: "minimal",
+      padding: 32,
+      lineNumbers: false,
+      dropShadow: false,
+    },
+  },
+] as const satisfies readonly {
+  name: string;
+  description: string;
+  settings: Pick<SnippetState, "background" | "theme" | "font" | "windowChrome" |
+    "padding" | "lineNumbers" | "dropShadow">;
+}[];

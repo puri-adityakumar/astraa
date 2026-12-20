@@ -20,6 +20,10 @@ export function fitCodeCanvas(
   fontSize: number,
 ): boolean {
   const size = layoutSize(canvas);
+  const wrappingWidth = Math.max(100, size.width - Math.min(padding * 4, size.width / 3));
+  composition.style.setProperty("--snippet-line-width", `${wrappingWidth}px`);
+  const editorWidth = Math.min(384, Math.max(0, (size.width - 340) * 0.65));
+  composition.style.setProperty("--snippet-editor-width", `${editorWidth}px`);
   composition.style.setProperty("--snippet-padding", `${padding}px`);
   const preferred = layoutSize(composition);
   const effective = fittedCodePadding(size, preferred, aspect, padding);
@@ -27,6 +31,5 @@ export function fitCodeCanvas(
   const fitted = effective === padding ? preferred : layoutSize(composition);
   const scale = fittedCodeScale(size, fitted, fontSize);
   composition.style.transform = scale !== null && scale < 1 ? `scale(${scale})` : "";
-  composition.style.visibility = scale === null ? "hidden" : "";
   return scale !== null;
 }

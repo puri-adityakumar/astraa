@@ -1,18 +1,9 @@
-import { Fragment } from "react";
+import type { CSSProperties } from "react";
+import { cn } from "@/lib/utils";
+import { CodeEditor } from "./code-editor";
+import type { CodeEditing } from "./code-editor";
 import type { HighlightResult } from "@/lib/snippet-generator/types";
-
-export function CodeTokens({ lines }: { lines: HighlightResult["lines"] }) {
-  return lines.map((line, index) => (
-    <Fragment key={index}>
-      {index > 0 && "\n"}
-      {line.map((token, i) => (
-        <span key={i} style={token.color ? { color: token.color } : undefined}>
-          {token.content}
-        </span>
-      ))}
-    </Fragment>
-  ));
-}
+import styles from "./code-editor.module.css";
 
 type Props = {
   code: string;
@@ -21,32 +12,65 @@ type Props = {
   fontFamily: string;
   fontSize: number;
   lineNumbers: boolean;
+  editing: CodeEditing | undefined;
 };
 
 export function CodePreview({
-  code, result, palette, fontFamily, fontSize, lineNumbers,
+  code, result, palette, fontFamily, fontSize, lineNumbers, editing,
 }: Props) {
+  const foreground = palette?.fg ?? "#e6edf3";
+  const lines = code.split("\n");
+
   return (
     <div
-      className="flex font-mono"
+      className="font-mono transition-none"
       style={{
-        fontFamily: `${fontFamily}, monospace`,
+        fontFamily: fontFamily === "Geist Mono" ? "var(--font-geist-mono), monospace"
+          : `"${fontFamily}", monospace`,
         fontSize,
         lineHeight: 1.5,
         padding: "var(--snippet-padding)",
         background: palette?.bg ?? "#0d1117",
-        color: palette?.fg ?? "#e6edf3",
-      }}
+        color: foreground,
+        "--snippet-foreground": foreground,
+      } as CSSProperties}
     >
-      {lineNumbers && (
-        <pre aria-hidden className="m-0 mr-2 w-12 shrink-0 text-right text-zinc-500 [font:inherit]">
-          {code.split("\n").map((_, i) => i + 1).join("\n")}
+      <div
+        className={cn(
+          "relative min-h-11 min-w-[max(12ch,var(--snippet-editor-width))]",
+          lineNumbers && "ml-[5ch]",
+        )}
+        style={editing?.wrap
+          ? { maxWidth: lineNumbers ? "calc(var(--snippet-line-width) - 5ch)"
+            : "var(--snippet-line-width)" }
+          : undefined}
+      >
+        <pre
+          aria-hidden={editing ? true : undefined}
+          dir="ltr"
+          className={cn(styles.text, editing?.wrap && styles.wrap, "pointer-events-none")}
+        >
+          {lines.map((line, index) => {
+            const tokens = result?.lines[index];
+            return (
+              <span key={index} className="relative block min-h-[1.5em]">
+                {lineNumbers && (
+                  <span
+                    aria-hidden
+                    className="absolute -left-[5ch] w-[4ch] text-right opacity-55"
+                  >
+                    {index + 1}
+                  </span>
+                )}
+                {tokens ? tokens.map((token, i) => (
+                  <span key={i} style={{ color: token.color }}>{token.content}</span>
+                )) : line}
+              </span>
+            );
+          })}
         </pre>
-      )}
-      <pre className="m-0 whitespace-pre [font:inherit]">
-        {result ? <CodeTokens lines={result.lines} /> : code}
-        {"\n"}
-      </pre>
+        {editing && <CodeEditor {...editing} />}
+      </div>
     </div>
   );
 }

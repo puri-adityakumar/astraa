@@ -7,7 +7,6 @@ import type {
   BackgroundState,
   FontConfig,
   Mode,
-  Padding,
   SnippetState,
   WindowChrome,
 } from "@/lib/snippet-generator/types";
@@ -19,7 +18,7 @@ type Actions = {
   setFilename: (filename: string) => void;
   setTheme: (theme: string) => void;
   setFont: (font: FontConfig) => void;
-  setPadding: (padding: Padding) => void;
+  setPadding: (padding: number) => void;
   setWindowChrome: (windowChrome: WindowChrome) => void;
   setLineNumbers: (lineNumbers: boolean) => void;
   setDropShadow: (dropShadow: boolean) => void;

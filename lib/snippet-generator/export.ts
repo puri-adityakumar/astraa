@@ -13,10 +13,8 @@ export function buildExportFilename(filename: string, timestamp: number): string
 }
 
 /**
- * With `size` omitted (legacy), the raster follows the node's measured
- * display bounds times the scale. With an explicit `size` (terminal), the
- * node renders at that exact size and the canvas multiplier produces the
- * requested raster, so the output never depends on the display viewport.
+ * Web exports follow the display bounds. Terminal exports retain the selected
+ * resolution while preserving the layout of the edited image.
  */
 export async function exportSnippet(
   node: HTMLElement,
@@ -38,14 +36,41 @@ export async function exportSnippet(
     }
   }
   let blob: Blob | null;
-  if (size || composition) {
-    const { width, height } = size ?? node.getBoundingClientRect();
+  if (composition) {
+    const { width, height } = node.getBoundingClientRect();
+    const options = {
+      ...base,
+      width,
+      height,
+      copyDefaultStyles: false,
+      filter: (child: Node) =>
+        !(child instanceof HTMLElement && child.hasAttribute("data-snippet-editor")),
+    };
+    if (size) {
+      const toCanvas = mod.default.toCanvas ?? mod.toCanvas;
+      const targetWidth = size.width * scale;
+      const targetHeight = size.height * scale;
+      const rendered = await toCanvas(node, { ...options, scale: targetWidth / width });
+      let raster = rendered;
+      if (rendered.width !== targetWidth || rendered.height !== targetHeight) {
+        raster = document.createElement("canvas");
+        raster.width = targetWidth;
+        raster.height = targetHeight;
+        const context = raster.getContext("2d");
+        if (!context) throw new Error("Export failed: canvas not available");
+        context.drawImage(rendered, 0, 0, targetWidth, targetHeight);
+      }
+      blob = await new Promise((resolve) => raster.toBlob(resolve, "image/png"));
+    } else {
+      blob = await toBlob(node, { ...options, scale });
+    }
+  } else if (size) {
+    const { width, height } = size;
     blob = await toBlob(node, {
       ...base,
       width,
       height,
       scale,
-      ...(composition ? { copyDefaultStyles: false } : {}),
     });
   } else {
     const { width, height } = node.getBoundingClientRect();

@@ -22,7 +22,7 @@ export function ExportSection({ getNode, getExportSize }: Props) {
       <Button
         onClick={() => doDownload(2)}
         disabled={pending !== null}
-        className="w-full justify-center"
+        className="min-h-touch w-full justify-center"
       >
         <Download className="h-4 w-4 mr-2" aria-hidden />
         {pending === "2x" ? "Exporting…" : "Download PNG 2×"}
@@ -31,7 +31,7 @@ export function ExportSection({ getNode, getExportSize }: Props) {
         onClick={() => doDownload(1)}
         disabled={pending !== null}
         variant="outline"
-        className="w-full justify-center"
+        className="min-h-touch w-full justify-center"
       >
         <Download className="h-4 w-4 mr-2" aria-hidden />
         {pending === "1x" ? "Exporting…" : "Download PNG 1×"}
@@ -41,7 +41,7 @@ export function ExportSection({ getNode, getExportSize }: Props) {
           onClick={doCopy}
           disabled={pending !== null}
           variant="ghost"
-          className="w-full justify-center text-muted-foreground"
+          className="min-h-touch w-full justify-center text-muted-foreground"
         >
           <Copy className="h-4 w-4 mr-2" aria-hidden />
           {pending === "copy" ? "Copying…" : "Copy to clipboard"}

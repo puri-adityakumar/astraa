@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, WrapText } from "lucide-react";
+import { WrapText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { logError } from "@/lib/error-handler";
 import { selectedExportSize } from "@/lib/snippet-generator/capture";
@@ -12,10 +12,11 @@ import { highlight } from "@/lib/snippet-generator/highlight";
 import { useToolSettings } from "@/lib/stores/tool-settings";
 import { useSnippetGenerator } from "@/lib/stores/snippet-generator";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Canvas } from "./canvas";
 import { CanvasStatus } from "./canvas-status";
-import { CodeEditor } from "./code-editor";
 import { FittedCanvas } from "./fitted-canvas";
 import { ModeToggle } from "./mode-toggle";
 import { CustomizeSheet, DesktopPanel } from "./panel/panel";
@@ -25,33 +26,28 @@ import type { HighlightSnapshot } from "@/lib/snippet-generator/editor-source";
 
 export type SnippetGeneratorVariant = "page" | "panel";
 
-interface SnippetGeneratorClientProps {
-  variant?: SnippetGeneratorVariant;
-}
-
 export function SnippetGeneratorClient({
   variant = "page",
-}: SnippetGeneratorClientProps) {
+}: { variant?: SnippetGeneratorVariant }) {
   const compact = variant === "panel";
   const canvasRef = useRef<HTMLDivElement>(null);
   const editorId = useId();
   const helpId = useId();
   const languageId = useId();
-  const previewId = useId();
   const [wrap, setWrap] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
   const [codeFits, setCodeFits] = useState(true);
   const [snapshot, setSnapshot] = useState<HighlightSnapshot | null>(null);
   const updateToolUsage = useToolSettings((s) => s.updateToolUsage);
-  const { code, mode, language, theme, font, screenshotDataUrl } = useSnippetGenerator();
-  const { setCode, setLanguage, setScreenshot } = useSnippetGenerator.getState();
+  const { code, mode, language, theme, screenshotDataUrl } = useSnippetGenerator();
+  const { setLanguage, setScreenshot } = useSnippetGenerator.getState();
+  const isCode = mode === "code";
 
   useEffect(() => {
     updateToolUsage("/tools/snippet-generator");
   }, [updateToolUsage]);
 
   useEffect(() => {
-    if (mode !== "code") return;
+    if (!isCode) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
       void highlight(code, language, theme).then((result) => {
@@ -64,7 +60,7 @@ export function SnippetGeneratorClient({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [code, language, theme, mode]);
+  }, [code, language, theme, isCode]);
 
   const getCanvasNode = useCallback(() => canvasRef.current, []);
   const getExportSize = useCallback(
@@ -74,167 +70,109 @@ export function SnippetGeneratorClient({
   const result = currentHighlight({ code, language, theme }, snapshot);
   const palette = snapshot?.result ?? null;
   const customization = { getCanvasNode, getExportSize };
-  const fitNotice = (
-    <p
-      role="status"
-      className={cn(
-        "text-xs [&:not(:empty)]:mt-2",
-        compact ? "text-term-muted" : "text-muted-foreground",
-      )}
-    >
-      {mode === "code" && !codeFits ? `Code won’t fit legibly. ${SNIPPET_FIT_MESSAGE}` : null}
-    </p>
-  );
-  const exportAction = (
-    <TopExport getNode={getCanvasNode} getExportSize={getExportSize} compact={compact} />
-  );
-  const wrapAction = (
-    <Button
-      type="button"
-      variant={wrap ? "secondary" : "outline"}
-      size="sm"
-      aria-pressed={wrap}
-      aria-controls={editorId}
-      onClick={() => setWrap((value) => !value)}
-      className={cn("gap-1.5 px-2 text-xs", compact && "font-mono")}
-    >
-      <WrapText className="size-3.5" aria-hidden />
-      Wrap lines
-    </Button>
-  );
-  const languageControl = (
-    <div className="flex flex-wrap items-center gap-2">
-      <Label htmlFor={languageId} className="text-xs">Language</Label>
-      <select
-        id={languageId}
-        value={language}
-        onChange={(event) => setLanguage(event.currentTarget.value)}
-        className={cn(
-          "min-h-touch rounded-md border border-input bg-background px-2 text-sm",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-          compact && "font-mono text-xs",
-        )}
-      >
-        {LANGUAGES.map((item) => (
-          <option key={item.id} value={item.id}>{item.name}</option>
-        ))}
-      </select>
-    </div>
-  );
-  const source = mode === "code" ? (
-    <section aria-label="Code source" className="min-w-0">
+
+  const body = (
+    <>
       <div className={cn(
-        "mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1",
-        compact && "font-mono",
+        "flex flex-wrap items-center justify-between gap-2",
+        compact ? "border-b border-term-surface2 pb-2 font-mono" : "border-b p-3 sm:px-4",
       )}>
-        <Label htmlFor={editorId} className={compact ? "text-xs" : "text-sm font-semibold"}>
-          Code editor
-        </Label>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {languageControl}
-          {wrapAction}
-        </div>
+        <ModeToggle compact={compact} />
+        <CustomizeSheet
+          {...customization}
+          compact={compact}
+          {...(compact ? {} : { className: "px-3 xl:hidden" })}
+        />
       </div>
-      <CodeEditor
-        id={editorId}
-        descriptionId={helpId}
-        code={code}
-        result={result}
-        palette={palette}
-        font={font}
-        wrap={wrap}
-        compact={compact}
-        onChange={setCode}
-      />
-      <p id={helpId} className={cn("mt-2 text-xs text-muted-foreground", compact && "font-mono")}>
-        {compact
-          ? "Paste or type · Wrap affects editor only"
-          : "Paste or type your code. Wrapping the editor won’t change your image."}
-      </p>
-    </section>
-  ) : (
-    <section aria-label="Screenshot source">
-      <ScreenshotSource dataUrl={screenshotDataUrl} onChange={setScreenshot} />
-    </section>
+      <div className={cn("space-y-2", compact ? "pt-2 font-mono" : "p-3 sm:p-4")}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {isCode ? (
+            <div className="flex flex-wrap items-center gap-1">
+              <Label htmlFor={languageId} className="sr-only">Language</Label>
+              <select
+                id={languageId}
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                className={cn(
+                  "min-h-touch rounded-md border px-2 text-sm",
+                  compact ? "border-term-surface2 bg-term-bg text-term-fg" : "bg-background",
+                )}
+              >
+                {LANGUAGES.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+              </select>
+              <Tooltip delayDuration={200}>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant={wrap ? "secondary" : "outline"}
+                    aria-label="Wrap long lines"
+                    aria-pressed={wrap}
+                    aria-controls={editorId}
+                    onClick={() => setWrap((value) => !value)}
+                    className="min-h-touch min-w-touch"
+                  >
+                    <WrapText aria-hidden />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Wrap long lines</TooltipContent>
+              </Tooltip>
+            </div>
+          ) : <span className="text-sm font-semibold">Screenshot</span>}
+          <TopExport getNode={getCanvasNode} getExportSize={getExportSize} compact={compact} />
+        </div>
+        {isCode ? (
+          <p id={helpId} className={cn("text-xs", compact ? "text-term-muted" : "text-muted-foreground")}>
+            Edit directly in the image.
+          </p>
+        ) : <ScreenshotSource dataUrl={screenshotDataUrl} onChange={setScreenshot} />}
+        <div className={cn(
+          "overflow-hidden rounded-md border focus-within:ring-2 focus-within:ring-ring",
+          compact && "border-term-surface2 focus-within:ring-term-accent",
+        )}>
+          {compact && !isCode ? (
+            <FittedCanvas
+              captureRef={canvasRef}
+              result={result}
+              palette={palette}
+              onCodeFit={setCodeFits}
+            />
+          ) : (
+            <Canvas
+              ref={canvasRef}
+              result={result}
+              palette={palette}
+              onCodeFit={setCodeFits}
+              {...(isCode ? { editing: { id: editorId, descriptionId: helpId, wrap } } : {})}
+            />
+          )}
+        </div>
+        <p
+          role="status"
+          className={cn("text-xs empty:sr-only", compact ? "text-term-muted" : "text-muted-foreground")}
+        >
+          {isCode && !codeFits ? `Code won’t fit legibly. Scroll to edit. ${SNIPPET_FIT_MESSAGE}` : null}
+        </p>
+        <details className={cn("text-xs", compact ? "text-term-muted" : "text-muted-foreground")}>
+          <summary className="min-h-touch cursor-pointer rounded py-3">Image details</summary>
+          <CanvasStatus compact={compact} />
+        </details>
+      </div>
+    </>
   );
 
-  if (compact) {
-    const previewVisible = mode === "screenshot" || showPreview;
-    return (
-      <div className="relative min-w-0">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <ModeToggle compact />
-          <div className="flex flex-wrap items-center gap-2">
-            <CustomizeSheet {...customization} compact />
-            {exportAction}
-          </div>
-        </div>
-        {source}
-        {mode === "code" && (
-          <Button
-            type="button"
-            variant="ghost"
-            aria-expanded={showPreview}
-            aria-controls={previewId}
-            onClick={() => setShowPreview((visible) => !visible)}
-            className={cn(
-              "mt-2 flex w-full justify-start gap-2 rounded-none border-t px-0 font-mono text-xs",
-              "border-term-surface2 text-term-fg hover:bg-transparent hover:text-term-accent",
-            )}
-          >
-            <ChevronDown
-              className={cn("size-3.5", !showPreview && "-rotate-90")}
-              aria-hidden
-            />
-            Image preview
-          </Button>
-        )}
-        <section
-          id={previewId}
-          aria-label="Image preview"
-          aria-hidden={!previewVisible}
-          className={previewVisible
-            ? "mt-2"
-            : "pointer-events-none absolute inset-x-0 top-0 h-0 overflow-hidden opacity-0"}
-        >
-          <FittedCanvas
-            captureRef={canvasRef}
-            result={result}
-            palette={palette}
-            onCodeFit={setCodeFits}
-          />
-          {previewVisible && <CanvasStatus compact />}
-        </section>
-        {fitNotice}
-      </div>
-    );
-  }
+  if (compact) return <div className="min-w-0">{body}</div>;
 
   return (
-    <div className="container max-w-[1400px] pb-12 pt-24">
-      <header className="mb-6 border-b pb-5">
-        <h1 className="text-fluid-xl font-semibold">Code Snippet Generator</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Make shareable code or screenshot images.
-        </p>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <ModeToggle />
-          <CustomizeSheet {...customization} className="px-2.5 lg:hidden" />
-        </div>
+    <div className="mx-auto max-w-[1300px] space-y-6 pb-8 pt-[4.75rem] sm:space-y-8 lg:pt-20">
+      <header className="space-y-2">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Code Snippet Generator
+        </h1>
+        <p className="text-base text-muted-foreground">Create a PNG from code or a screenshot.</p>
       </header>
-      <div className="flex flex-col gap-6 lg:flex-row lg:gap-0">
-        <div className="min-w-0 flex-1">
-          <div className="lg:pr-6">{source}</div>
-          <section aria-labelledby={previewId} className="mt-6">
-            <header className="mb-2 flex flex-wrap items-center justify-between gap-2 lg:pr-6">
-              <h2 id={previewId} className="text-sm font-semibold">Image preview</h2>
-              {exportAction}
-            </header>
-            <Canvas ref={canvasRef} result={result} palette={palette} onCodeFit={setCodeFits} />
-            {fitNotice}
-            <CanvasStatus />
-          </section>
-        </div>
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
+        <Card className="min-w-0">{body}</Card>
         <DesktopPanel {...customization} />
       </div>
     </div>

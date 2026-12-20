@@ -3,12 +3,12 @@
 
 import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
-import { ASPECT_PRESETS, PADDING_PRESETS } from "@/lib/snippet-generator/defaults";
+import { ASPECT_PRESETS, MAX_SNIPPET_PADDING } from "@/lib/snippet-generator/defaults";
 import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { useSnippetGenerator } from "@/lib/stores/snippet-generator";
-import type { Padding } from "@/lib/snippet-generator/types";
 
 const ASPECT_GLYPH: Record<string, { w: number; h: number }> = {
   twitter:  { w: 20, h: 11 },
@@ -27,6 +27,8 @@ export function LayoutSection() {
   const shadowId = useId();
   const widthId = useId();
   const heightId = useId();
+  const paddingId = useId();
+  const [paddingDraft, setPaddingDraft] = useState<string | null>(null);
 
   // Keep uncommitted text drafts so users can type intermediate values (e.g.
   // "8" on the way to "800") without the field snapping to the 100 minimum on
@@ -56,31 +58,45 @@ export function LayoutSection() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <div className="flex items-baseline justify-between">
-          <Label>Padding</Label>
-          <span className="text-[11px] tabular-nums text-muted-foreground">
-            {s.padding}px
-          </span>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={paddingId}>Padding</Label>
+          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Input
+              id={paddingId}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={MAX_SNIPPET_PADDING}
+              step={1}
+              value={paddingDraft ?? s.padding}
+              className="min-h-touch w-16 px-2 tabular-nums"
+              onChange={(e) => setPaddingDraft(e.target.value)}
+              onBlur={() => {
+                if (paddingDraft !== null && paddingDraft !== "") {
+                  const value = Math.round(Number(paddingDraft));
+                  if (Number.isFinite(value)) {
+                    s.setPadding(Math.max(0, Math.min(MAX_SNIPPET_PADDING, value)));
+                  }
+                }
+                setPaddingDraft(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
+            />
+            <span>px</span>
+          </div>
         </div>
-        <div className="grid grid-cols-4 gap-1 p-0.5 rounded-md bg-muted">
-          {PADDING_PRESETS.map((p) => (
-            <button
-              key={p}
-              onClick={() => s.setPadding(p as Padding)}
-              aria-pressed={s.padding === p}
-              className={cn(
-                "py-1.5 text-xs font-medium tabular-nums rounded min-h-touch",
-                "transition-colors duration-100 ease-out",
-                s.padding === p
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {p}
-            </button>
-          ))}
-        </div>
+        <Slider
+          thumbProps={{ "aria-label": "Adjust snippet padding" }}
+          value={[s.padding]}
+          max={MAX_SNIPPET_PADDING}
+          step={1}
+          onValueChange={([value]) => {
+            if (value !== undefined) s.setPadding(value);
+          }}
+        />
       </div>
 
       <div className="flex items-center justify-between">

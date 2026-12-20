@@ -3,7 +3,8 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Palette, Monitor, Type, LayoutGrid, Share2, Image as ImageIcon } from "lucide-react";
+import { Palette, Monitor, Type, LayoutGrid, Share2, Image as ImageIcon, Sparkles } from "lucide-react";
+import { STYLE_PRESETS } from "@/lib/snippet-generator/defaults";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,6 +54,24 @@ function PanelBody({ getCanvasNode, getExportSize }: Props) {
 
   return (
     <div className="w-full">
+      {mode === "code" && (
+        <Group icon={<Sparkles className="size-3.5" />} title="Styles">
+          <div className="grid grid-cols-3 gap-1">
+            {STYLE_PRESETS.map(({ name, description, settings }) => (
+              <Button
+                key={name}
+                type="button"
+                variant="outline"
+                title={description}
+                className="min-h-touch px-1.5 text-xs"
+                onClick={() => useSnippetGenerator.setState(settings)}
+              >
+                {name}
+              </Button>
+            ))}
+          </div>
+        </Group>
+      )}
       <Group icon={<Palette className="h-3.5 w-3.5" />} title="Background">
         <BgSection />
       </Group>
@@ -103,8 +122,8 @@ export function DesktopPanel(props: Props) {
   return (
     <aside
       className={cn(
-        "hidden max-h-[calc(100dvh-7.5rem)] w-80 shrink-0 self-start",
-        "overflow-y-auto overscroll-contain rounded-lg border bg-card lg:sticky lg:top-24 lg:block",
+        "hidden min-w-0 max-h-[calc(100dvh-7.5rem)] self-start",
+        "overflow-y-auto overscroll-contain rounded-lg border bg-card xl:sticky xl:top-24 xl:block",
       )}
       aria-label="Customize panel"
     >

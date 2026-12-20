@@ -2,9 +2,7 @@
 
 export type Mode = "code" | "screenshot";
 
-export type WindowChrome = "macos" | "none";
-
-export type Padding = 16 | 32 | 64 | 128;
+export type WindowChrome = "macos" | "windows" | "minimal" | "none";
 
 export type BackgroundState =
   | { kind: "preset"; id: string }
@@ -30,7 +28,7 @@ export type SnippetState = {
   filename: string;
   theme: string;
   font: FontConfig;
-  padding: Padding;
+  padding: number;
   windowChrome: WindowChrome;
   lineNumbers: boolean;
   dropShadow: boolean;

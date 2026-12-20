@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { Upload, Trash2, Check, AlertCircle } from "lucide-react";
+import { Upload, Trash2, Check, AlertCircle, Shuffle } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,6 +31,14 @@ const SOLID_QUICK = [
 ];
 
 const HEX_RE = /^#?[0-9a-f]{3,8}$/i;
+const GRADIENTS = [
+  ["#163763", "#5e9fb0"],
+  ["#34345e", "#ab83cf"],
+  ["#5a304e", "#d59483"],
+  ["#24453d", "#9ab97f"],
+  ["#263153", "#7678c2"],
+  ["#784a3f", "#e9b971"],
+] as const;
 
 function normalizeHex(value: string): string {
   const trimmed = value.trim();
@@ -46,6 +54,7 @@ export function BgSection() {
   const { toast } = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
   const [hexDraft, setHexDraft] = useState<string | null>(null);
+  const [choosingImage, setChoosingImage] = useState(false);
 
   const onImageFile = async (file: File) => {
     const check = validateImageFile(file);
@@ -72,13 +81,14 @@ export function BgSection() {
 
   const hexValue = hexDraft ?? (bg.kind === "solid" ? bg.color : "");
   const hexValid = HEX_RE.test(hexValue);
-  const activeTab: BackgroundState["kind"] = bg.kind;
+  const activeTab: BackgroundState["kind"] = choosingImage ? "image" : bg.kind;
 
   return (
     <Tabs
       value={activeTab}
       onValueChange={(v) => {
         setHexDraft(null);
+        setChoosingImage(v === "image");
         if (v === "preset") setBg({ kind: "preset", id: "muted" });
         else if (v === "solid") setBg({ kind: "solid", color: "#18181b" });
         else if (v === "gradient") {
@@ -86,11 +96,11 @@ export function BgSection() {
         }
       }}
     >
-      <TabsList className="grid grid-cols-4 w-full">
-        <TabsTrigger value="preset">Presets</TabsTrigger>
-        <TabsTrigger value="solid">Solid</TabsTrigger>
-        <TabsTrigger value="gradient">Gradient</TabsTrigger>
-        <TabsTrigger value="image">Image</TabsTrigger>
+      <TabsList className="grid h-auto w-full grid-cols-4 gap-0.5">
+        <TabsTrigger className="min-h-touch px-1 !text-xs" value="preset">Presets</TabsTrigger>
+        <TabsTrigger className="min-h-touch px-1 !text-xs" value="solid">Solid</TabsTrigger>
+        <TabsTrigger className="min-h-touch px-1 !text-xs" value="gradient">Gradient</TabsTrigger>
+        <TabsTrigger className="min-h-touch px-1 !text-xs" value="image">Image</TabsTrigger>
       </TabsList>
 
       <TabsContent value="preset" className="grid grid-cols-3 gap-2 pt-3">
@@ -208,6 +218,21 @@ export function BgSection() {
       <TabsContent value="gradient" className="space-y-3 pt-3">
         {bg.kind === "gradient" && (
           <>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-touch w-full"
+              onClick={() => {
+                const options = GRADIENTS.filter(([from, to]) => from !== bg.from || to !== bg.to);
+                const gradient = options[Math.floor(Math.random() * options.length)];
+                if (gradient) setBg({
+                  kind: "gradient", from: gradient[0], to: gradient[1],
+                  angle: 25 + Math.floor(Math.random() * 310),
+                });
+              }}
+            >
+              <Shuffle aria-hidden /> Randomize gradient
+            </Button>
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <Label htmlFor={colorFromId}>From</Label>
@@ -298,7 +323,10 @@ export function BgSection() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setBg({ kind: "preset", id: "muted" })}
+              onClick={() => {
+                setChoosingImage(false);
+                setBg({ kind: "preset", id: "muted" });
+              }}
               className="w-full justify-center text-muted-foreground"
             >
               <Trash2 className="h-3.5 w-3.5 mr-1.5" aria-hidden />

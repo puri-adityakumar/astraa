@@ -1,7 +1,6 @@
 "use client";
 
 import { useId } from "react";
-import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSnippetGenerator } from "@/lib/stores/snippet-generator";
@@ -16,13 +15,23 @@ export function WindowSection() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <Label htmlFor={chromeId}>macOS chrome</Label>
-        <Switch
+      <div className="space-y-1">
+        <Label htmlFor={chromeId}>Window chrome</Label>
+        <select
           id={chromeId}
-          checked={chrome === "macos"}
-          onCheckedChange={(v) => setWindowChrome(v ? "macos" : "none")}
-        />
+          value={chrome}
+          className="min-h-touch w-full rounded-md border bg-background px-2 text-sm"
+          onChange={({ target: { value } }) => {
+            if (value === "macos" || value === "windows" || value === "minimal" || value === "none") {
+              setWindowChrome(value);
+            }
+          }}
+        >
+          <option value="macos">macOS</option>
+          <option value="windows">Windows</option>
+          <option value="minimal">Minimal</option>
+          <option value="none">None</option>
+        </select>
       </div>
       <div>
         <Label htmlFor={filenameId}>Filename</Label>
