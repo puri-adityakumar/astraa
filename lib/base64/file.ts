@@ -1,4 +1,4 @@
-import { MAX_FILE_BYTES } from "./types";
+import { MAX_FILE_BYTES, MAX_FILE_MIB } from "./types";
 
 export type ImageMime =
   | "image/png"
@@ -43,11 +43,7 @@ export function sniffImageMime(bytes: Uint8Array): ImageMime | null {
 
 export class FileTooLargeError extends Error {
   constructor(public sizeBytes: number) {
-    super(
-      `File too large: ${(sizeBytes / 1024 / 1024).toFixed(1)} MB exceeds the ${(
-        MAX_FILE_BYTES / 1024 / 1024
-      ).toFixed(0)} MB limit.`,
-    );
+    super(`File exceeds the ${MAX_FILE_MIB} MiB limit.`);
     this.name = "FileTooLargeError";
   }
 }

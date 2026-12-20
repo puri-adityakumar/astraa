@@ -55,6 +55,7 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
   const [inputType, setInputType] = useState<Base64InputType>("text");
   const [textInput, setTextInput] = useState("");
   const [fileInput, setFileInput] = useState<FileState>(null);
+  const [fileTooLarge, setFileTooLarge] = useState(false);
   const [options, setOptions] = useState<Base64Options>({
     urlSafe: false,
     wrap76: false,
@@ -92,6 +93,7 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
     fileReadId.current += 1;
     setReadingFile(false);
     setFileInput(null);
+    setFileTooLarge(false);
     setSettled(null);
   }, []);
 
@@ -102,6 +104,7 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
 
   const handleFile = useCallback(async (raw: File) => {
     const id = ++fileReadId.current;
+    setFileTooLarge(false);
     setReadingFile(true);
     try {
       const bytes = await readFileAsBytes(raw);
@@ -109,7 +112,7 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
     } catch (error) {
       if (fileReadId.current !== id) return;
       if (error instanceof FileTooLargeError) {
-        toast({ title: "File too large", description: error.message, variant: "destructive" });
+        setFileTooLarge(true);
       } else {
         const details = getUserFriendlyError(error);
         toast({ title: details.title, description: details.message, variant: "destructive" });
@@ -287,6 +290,7 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
             textValue={textInput}
             onTextChange={handleTextChange}
             file={fileInput}
+            fileTooLarge={fileTooLarge}
             onFile={handleFile}
             onClear={handleClear}
             invalid={status.kind === "invalid"}

@@ -13,6 +13,7 @@ export interface Base64InputProps {
   textValue: string;
   onTextChange: (next: string) => void;
   file: { name: string; bytes: Uint8Array } | null;
+  fileTooLarge: boolean;
   onFile: (file: File) => void;
   onClear: () => void;
   invalid: boolean;
@@ -25,6 +26,7 @@ export function Base64Input({
   textValue,
   onTextChange,
   file,
+  fileTooLarge,
   onFile,
   onClear,
   invalid,
@@ -89,6 +91,7 @@ export function Base64Input({
       ) : (
         <Base64FileDrop
           file={file}
+          fileTooLarge={fileTooLarge}
           onFile={onFile}
           invalid={invalid}
           compact={compact}
