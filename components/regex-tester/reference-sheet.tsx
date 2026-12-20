@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,18 +19,31 @@ export interface ReferenceSheetProps {
 
 export function ReferenceSheet({ onInsertAtCaret }: ReferenceSheetProps) {
   const [open, setOpen] = useState(false);
+  const returnToPattern = useRef(false);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button type="button" variant="outline" className="min-h-touch w-full gap-2 sm:hidden">
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label="Reference & tests"
+          className="min-h-touch gap-2 px-2 !text-sm"
+        >
           <BookOpen className="size-4" aria-hidden="true" />
-          Reference &amp; tests
+          <span className="hidden min-[390px]:inline">Reference</span>
         </Button>
       </SheetTrigger>
       <SheetContent
         side="bottom"
-        className="max-h-[85vh] overflow-y-auto"
+        className="mx-auto max-h-[85dvh] max-w-3xl overflow-y-auto rounded-t-xl p-3 sm:p-6
+          [&>button]:right-2 [&>button]:top-1 [&>button]:grid [&>button]:place-items-center"
+        onCloseAutoFocus={(event) => {
+          if (!returnToPattern.current) return;
+          event.preventDefault();
+          returnToPattern.current = false;
+          document.getElementById("regex-pattern")?.focus();
+        }}
       >
         <SheetHeader className="text-left">
           <SheetTitle>Regex reference</SheetTitle>
@@ -40,7 +53,12 @@ export function ReferenceSheet({ onInsertAtCaret }: ReferenceSheetProps) {
         </SheetHeader>
         <div className="mt-4">
           <ReferencePanel
+            onLoadStarter={() => {
+              returnToPattern.current = true;
+              setOpen(false);
+            }}
             onInsertAtCaret={(text) => {
+              returnToPattern.current = true;
               onInsertAtCaret(text);
               setOpen(false);
             }}

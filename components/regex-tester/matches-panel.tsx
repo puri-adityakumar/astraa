@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useRef, useState, type KeyboardEvent } from "react";
-import { Download } from "lucide-react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { ChevronDown, ChevronUp, Download, TextCursorInput } from "lucide-react";
+import { matchesToCsv, matchesToJson } from "@/lib/regex-tester/export";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,23 +11,21 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
-import { matchesToCsv, matchesToJson } from "@/lib/regex-tester/export";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { captureColor } from "./highlight-overlay";
+import styles from "./workspace.module.css";
 import type { MatchResult } from "@/lib/regex-tester/types";
 
-export interface MatchesPanelProps {
+interface MatchesPanelProps {
   matches: MatchResult[];
+  activeIndex: number;
   hoveredMatchId: number | null;
   onHoverMatch: (id: number | null) => void;
-  onJumpToMatch: (matchId: number) => void;
-  onBackToText?: () => void;
+  onJumpToMatch: (matchId: number, preview: boolean) => void;
+  onBackToText: () => void;
   emptyMessage: string;
-  compact?: boolean;
-}
-
-function truncate(value: string, max: number): string {
-  if (value.length <= max) return value;
-  return value.slice(0, max - 1) + "…";
+  onTryExample?: (() => void) | undefined;
+  capped: boolean;
 }
 
 function downloadBlob(content: string, filename: string, mime: string): void {
@@ -40,214 +40,237 @@ function downloadBlob(content: string, filename: string, mime: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
+function captureValue(value: string | undefined): string {
+  if (value === undefined) return "—";
+  if (value === "") return '""';
+  return value.length > 80 ? `${value.slice(0, 79)}…` : value;
+}
+
+function MatchAction({ label, children, onClick, className }: {
+  label: string;
+  children: ReactNode;
+  onClick: () => void;
+  className?: string | undefined;
+}) {
+  return (
+    <Tooltip delayDuration={150}>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={label}
+          onClick={onClick}
+          className={cn("min-h-touch min-w-touch text-muted-foreground", className)}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 export function MatchesPanel({
   matches,
+  activeIndex,
   hoveredMatchId,
   onHoverMatch,
   onJumpToMatch,
   onBackToText,
   emptyMessage,
-  compact = false,
+  onTryExample,
+  capped,
 }: MatchesPanelProps) {
   const listRef = useRef<HTMLDivElement>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const tabIndex = Math.min(activeIndex, matches.length - 1);
+  const count = matches.length;
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLDivElement>) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      let nextIndex: number;
-      switch (e.key) {
-        case "ArrowUp":
-          nextIndex = Math.max(0, tabIndex - 1);
-          break;
-        case "ArrowDown":
-          nextIndex = Math.min(matches.length - 1, tabIndex + 1);
-          break;
-        case "Home":
-          nextIndex = 0;
-          break;
-        case "End":
-          nextIndex = matches.length - 1;
-          break;
-        default:
-          return;
-      }
-      e.preventDefault();
-      const nextRow = listRef.current?.querySelector<HTMLButtonElement>(
-        `[data-match-id="${nextIndex}"]`,
-      );
-      nextRow?.focus();
-    },
-    [matches.length, tabIndex],
-  );
+  useEffect(() => {
+    const list = listRef.current;
+    const row = list?.children[activeIndex];
+    if (!list || !(row instanceof HTMLElement)) return;
+    if (row.offsetTop < list.scrollTop || row.offsetHeight > list.clientHeight) {
+      list.scrollTop = row.offsetTop;
+    } else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
+    }
+  }, [activeIndex, matches]);
 
-  if (matches.length === 0) {
-    return (
-      <div className={compact ? "space-y-2" : "space-y-1.5"}>
-        <p className={compact ? "text-sm font-medium text-foreground"
-          : "flex min-h-touch items-center text-sm font-semibold text-foreground"}
-        >
-          Matches
-        </p>
-        <p className={compact ? "text-sm italic text-muted-foreground"
-          : "rounded-md border border-border bg-muted/30 px-3 py-4 text-sm text-muted-foreground"}
-        >
-          {emptyMessage}
-        </p>
-      </div>
-    );
-  }
+  const stepTo = (index: number) => {
+    onJumpToMatch(index, true);
+    listRef.current?.children[index]?.scrollIntoView({ block: "nearest" });
+  };
 
-  const handleExportJson = () =>
-    downloadBlob(matchesToJson(matches), "regex-matches.json", "application/json");
-  const handleExportCsv = () =>
-    downloadBlob(matchesToCsv(matches), "regex-matches.csv", "text/csv");
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const next = {
+      ArrowUp: Math.max(0, activeIndex - 1),
+      ArrowDown: Math.min(count - 1, activeIndex + 1),
+      Home: 0,
+      End: count - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    const row = listRef.current?.children[next];
+    if (row instanceof HTMLElement) row.focus();
+  };
 
   return (
-    <div className={compact ? "space-y-2" : "min-w-0 space-y-1.5"}>
-      <div className="flex items-center justify-between gap-2">
-        <p className={cn("text-sm text-foreground", compact ? "font-medium" : "font-semibold")}>
-          Matches{" "}
-          <span className="text-muted-foreground tabular-nums">
-            ({matches.length})
+    <section className={cn(styles.results, "min-w-0 border-border bg-muted/20")}>
+      <div
+        className="flex min-h-touch items-center justify-between border-b border-border/70
+        pl-[var(--inset)] pr-1"
+      >
+        <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+          Matches
+          <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-xs tabular-nums text-primary">
+            {count}
+            {capped && "+"}
           </span>
-        </p>
-        <div className="flex items-center gap-1">
-          {onBackToText && (
+        </h2>
+        {count > 0 && (
+          <div className="flex items-center">
+            <MatchAction label="Edit text" onClick={onBackToText} className={styles.editText}>
+              <TextCursorInput />
+            </MatchAction>
+            {count > 1 && (
+              <>
+                <MatchAction label="Previous match"
+                  onClick={() => stepTo((activeIndex + count - 1) % count)}>
+                  <ChevronUp />
+                </MatchAction>
+                <MatchAction label="Next match" onClick={() => stepTo((activeIndex + 1) % count)}>
+                  <ChevronDown />
+                </MatchAction>
+              </>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Export matches"
+                  title="Export matches"
+                  className="min-h-touch min-w-touch text-muted-foreground"
+                >
+                  <Download aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  className="min-h-touch"
+                  onSelect={() =>
+                    downloadBlob(matchesToJson(matches), "regex-matches.json", "application/json")
+                  }
+                >
+                  JSON
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="min-h-touch"
+                  onSelect={() =>
+                    downloadBlob(matchesToCsv(matches), "regex-matches.csv", "text/csv")
+                  }
+                >
+                  CSV
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
+      </div>
+      {count === 0 ? (
+        <div
+          className="flex flex-wrap items-center gap-x-2 px-[var(--inset)] py-3 text-sm
+          text-muted-foreground"
+        >
+          <p>{emptyMessage}</p>
+          {onTryExample && (
             <Button
               type="button"
-              variant="ghost"
+              variant="link"
               size="sm"
-              className="min-h-touch px-2 md:hidden
-                [@media(min-width:620px)_and_(orientation:landscape)_and_(max-height:480px)]:hidden"
-              onClick={onBackToText}
+              className="min-h-touch px-0 !text-sm"
+              onClick={onTryExample}
             >
-              Edit text
+              Try email pattern
             </Button>
           )}
-          <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label="Export matches"
-              className="min-h-touch"
-            >
-              <Download className="h-4 w-4 mr-2" aria-hidden="true" />
-              Export
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={handleExportJson} className={cn(!compact && "min-h-touch")}>
-              JSON
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={handleExportCsv} className={cn(!compact && "min-h-touch")}>
-              CSV
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-          </DropdownMenu>
         </div>
-      </div>
-
-      <div
-        ref={listRef}
-        role="listbox"
-        aria-label="Regex matches"
-        onKeyDown={handleKeyDown}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) onHoverMatch(null);
-        }}
-        className={cn(
-          "overflow-y-auto rounded-md border border-border",
-          compact ? "max-h-36" : "max-h-48 xl:max-h-56",
-          "bg-muted/30",
-          "focus-within:ring-2 focus-within:ring-ring",
-          "focus-within:ring-offset-2 focus-within:ring-offset-background",
-        )}
-      >
-        {matches.map((match, matchId) => {
-          const isHovered = hoveredMatchId === matchId;
-          return (
-            <button
-              key={matchId}
-              type="button"
-              role="option"
-              aria-selected={matchId === tabIndex}
-              tabIndex={matchId === tabIndex ? 0 : -1}
-              data-match-id={matchId}
-              onMouseEnter={() => onHoverMatch(matchId)}
-              onMouseLeave={() => onHoverMatch(null)}
-              onFocus={() => {
-                setActiveIndex(matchId);
-                onHoverMatch(matchId);
-              }}
-              onClick={() => onJumpToMatch(matchId)}
-              className={cn(
-                "w-full min-h-touch px-3 py-2 text-left font-mono text-xs",
-                "border-b border-border/60 last:border-b-0",
-                "hover:bg-muted/60",
-                "focus:outline-none focus:bg-muted",
-                "transition-colors duration-100 ease-out",
-                isHovered && "bg-muted/60",
-              )}
-            >
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="text-muted-foreground tabular-nums">
-                  #{matchId + 1}
+      ) : (
+        <div
+          ref={listRef}
+          role="listbox"
+          aria-label="Regex matches"
+          onKeyDown={handleKeyDown}
+          className="relative max-h-[var(--list-height)] overflow-y-auto"
+        >
+          {matches.map((match, id) => {
+            const active = id === activeIndex;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="option"
+                aria-selected={active}
+                tabIndex={active ? 0 : -1}
+                data-match-id={id}
+                aria-label={`Match ${id + 1} at index ${match.index}: ${match.full || "Empty match"}`}
+                aria-describedby={match.groups.length ? `regex-groups-${id}` : undefined}
+                onMouseEnter={() => onHoverMatch(id)}
+                onMouseLeave={() => onHoverMatch(null)}
+                onFocus={() => onJumpToMatch(id, true)}
+                onClick={() => onJumpToMatch(id, false)}
+                className={cn(
+                  "grid min-h-touch w-full grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2",
+                  "border-b border-border/70 py-2 pl-[var(--inset)] pr-2 text-left font-mono",
+                  "!text-sm last:border-b-0 focus-visible:!outline-offset-[-2px]",
+                  active && "bg-primary/[0.07] shadow-[inset_3px_0_hsl(var(--primary))]",
+                  hoveredMatchId === id && "bg-primary/10",
+                )}
+              >
+                <span className="text-xs tabular-nums text-muted-foreground">#{id + 1}</span>
+                <span className="flex min-w-0 items-baseline gap-2">
+                  <span className="truncate font-medium" title={match.full}>
+                    {match.full || "Empty match"}
+                  </span>
+                  <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
+                    at {match.index}
+                  </span>
                 </span>
-                <span className="text-muted-foreground tabular-nums">
-                  idx {match.index}
-                </span>
-                <span className={cn(
-                  "truncate text-foreground",
-                  compact ? "max-w-[50%] sm:max-w-none" : "max-w-full",
-                )}>
-                  &quot;{truncate(match.full, 40)}&quot;
-                </span>
-              </div>
-              {(match.groups.length > 0 ||
-                Object.keys(match.namedGroups).length > 0) && (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
-                  {match.groups.map((group, groupIdx) => (
-                    <span
-                      key={`g${groupIdx}`}
-                      className={cn(
-                        "max-w-full break-all rounded bg-background/60 px-1.5 py-0.5",
-                        "border border-border/60 text-muted-foreground",
-                      )}
-                    >
-                      g{groupIdx + 1}:{" "}
-                      <span className="text-foreground">
-                        {group === undefined
-                          ? "—"
-                          : `"${truncate(group, 16)}"`}
+                {match.groups.length > 0 && (
+                  <span
+                    id={`regex-groups-${id}`}
+                    className="col-start-2 mt-1 flex min-w-0 flex-wrap gap-1 text-xs"
+                  >
+                    {match.groups.map((value, index) => (
+                      <span
+                        key={index}
+                        title={value}
+                        className={cn(
+                          "max-w-full break-all rounded px-1.5 py-0.5",
+                          captureColor(index),
+                        )}
+                      >
+                        <b className="font-semibold">${index + 1}</b> {captureValue(value)}
                       </span>
-                    </span>
-                  ))}
-                  {Object.entries(match.namedGroups).map(([name, value]) => (
-                    <span
-                      key={`n${name}`}
-                      className={cn(
-                        "max-w-full break-all rounded bg-background/60 px-1.5 py-0.5",
-                        "border border-border/60 text-muted-foreground",
-                      )}
-                    >
-                      {name}:{" "}
-                      <span className="text-foreground">
-                        {value === undefined
-                          ? "—"
-                          : `"${truncate(value, 16)}"`}
+                    ))}
+                    {Object.entries(match.namedGroups).map(([name, value]) => (
+                      <span
+                        key={name}
+                        title={value}
+                        className="max-w-full break-all rounded bg-muted px-1.5 py-0.5"
+                      >
+                        <b className="font-semibold">{name}</b> {captureValue(value)}
                       </span>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </div>
+                    ))}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
