@@ -1,8 +1,9 @@
 /**
- * Built-in commands: /help, /clear, /theme, /tools, /legacy. Their results
+ * Built-in commands: /help, /about, /clear, /theme, /tools, /legacy. Their results
  * are either pure output (/help, /theme list, errors) or BuiltinActions the
  * UI executes (clear the scrollback, open trays, switch scheme, switch flavour).
  */
+import packageJson from "@/package.json";
 import { isTermTheme, TERM_THEMES, type TermTheme } from "./cookies";
 import {
   BUILTIN_CATEGORY,
@@ -58,6 +59,40 @@ const helpCommand: TerminalCommand = {
       };
     }
     return { type: "answer", output: buildCommandHelp(target) };
+  },
+};
+
+const aboutCommand: TerminalCommand = {
+  name: "about",
+  aliases: [],
+  summary: "Show Astraa’s version, creator and source code",
+  usage: ["/about", "about"],
+  category: BUILTIN_CATEGORY,
+  slug: null,
+  status: "live",
+  run(): CommandResult {
+    return {
+      type: "answer",
+      output: [
+        {
+          type: "text",
+          text: "Astraa is a free, open-source toolkit for math, conversions and code editing.",
+        },
+        {
+          type: "kv",
+          entries: [
+            { key: "Version", value: `v${packageJson.version}` },
+            { key: "Creator", value: "Aditya Kumar Puri" },
+            { key: "License", value: "MIT" },
+            {
+              key: "Source",
+              value: "GitHub",
+              href: "https://github.com/puri-adityakumar/astraa",
+            },
+          ],
+        },
+      ],
+    };
   },
 };
 
@@ -140,6 +175,7 @@ const legacyCommand: TerminalCommand = {
 /** Registered into the registry by default, in this order. */
 export const BUILTIN_COMMANDS: readonly TerminalCommand[] = [
   helpCommand,
+  aboutCommand,
   clearCommand,
   themeCommand,
   toolsCommand,

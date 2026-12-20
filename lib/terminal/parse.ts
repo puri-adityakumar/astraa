@@ -38,6 +38,9 @@ export function parseInput(raw: string): ParsedInput {
   const input = raw.trimStart();
   const trimmed = input.trimEnd();
   if (trimmed === "") return { kind: "empty" };
+  if (trimmed.toLowerCase() === "about") {
+    return { kind: "command", name: trimmed, args: "", raw: trimmed };
+  }
   if (!trimmed.startsWith("/")) return { kind: "text", text: trimmed };
   const body = trimmed.slice(1);
   const name = body.split(/\s/, 1)[0] ?? "";

@@ -35,6 +35,7 @@ describe("registry list", () => {
   it("starts with the built-ins plus registered tool commands in a stable order", () => {
     expect(getCommands().map((c) => c.name)).toEqual([
       "help",
+      "about",
       "clear",
       "theme",
       "tools",
@@ -65,6 +66,23 @@ describe("registry list", () => {
 });
 
 describe("resolveCommand", () => {
+  it("offers /about through completion and help, and accepts the exact bare shortcut", async () => {
+    expect(promptSuggestions("/ab").map(({ input }) => input)).toEqual(["/about"]);
+    const about = await runInput("/about", "auto");
+    expect(about).toMatchObject({ type: "answer" });
+    expect(await runInput(" ABOUT ", "auto")).toEqual(about);
+    expect(await runInput("about something", "auto")).toMatchObject({
+      type: "answer", output: [{ type: "error" }],
+    });
+    expect(await runInput("/help ABOUT", "auto")).toMatchObject({
+      type: "answer",
+      output: [
+        { type: "kv", entries: [{ key: "/about" }] },
+        { type: "list", items: ["/about", "about"] },
+      ],
+    });
+  });
+
   it("resolves built-ins by exact name", () => {
     expect(resolveCommand("help")?.name).toBe("help");
     expect(resolveCommand("clear")?.name).toBe("clear");

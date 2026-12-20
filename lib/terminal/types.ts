@@ -18,7 +18,7 @@ export function isCommandOnly(slug: ToolSlug | null): slug is CommandOnlySlug {
 /** One renderable chunk of command output. */
 export type OutputBlock =
   | { type: "text"; text: string }
-  | { type: "kv"; entries: { key: string; value: string }[] }
+  | { type: "kv"; entries: { key: string; value: string; href?: `https://${string}` }[] }
   | { type: "code"; code: string; language?: string }
   | { type: "error"; text: string }
   | { type: "secret"; secret: string }

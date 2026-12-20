@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import packageJson from "@/package.json";
 import { BUILTIN_COMMANDS } from "@/lib/terminal/builtins";
 import { TERM_THEMES } from "@/lib/terminal/cookies";
 import type { CommandContext, CommandResult, OutputBlock } from "@/lib/terminal/types";
@@ -19,6 +20,7 @@ describe("built-in command definitions", () => {
   it("defines the live built-ins in order", () => {
     expect(BUILTIN_COMMANDS.map((c) => c.name)).toEqual([
       "help",
+      "about",
       "clear",
       "theme",
       "tools",
@@ -31,6 +33,29 @@ describe("built-in command definitions", () => {
       expect(command.aliases).toEqual([]);
       expect(command.usage.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("/about", () => {
+  it("describes the project inline with the running version and project attribution", async () => {
+    const about = BUILTIN_COMMANDS.find((c) => c.name === "about");
+    const blocks = expectAnswer(await about?.run("", ctx));
+    expect(blocks).toEqual([
+      { type: "text", text: expect.stringContaining("Astraa is a free, open-source toolkit") },
+      {
+        type: "kv",
+        entries: [
+          { key: "Version", value: `v${packageJson.version}` },
+          { key: "Creator", value: "Aditya Kumar Puri" },
+          { key: "License", value: "MIT" },
+          {
+            key: "Source",
+            value: "GitHub",
+            href: "https://github.com/puri-adityakumar/astraa",
+          },
+        ],
+      },
+    ]);
   });
 });
 

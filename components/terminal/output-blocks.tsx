@@ -135,8 +135,31 @@ function SingleBlock({ block, onRun }: { block: OutputBlock; onRun: RunExample }
         >
           {block.entries.map((entry, index) => (
             <div key={index} className="contents">
-              <span className="text-term-accent [overflow-wrap:anywhere]">{entry.key}</span>
-              <span className="min-w-0 break-words text-term-muted">{renderValue(entry.value)}</span>
+              <span className={cn(
+                "text-term-accent [overflow-wrap:anywhere]",
+                entry.href && "self-center",
+              )}>
+                {entry.key}
+              </span>
+              {entry.href ? (
+                <a
+                  href={entry.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(
+                    "flex min-h-touch items-center gap-1.5 justify-self-start",
+                    "text-term-fg hover:text-term-accent",
+                  )}
+                >
+                  <span className="underline underline-offset-4">{entry.value}</span>
+                  <span aria-hidden="true">↗</span>
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : (
+                <span className="min-w-0 break-words text-term-muted">
+                  {renderValue(entry.value)}
+                </span>
+              )}
             </div>
           ))}
         </div>
