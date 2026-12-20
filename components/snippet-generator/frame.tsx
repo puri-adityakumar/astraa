@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { Minus, Square, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FrameFinish, WindowChrome } from "@/lib/snippet-generator/types";
@@ -11,6 +11,7 @@ type Props = {
   dropShadow: boolean;
   finish: FrameFinish;
   naturalWidth?: boolean;
+  frameRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 };
 
@@ -21,10 +22,11 @@ const FINISH_CLASSES: Record<Exclude<FrameFinish, "classic">, string> = {
   signal: "rounded-xl border border-[#7c5150] border-t-2 border-t-[#ee9d7c] bg-[#362a32] text-[#f6ece7]",
 };
 
-export function Frame({ chrome, filename, dropShadow, finish, naturalWidth, children }: Props) {
+export function Frame({ chrome, filename, dropShadow, finish, naturalWidth, frameRef, children }: Props) {
   const classic = finish === "classic";
   return (
     <div
+      ref={frameRef}
       className={cn(
         "min-w-0 overflow-hidden",
         classic

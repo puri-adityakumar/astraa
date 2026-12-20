@@ -1,7 +1,6 @@
 "use client";
 
-import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import { cn } from "@/lib/utils";
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { fitCodeCanvas } from "@/lib/snippet-generator/code-composition";
 import { BackgroundLayer } from "./background-layer";
 import { Frame } from "./frame";
@@ -10,22 +9,24 @@ import { ScreenshotPreview } from "./screenshot-preview";
 import { useSnippetGenerator } from "@/lib/stores/snippet-generator";
 import type { CodeEditing } from "./code-editor";
 import type { HighlightResult } from "@/lib/snippet-generator/types";
+import type { ExportSize } from "@/lib/snippet-generator/capture";
 
 type Props = {
-  canonical?: boolean;
+  layout: ExportSize;
   result: HighlightResult | null;
   palette: HighlightResult | null;
   onCodeFit: (fits: boolean) => void;
-  editing?: CodeEditing;
+  editing?: CodeEditing | undefined;
 };
 
 export const Canvas = forwardRef<HTMLDivElement, Props>(
-  ({ canonical, result, palette, onCodeFit, editing }, ref) => {
+  ({ layout, result, palette, onCodeFit, editing }, ref) => {
     const s = useSnippetGenerator();
     const { aspect, mode, padding, font: { size } } = s;
     const canvas = useRef<HTMLDivElement>(null);
     const composition = useRef<HTMLDivElement>(null);
-    const [fits, setFits] = useState(true);
+    const screenshotFrame = useRef<HTMLDivElement>(null);
+    const screenshotInset = Math.min(padding, layout.width / 6, layout.height / 6);
     useImperativeHandle(ref, () => canvas.current!, []);
 
     useLayoutEffect(() => {
@@ -33,10 +34,7 @@ export const Canvas = forwardRef<HTMLDivElement, Props>(
       const frame = composition.current;
       if (mode !== "code" || !node || !frame) return;
       const fit = () => {
-        const fitsNow = fitCodeCanvas(node, frame, aspect, padding, size);
-        if (fitsNow) node.scrollTo(0, 0);
-        setFits(fitsNow);
-        onCodeFit(fitsNow);
+        onCodeFit(fitCodeCanvas(node, frame, aspect, padding, size, true));
       };
       fit();
       const observer = new ResizeObserver(fit);
@@ -45,27 +43,36 @@ export const Canvas = forwardRef<HTMLDivElement, Props>(
       return () => observer.disconnect();
     }, [aspect, mode, onCodeFit, padding, size, editing?.wrap]);
 
+    useLayoutEffect(() => {
+      const frame = screenshotFrame.current;
+      if (mode !== "screenshot" || !frame) return;
+      const fit = () => {
+        const { width, height } = getComputedStyle(frame);
+        const scale = Math.min(
+          1,
+          (layout.width - 2 * screenshotInset) / parseFloat(width),
+          (layout.height - 2 * screenshotInset) / parseFloat(height),
+        );
+        frame.style.transform = scale < 1 ? `scale(${scale})` : "";
+      };
+      fit();
+      const observer = new ResizeObserver(fit);
+      observer.observe(frame);
+      return () => observer.disconnect();
+    }, [layout.width, layout.height, mode, screenshotInset]);
+
     return (
       <div
         ref={canvas}
         data-snippet-canvas=""
         data-snippet-finish={s.frameFinish}
-        className={cn(
-          "relative mx-auto w-full forced-color-adjust-none",
-          mode === "code" && !fits ? "overflow-auto" : "overflow-hidden",
-          !canonical && "max-w-[1200px]",
-        )}
-        style={canonical
-          ? { width: aspect.w, height: aspect.h }
-          : { aspectRatio: `${aspect.w} / ${aspect.h}` }}
+        className="relative mx-auto overflow-hidden forced-color-adjust-none"
+        style={{ width: layout.width, height: layout.height }}
       >
         <BackgroundLayer bg={s.background} />
         <div
-          className={cn(
-            "absolute flex",
-            mode === "code" && !fits ? "inset-0 items-start" : "inset-0 items-center justify-center",
-          )}
-          style={mode === "screenshot" ? { padding } : undefined}
+          className="absolute inset-0 flex items-center justify-center"
+          style={mode === "screenshot" ? { padding: screenshotInset } : undefined}
         >
           {mode === "code" ? (
             <div
@@ -93,7 +100,7 @@ export const Canvas = forwardRef<HTMLDivElement, Props>(
             </div>
           ) : (
             <Frame chrome={s.windowChrome} filename={s.filename} dropShadow={s.dropShadow}
-              finish={s.frameFinish}>
+              finish={s.frameFinish} frameRef={screenshotFrame}>
               <ScreenshotPreview dataUrl={s.screenshotDataUrl} padding={padding} />
             </Frame>
           )}

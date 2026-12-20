@@ -32,6 +32,7 @@ export type ExportSizeProvider = () => ExportSize | undefined;
 export function useExportActions(
   getNode: () => HTMLElement | null,
   getExportSize?: ExportSizeProvider | undefined,
+  getLayoutWidth?: (() => number) | undefined,
 ) {
   const [pending, setPending] = useState<ExportPending>(null);
   const [clipboardSupported, setClipboardSupported] = useState(false);
@@ -64,7 +65,7 @@ export function useExportActions(
       // await Sentry.startSpan(
       //   { op: "snippet.export", name: `PNG ${scale}x` },
       //   async () => {
-      const blob = await exportSnippet(node, scale, getExportSize?.());
+      const blob = await exportSnippet(node, scale, getExportSize?.(), getLayoutWidth?.());
       downloadBlob(blob, buildExportFilename(filename, Date.now()));
       //   },
       // );
@@ -84,7 +85,7 @@ export function useExportActions(
       // await Sentry.startSpan(
       //   { op: "snippet.export", name: "Copy clipboard" },
       //   async () => {
-      const blob = await exportSnippet(node, 2, getExportSize?.());
+      const blob = await exportSnippet(node, 2, getExportSize?.(), getLayoutWidth?.());
       await copyBlobToClipboard(blob);
       //   },
       // );

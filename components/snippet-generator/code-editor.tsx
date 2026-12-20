@@ -9,7 +9,7 @@ import styles from "./code-editor.module.css";
 
 export type CodeEditing = { id: string; descriptionId: string; wrap: boolean };
 
-export function CodeEditor({ id, descriptionId, wrap }: CodeEditing) {
+export function CodeEditor({ id, descriptionId, wrap, expanded }: CodeEditing & { expanded?: boolean }) {
   const code = useSnippetGenerator((s) => s.code);
   const setCode = useSnippetGenerator((s) => s.setCode);
   const { toast } = useToast();
@@ -40,7 +40,9 @@ export function CodeEditor({ id, descriptionId, wrap }: CodeEditing) {
       autoCorrect="off"
       aria-label="Snippet code"
       aria-describedby={descriptionId}
-      className={cn(styles.text, styles.input, wrap && styles.wrap)}
+      className={expanded
+        ? "h-[min(44dvh,20rem)] w-full resize-none rounded-md border bg-background p-3 font-mono !text-base"
+        : cn(styles.text, styles.input, wrap && styles.wrap)}
     />
   );
 }

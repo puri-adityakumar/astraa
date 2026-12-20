@@ -5,7 +5,6 @@ import { WrapText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { logError } from "@/lib/error-handler";
 import { selectedExportSize } from "@/lib/snippet-generator/capture";
-import { SNIPPET_FIT_MESSAGE } from "@/lib/snippet-generator/code-composition";
 import { currentStylePreset, LANGUAGES } from "@/lib/snippet-generator/defaults";
 import { currentHighlight } from "@/lib/snippet-generator/editor-source";
 import { highlight } from "@/lib/snippet-generator/highlight";
@@ -13,11 +12,12 @@ import { useToolSettings } from "@/lib/stores/tool-settings";
 import { useSnippetGenerator } from "@/lib/stores/snippet-generator";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { ToolWorkspaceHeading } from "@/components/ui/tool-workspace-heading";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Canvas } from "./canvas";
 import { CanvasStatus } from "./canvas-status";
+import { CodeEditor } from "./code-editor";
 import { FittedCanvas } from "./fitted-canvas";
 import { ModeToggle } from "./mode-toggle";
 import { AdjustControl, StylesControl } from "./panel/panel";
@@ -32,9 +32,12 @@ export function SnippetGeneratorClient({
 }: { variant?: SnippetGeneratorVariant }) {
   const compact = variant === "panel";
   const canvasRef = useRef<HTMLDivElement>(null);
+  const layoutWidth = useRef(0);
   const editorId = useId();
   const helpId = useId();
   const languageId = useId();
+  const expandedId = useId();
+  const expandedHelpId = useId();
   const [wrap, setWrap] = useState(false);
   const [codeFits, setCodeFits] = useState(true);
   const [snapshot, setSnapshot] = useState<HighlightSnapshot | null>(null);
@@ -70,15 +73,13 @@ export function SnippetGeneratorClient({
   }, [code, language, theme, isCode, highlightRequest]);
 
   const getCanvasNode = useCallback(() => canvasRef.current, []);
+  const getLayoutWidth = useCallback(() => layoutWidth.current, []);
   const getExportSize = useCallback(
     () => compact ? selectedExportSize(useSnippetGenerator.getState().aspect, 1) : undefined,
     [compact],
   );
   const result = currentHighlight({ code, language, theme }, snapshot);
   const palette = snapshot?.result ?? null;
-  const aspectRatio = aspect.w / aspect.h;
-  const stageWidth = !compact && isCode && aspectRatio >= 1.3
-    ? `min(100%, max(36rem, calc((100svh - 19rem) * ${aspectRatio})))` : undefined;
 
   const body = (
     <>
@@ -96,7 +97,8 @@ export function SnippetGeneratorClient({
         <div className={cn(
           "ml-auto flex min-w-0 flex-1 basis-full items-center justify-between gap-1",
           "min-[720px]:basis-auto",
-          !compact && "[@media(min-width:700px)_and_(orientation:landscape)_and_(max-height:480px)]:basis-auto",
+          "[@media(min-width:700px)_and_(orientation:landscape)_and_(max-height:480px)]:basis-auto",
+          !isCode && "flex-wrap",
         )}>
           {isCode ? (
             <div className="flex min-w-0 items-center gap-1">
@@ -131,8 +133,9 @@ export function SnippetGeneratorClient({
                 <TooltipContent>Wrap long lines</TooltipContent>
               </Tooltip>
             </div>
-          ) : <span aria-hidden />}
+          ) : <ScreenshotSource dataUrl={screenshotDataUrl} onChange={setScreenshot} />}
           <TopExport getNode={getCanvasNode} getExportSize={getExportSize} compact={compact}
+            getLayoutWidth={getLayoutWidth}
             preparing={isCode && result === null && failedRequest !== highlightRequest} />
         </div>
       </div>
@@ -141,44 +144,41 @@ export function SnippetGeneratorClient({
         "[@media(orientation:landscape)_and_(max-height:480px)]:pt-0.5",
         compact ? "font-mono" : "sm:px-4",
       )}>
-        {isCode ? (
+        {isCode && (
           <p id={helpId} className={cn(
             "text-xs", compact ? "text-term-muted" : "text-muted-foreground",
+            "[@media(orientation:landscape)_and_(max-height:480px)]:sr-only",
           )}>
             Click or tap inside the image to edit.
           </p>
-        ) : <ScreenshotSource dataUrl={screenshotDataUrl} onChange={setScreenshot} />}
-        <div
-          style={{ maxWidth: stageWidth }}
-          className={cn(
-            "mx-auto overflow-hidden rounded-md border focus-within:ring-2 focus-within:ring-ring",
-            compact && "border-term-surface2 focus-within:ring-term-accent",
-            stageWidth && "[@media(orientation:landscape)_and_(max-height:480px)]:!max-w-[min(100%,19rem)]",
-          )}
-        >
-          {compact && !isCode ? (
-            <FittedCanvas
-              captureRef={canvasRef}
-              result={result}
-              palette={palette}
-              onCodeFit={setCodeFits}
-            />
-          ) : (
-            <Canvas
-              ref={canvasRef}
-              result={result}
-              palette={palette}
-              onCodeFit={setCodeFits}
-              {...(isCode ? { editing: { id: editorId, descriptionId: helpId, wrap } } : {})}
-            />
+        )}
+        <div className="relative">
+          <FittedCanvas
+            compact={compact}
+            captureRef={canvasRef}
+            layoutWidthRef={layoutWidth}
+            result={result}
+            palette={palette}
+            onCodeFit={setCodeFits}
+            editing={isCode ? { id: editorId, descriptionId: helpId, wrap } : undefined}
+          />
+          {isCode && (!codeFits || aspect.h > aspect.w) && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="absolute right-1 top-1 min-h-touch !text-xs">
+                  Edit code
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-lg">
+                <DialogTitle>Edit snippet code</DialogTitle>
+                <DialogDescription>
+                  <span id={expandedHelpId}>Changes update the image. Close to return to the full frame.</span>
+                </DialogDescription>
+                <CodeEditor id={expandedId} descriptionId={expandedHelpId} wrap={wrap} expanded />
+              </DialogContent>
+            </Dialog>
           )}
         </div>
-        <p
-          role="status"
-          className={cn("text-xs empty:sr-only", compact ? "text-term-muted" : "text-muted-foreground")}
-        >
-          {isCode && !codeFits ? `Code won’t fit legibly. Scroll to edit. ${SNIPPET_FIT_MESSAGE}` : null}
-        </p>
         <div className={cn("flex flex-wrap items-baseline justify-between gap-x-2 text-xs",
           compact ? "text-term-muted" : "text-muted-foreground")}>
           <details>
@@ -192,7 +192,8 @@ export function SnippetGeneratorClient({
   );
 
   if (compact) {
-    return <div data-snippet-workspace className="min-w-0 rounded-lg border border-term-surface2">
+    return <div data-snippet-workspace
+      className="min-w-0 rounded-lg border border-term-surface2 [overflow-anchor:none]">
       {body}
     </div>;
   }
@@ -204,7 +205,7 @@ export function SnippetGeneratorClient({
       <ToolWorkspaceHeading title="Code Snippet Generator">
         Edit and export a PNG.
       </ToolWorkspaceHeading>
-      <Card data-snippet-workspace className="min-w-0">{body}</Card>
+      <Card data-snippet-workspace className="min-w-0 [overflow-anchor:none]">{body}</Card>
     </div>
   );
 }

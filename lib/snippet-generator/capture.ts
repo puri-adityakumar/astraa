@@ -57,11 +57,7 @@ export function selectedExportSize(
 
 export type FittedDisplay = { width: number; height: number; scale: number };
 
-/**
- * Terminal display fit: scale the canonical composition down into the host
- * column without upscaling past its natural size or exceeding a maximum
- * display height. Display-only — the result never feeds back into the store.
- */
+/** Fits a display frame without changing its aspect ratio or export dimensions. */
 export function fittedDisplaySize(
   hostWidth: number,
   maxHeight: number,

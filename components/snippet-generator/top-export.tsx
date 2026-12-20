@@ -16,14 +16,16 @@ import type { ExportSizeProvider } from "@/lib/snippet-generator/use-export-acti
 type Props = {
   getNode: () => HTMLElement | null;
   getExportSize?: ExportSizeProvider | undefined;
+  getLayoutWidth?: (() => number) | undefined;
   compact?: boolean;
   preparing?: boolean;
 };
 
-export function TopExport({ getNode, getExportSize, compact, preparing = false }: Props) {
+export function TopExport({ getNode, getExportSize, getLayoutWidth, compact, preparing = false }: Props) {
   const { pending, doDownload, doCopy, clipboardSupported } = useExportActions(
     getNode,
     getExportSize,
+    getLayoutWidth,
   );
   const busy = pending !== null || preparing;
   const target = "min-h-touch min-w-touch";

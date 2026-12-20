@@ -105,6 +105,23 @@ describe("fittedDisplaySize (terminal display wrapper)", () => {
     expect(fit.scale).toBeCloseTo(560 / 1920, 10);
   });
 
+  it("keeps a tall custom aspect entirely inside a short viewport", () => {
+    const fit = fittedDisplaySize(672, 96, { w: 500, h: 2500 });
+    expect(fit.height).toBeCloseTo(96);
+    expect(fit.width).toBeCloseTo(19.2);
+    expect(fit.width / fit.height).toBeCloseTo(1 / 5);
+  });
+
+  it("uses whichever axis is tighter without stretching screenshot proportions", () => {
+    const portrait = { w: 1080, h: 1920 };
+    const narrow = fittedDisplaySize(230, 700, portrait);
+    const short = fittedDisplaySize(988, 400, portrait);
+    expect(narrow.width).toBe(230);
+    expect(narrow.height).toBeCloseTo(230 * 1920 / 1080);
+    expect(short).toMatchObject({ width: 225, height: 400 });
+    expect(selectedExportSize(portrait, 2)).toEqual({ width: 2160, height: 3840 });
+  });
+
   it("never upscales a small composition past its natural size", () => {
     expect(fittedDisplaySize(720, 560, { w: 400, h: 300 })).toEqual({
       width: 400,

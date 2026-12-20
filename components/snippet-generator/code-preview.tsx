@@ -36,8 +36,9 @@ export function CodePreview({
       } as CSSProperties}
     >
       <div
+        data-snippet-code-text=""
         className={cn(
-          "relative min-h-11 min-w-[max(12ch,var(--snippet-editor-width))]",
+          "relative min-h-11 min-w-[12ch]",
           lineNumbers && "ml-[5ch]",
         )}
         style={editing?.wrap

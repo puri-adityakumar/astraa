@@ -60,16 +60,19 @@ export function PanelFrame({ title, panelKey, focusKey, onClose, children }: Pan
   }, [onClose]);
 
   return (
-    <div className={cn(TERM_COLUMN, "min-h-dvh pb-8")}>
+    <div className={cn(TERM_COLUMN, panelKey === "snippet-generator"
+      ? "min-h-[var(--snippet-transcript-height,0px)]" : "min-h-dvh pb-8")}>
       <section
         ref={frameRef}
         tabIndex={-1}
         data-term-panel={panelKey}
         aria-label={`${title} panel`}
-        className="pt-4 outline-none sm:pt-6"
+        className={cn("pt-4 outline-none sm:pt-6", panelKey === "snippet-generator" &&
+          "[@media(max-height:499px)]:pt-1")}
       >
         <header
-          className="mb-4 flex min-h-touch items-center gap-3 border-b border-term-surface2 pb-2"
+          className={cn("mb-4 flex min-h-touch items-center gap-3 border-b border-term-surface2 pb-2",
+            panelKey === "snippet-generator" && "[@media(max-height:499px)]:mb-1")}
         >
           {panelKey !== "snippet-generator" && (
             <span aria-hidden="true" className="font-mono text-lg text-term-accent">✻</span>
