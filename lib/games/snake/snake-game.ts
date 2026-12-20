@@ -1,7 +1,12 @@
 import type { Direction, Food, GameState, Position, Snake } from "./types";
 
 export const GRID_SIZE = 20;
-export const GAME_SPEED = 150;
+export const GAME_SPEED = 420;
+
+export function stepDelay(score: number): number {
+  const fastest = 120;
+  return fastest + Math.round((GAME_SPEED - fastest) * .9 ** Math.max(0, score - 1));
+}
 
 const STEPS: Record<Direction, Position> = {
   UP: { x: 0, y: -1 },

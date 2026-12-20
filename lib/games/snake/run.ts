@@ -1,4 +1,4 @@
-import { createGame, GAME_SPEED, snakeGameReducer } from "./snake-game";
+import { createGame, snakeGameReducer, stepDelay } from "./snake-game";
 import type { Direction, GameState, Position } from "./types";
 
 export const MAX_TICKS = 12_000;
@@ -8,6 +8,15 @@ export type Leader = { name: string; score: number };
 export type Ticket = { id: string; seed: number };
 
 const DIRECTIONS: Record<string, Direction> = { U: "UP", D: "DOWN", L: "LEFT", R: "RIGHT" };
+
+export function beginRun(previous: GameState = createGame()): GameState {
+  const game = snakeGameReducer(previous, { type: "start" });
+  const head = game.snake[0]!;
+  return {
+    ...game,
+    snake: Array.from({ length: 6 }, (_, i) => ({ x: head.x - i, y: head.y })),
+  };
+}
 
 export function steerFromVector(dx: number, dy: number): Direction | null {
   if (dx === 0 && dy === 0) return null;
@@ -32,9 +41,11 @@ export function advance(game: GameState, seed: number, timerVersion: number): Ga
 }
 
 export function verifyRun(seed: number, moves: string, elapsed: number): number | null {
-  if (moves.length > MAX_TICKS || moves.length * GAME_SPEED > elapsed) return null;
-  let game = snakeGameReducer(createGame(), { type: "start" });
+  if (moves.length > MAX_TICKS) return null;
+  let game = beginRun();
   for (const move of moves) {
+    elapsed -= stepDelay(game.score);
+    if (elapsed < 0) return null;
     const direction = DIRECTIONS[move];
     if (!direction || game.phase !== "playing") return null;
     game = snakeGameReducer(game, { type: "turn", direction });

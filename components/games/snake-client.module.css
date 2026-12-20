@@ -2,7 +2,8 @@
   --gold: #ffda51;
   --hud: max(78px, 9dvh);
   --foot: 0px;
-  --aspect: 1.3;
+  --aspect: 1.4;
+  --center: 50%;
   position: fixed;
   inset: 0;
   isolation: isolate;
@@ -42,11 +43,25 @@
 
 .cluster { gap: clamp(6px, 1vw, 18px); }
 
+.scores {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 5px 8px 5px 16px;
+  border: 1px solid #b3c6ff42;
+  border-radius: 16px;
+  background: #101633ed;
+  box-shadow: inset 0 1px #ffffff10, 0 3px #070a21;
+}
+.totals { display: flex; gap: 16px; }
+.expanded { display: none; }
 .metric {
   display: grid;
   gap: 3px;
   min-width: 3ch;
-  margin-left: .6vw;
   font: 500 11px/1 "IBM Plex Mono", monospace;
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -60,7 +75,7 @@
 }
 .metric:last-child b { color: var(--gold); }
 
-.icon, .rank, .secondary {
+.icon, .secondary {
   height: 44px;
   border: 1px solid #b3c6ff42;
   border-radius: 14px;
@@ -73,16 +88,14 @@
 .icon:hover, .rank:hover, .secondary:hover { background: #273266; }
 .icon[aria-pressed="true"] { border-color: #8dccff; background: #2151ac; }
 .rank {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 0 14px;
-  gap: 10px;
+  padding-inline: 12px 2px;
+  gap: 8px;
+  border-left: 1px solid #b3c6ff36;
   font: 500 14px "IBM Plex Mono", monospace;
   color: var(--gold);
 }
+.leader { display: flex; align-items: center; gap: 7px; }
 .rank strong { color: white; }
-.rank span { white-space: nowrap; }
 .rank svg:last-child { color: #a2abcc; }
 
 .stage {
@@ -144,7 +157,7 @@
 
 .intro, .result, .practice {
   position: absolute;
-  left: 50%;
+  left: var(--center);
   transform: translate(-50%, -50%);
   display: grid;
   justify-items: center;
@@ -203,11 +216,13 @@
 }
 .result {
   top: calc(50% + var(--hud) / 2);
+  width: min(334px, 92vw);
   max-height: calc(100dvh - var(--hud) - 24px);
-  gap: 12px;
-  padding-bottom: 30px;
+  gap: 10px;
+  padding: 18px 18px 24px;
 }
-.result h2 { font-size: 30px; }
+.result h2 { font-size: 26px; }
+.result .play { min-width: 152px; min-height: 46px; font-size: 17px; }
 .result p, .dialog p { color: #c7d0f2; font-size: 14px; }
 .result input {
   width: 100%;
@@ -223,8 +238,8 @@
 .secondary { white-space: nowrap; padding: 0 12px; font-size: 14px; }
 .dialog { margin: auto; max-height: 92dvh; }
 .dialog::backdrop { background: #040821a8; }
-.dialog p { margin-top: 14px; }
-.dialog li {
+.dialog p, .expanded p { margin-top: 14px; }
+.standings li {
   display: flex;
   gap: 16px;
   align-items: center;
@@ -232,24 +247,94 @@
   border-bottom: 1px solid #303958;
   font: 500 15px "IBM Plex Mono", monospace;
 }
-.dialog li:first-child { color: var(--gold); }
-.dialog li b { margin-left: auto; }
+.standings li:first-child { color: var(--gold); }
+.standings li[aria-hidden="true"] { color: #7883ab; }
+.standings li b { margin-left: auto; }
+.standings li:last-child { border-bottom: none; }
+.dialog li[aria-hidden="true"] { display: none; }
+
+@media (min-width: 960px) and (min-height: 550px) {
+  .game {
+    --panel: clamp(220px, 17vw, 270px);
+    --gap: clamp(20px, 2vw, 38px);
+    --field: min(80vw - var(--panel) - var(--gap), 105dvh - var(--foot));
+    --center: min(50vw, 97vw - var(--panel) - var(--gap) - var(--field) / 2);
+    --aspect: 1.46;
+  }
+  .game[data-full="true"] {
+    --field: min(86vw - var(--panel) - var(--gap), 114dvh - var(--foot));
+  }
+  .game .stage, .game[data-full="true"] .stage {
+    padding-inline: 0 calc(100vw - 2 * var(--center));
+  }
+  .rim { width: var(--field); }
+  .scores {
+    top: calc(48dvh + var(--hud) / 2);
+    left: calc(var(--center) + var(--field) / 2 + var(--gap));
+    width: var(--panel);
+    max-height: calc(100dvh - var(--hud) - 12px);
+    overflow-y: auto;
+    transform: translateY(-50%);
+    display: block;
+    padding: clamp(12px, 1.5vw, 22px);
+    background: linear-gradient(150deg, #1c2550f5, #0a1030f5);
+    border-color: #889dff66;
+    border-radius: 20px;
+    box-shadow: inset 0 1px #ffffff20, 0 5px #080e2b, 0 16px 32px #070a2140;
+  }
+  .totals {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    text-align: center;
+    border-bottom: 1px solid #7887d24f;
+    padding-bottom: clamp(10px, 2dvh, 20px);
+    margin-bottom: 6px;
+  }
+  .metric + .metric { border-left: 1px solid #7887d24f; }
+  .metric b { font-size: clamp(26px, 3.5dvh, 36px); }
+  .rank {
+    width: 100%;
+    padding: 0 3px;
+    border: 0;
+    border-radius: 8px;
+    justify-content: start;
+    font: 600 16px var(--font-geist-sans), system-ui, sans-serif;
+  }
+  .rank svg:last-child { margin-left: auto; }
+  .leader { display: none; }
+  .expanded { display: block; }
+  .expanded p { color: #c7d0f2; font-size: 14px; }
+  .expanded li {
+    gap: 12px;
+    padding: clamp(5px, 1.1dvh, 11px) 4px;
+    font-size: clamp(13px, 1vw, 15px);
+  }
+  .expanded li:first-child {
+    background: #ffcf4614;
+    border-radius: 7px;
+    border-color: transparent;
+  }
+  .intro { top: calc(50% + var(--hud) / 2 + var(--field) * .16); }
+}
 
 @media (pointer: coarse), (max-width: 680px) {
   .keys { display: none; }
   .touch { display: block; }
 }
-@media (max-aspect-ratio: 1/1) {
+@media (max-width: 959px) and (max-aspect-ratio: 1/1) {
   .game { --aspect: 1.06; }
   .intro { top: calc(50% + var(--hud) / 2 + min(25vw, 18dvh)); }
 }
-@media (max-width: 680px) {
-  .game, .game[data-full="true"] { --hud: 112px; }
+@media (max-width: 760px) {
+  .game, .game[data-full="true"] { --hud: 122px; }
   .practice { top: 121px; bottom: auto; font-size: 11px; }
   .hud { align-items: start; padding-top: 8px; }
   .cluster { gap: 6px; }
-  .metric { margin-left: 5px; }
-  .rank { top: 62px; font-size: 13px; }
+  .scores { top: 62px; gap: 10px; padding: 3px 6px 3px 12px; }
+  .totals { gap: 12px; }
+  .rank { font-size: 12px; gap: 6px; padding-inline: 8px 0; }
+  .leader { gap: 4px; }
   .result { padding-inline: 16px; }
   .rim { box-shadow: 0 5px #27356f, 0 8px #5e76d6, 0 12px #111633, 0 24px 32px #070922; }
   .rim::after { top: calc(100% + 2px); height: 2px; }
@@ -257,23 +342,32 @@
 @media (max-height: 540px) and (orientation: landscape) {
   .game, .game[data-full="true"] { --hud: 0px; }
   .hud { display: contents; }
-  .cluster, .rank { position: absolute; z-index: 2; top: 8px; }
+  .cluster, .hud > .icon { position: absolute; z-index: 2; top: 8px; }
   .cluster { flex-direction: column; gap: 9px; }
-  .cluster:first-child { left: 8px; }
+  .hud > .icon { left: 8px; }
   .cluster:last-child { right: 8px; }
-  .rank {
-    top: auto;
-    bottom: 6px;
+  .scores {
+    z-index: 2;
+    top: 50%;
     left: 6px;
-    padding: 6px;
+    width: 52px;
+    padding: 10px 2px;
+    gap: 8px;
     flex-direction: column;
-    gap: 3px;
+    transform: translateY(-40%);
+  }
+  .totals { flex-direction: column; gap: 8px; text-align: center; }
+  .metric { font-size: 10px; }
+  .rank, .leader {
+    padding: 0;
+    flex-direction: column;
+    gap: 2px;
     height: auto;
-    width: 50px;
     font-size: 11px;
     overflow-wrap: anywhere;
-    transform: none;
+    max-width: 100%;
   }
+  .rank { border: none; border-top: 1px solid #b3c6ff36; padding-top: 6px; }
   .rank strong { max-width: 100%; }
   .rank svg:last-child { display: none; }
   .stage { grid-row: 2; padding: 4dvh 68px 9dvh; }
@@ -286,5 +380,7 @@
   .game[data-pad="true"] { --foot: 54px; }
 }
 @media (max-height: 540px) and (min-aspect-ratio: 2/1) and (min-width: 740px) {
-  .rank { width: 110px; }
+  .scores { width: 108px; left: 2vw; }
+  .totals { flex-direction: row; }
+  .rank { width: 90%; }
 }

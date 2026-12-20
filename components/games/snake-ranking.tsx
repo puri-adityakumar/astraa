@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Trophy, X } from "lucide-react";
 
-import { MAX_TICKS, NAME_PATTERN, type Leader, type Ticket } from "@/lib/games/snake/run";
+import { MAX_TICKS, NAME_PATTERN, TOP, type Leader, type Ticket } from "@/lib/games/snake/run";
 import styles from "./snake-client.module.css";
 
 const ENDPOINT = "/api/games/snake";
@@ -67,12 +67,48 @@ export function useRanking() {
 
 type Ranking = ReturnType<typeof useRanking>;
 
-export function TopNine({ ranking, pause }: { ranking: Ranking; pause: () => void }) {
+function Standings({ ranking }: { ranking: Ranking }) {
+  const { leaders, offline } = ranking;
+  return (
+    <>
+      {offline && <p role="status">Leaderboard offline. You can still play.</p>}
+      {!offline && !leaders && <p role="status">Loading scores…</p>}
+      {!offline && leaders?.length === 0 && (
+        <p>Be the first! Collect a diamond, then post your score after the run.</p>
+      )}
+      {!!leaders?.length && (
+        <ol className={styles.standings}>
+          {Array.from({ length: TOP }, (_, i) => {
+            const player = leaders[i];
+            return (
+              <li key={i} aria-hidden={!player}>
+                <span>#{i + 1}</span>
+                <strong>{player?.name ?? "—"}</strong>
+                <b>{player?.score}</b>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </>
+  );
+}
+
+export function TopNine({ ranking, pause, score, best }: {
+  ranking: Ranking;
+  pause: () => void;
+  score: number;
+  best: number;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { leaders, offline, refresh } = ranking;
   const first = leaders?.[0];
   return (
-    <>
+    <aside className={styles.scores} aria-label="Scoreboard">
+      <div className={styles.totals}>
+        <div className={styles.metric}><span>Score</span><b>{score}</b></div>
+        <div className={styles.metric}><span>Best</span><b>{best}</b></div>
+      </div>
       <button className={styles.rank} title="Global top 9" aria-haspopup="dialog"
         onClick={() => {
           pause();
@@ -80,12 +116,15 @@ export function TopNine({ ranking, pause }: { ranking: Ranking; pause: () => voi
           void refresh();
         }}>
         <Trophy size={18} aria-hidden />
-        {first
-          ? <><b>#1</b> <strong>{first.name}</strong>
-            <span>{first.score} {first.score === 1 ? "pt" : "pts"}</span></>
-          : <strong>{offline ? "Offline" : "Top 9"}</strong>}
+        <strong className={styles.expanded}>Global top 9</strong>
+        <span className={styles.leader}>
+          {first
+            ? <><b>#1</b> <strong>{first.name}</strong> {first.score}</>
+            : <strong>{offline ? "Offline" : "Top 9"}</strong>}
+        </span>
         <ChevronRight size={16} aria-hidden />
       </button>
+      <div className={styles.expanded}><Standings ranking={ranking} /></div>
       <dialog ref={dialog} className={styles.dialog} aria-labelledby="ranking-title">
         <div className="flex items-center justify-between gap-2">
           <h2 id="ranking-title" className="flex items-center gap-3 text-2xl">
@@ -94,19 +133,10 @@ export function TopNine({ ranking, pause }: { ranking: Ranking; pause: () => voi
           <button aria-label="Close leaderboard" className={styles.icon}
             onClick={() => dialog.current?.close()}><X size={20} /></button>
         </div>
-        {offline && <p role="status">Leaderboard offline. You can still play.</p>}
-        {!offline && !leaders && <p role="status">Loading scores…</p>}
-        {!offline && leaders?.length === 0 && (
-          <p>Be the first! Collect a diamond, then post your score after the run.</p>
-        )}
-        <ol>
-          {leaders?.map(({ name, score }, index) => (
-            <li key={name}><span>#{index + 1}</span><strong>{name}</strong><b>{score}</b></li>
-          ))}
-        </ol>
+        <Standings ranking={ranking} />
         <p>Best score per nickname. Names are public and not reserved.</p>
       </dialog>
-    </>
+    </aside>
   );
 }
 

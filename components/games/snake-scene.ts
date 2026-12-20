@@ -5,7 +5,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-import { GAME_SPEED, GRID_SIZE } from "@/lib/games/snake/snake-game";
+import { GRID_SIZE, stepDelay } from "@/lib/games/snake/snake-game";
 import type { GameState, Position } from "@/lib/games/snake/types";
 
 const HALF = GRID_SIZE / 2;
@@ -65,7 +65,7 @@ export function mountScene(canvas: HTMLCanvasElement, initial: GameState, reduce
   function draw(now: number) {
     cancelAnimationFrame(frame);
     const moving = game.phase === "playing";
-    const progress = reduced || !moving ? 1 : Math.min(1, (now - changed) / (GAME_SPEED * .8));
+    const progress = reduced || !moving ? 1 : Math.min(1, (now - changed) / stepDelay(game.score));
     const setPosition = (obj: Object3D, point: Position, from: Position, height: number) => {
       obj.position.set(
         from.x + (point.x - from.x) * progress + .5 - HALF,

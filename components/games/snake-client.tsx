@@ -146,14 +146,10 @@ export function SnakeClient() {
       <SnakeSky />
       <h1 className="sr-only">Snake</h1>
       <header className={styles.hud}>
-        <div className={styles.cluster}>
-          <a href="/games" aria-label="Back to Arcade" title="Arcade" className={styles.icon}>
-            <ChevronLeft />
-          </a>
-          <div className={styles.metric}><span>Score</span><b>{score}</b></div>
-          <div className={styles.metric}><span>Best</span><b>{best}</b></div>
-        </div>
-        <TopNine ranking={ranking} pause={pause} />
+        <a href="/games" aria-label="Back to Arcade" title="Arcade" className={styles.icon}>
+          <ChevronLeft />
+        </a>
+        <TopNine ranking={ranking} pause={pause} score={score} best={best} />
         <div className={styles.cluster}>
           {playing && (
             <button className={styles.icon} onClick={pause} aria-label="Pause" title="Pause"

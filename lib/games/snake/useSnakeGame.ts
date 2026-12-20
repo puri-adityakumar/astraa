@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useReducer } from "react";
-import { createGame, GAME_SPEED, snakeGameReducer, type GameAction } from "./snake-game";
-import { advance, MAX_TICKS, type Ticket } from "./run";
+import { createGame, snakeGameReducer, stepDelay, type GameAction } from "./snake-game";
+import { advance, beginRun, MAX_TICKS, type Ticket } from "./run";
 
 const initial = { game: createGame(), moves: "", ticket: null as Ticket | null };
 type Action = Exclude<GameAction, { type: "tick" | "start" }>
@@ -17,15 +17,17 @@ function reduce(run: typeof initial, action: Action): typeof initial {
     if (run.moves.length > MAX_TICKS) return { ...run, game };
     return { ...run, game, moves: run.moves + direction.charAt(0) };
   }
-  const game = snakeGameReducer(run.game, action);
-  if (action.type === "start") return { game, moves: "", ticket: action.ticket };
-  return { ...run, game };
+  if (action.type === "start") {
+    return { game: beginRun(run.game), moves: "", ticket: action.ticket };
+  }
+  return { ...run, game: snakeGameReducer(run.game, action) };
 }
 
 export function useSnakeGame() {
   const [run, dispatch] = useReducer(reduce, initial);
   const { game } = run;
   const { phase, timerVersion } = game;
+  const delay = stepDelay(game.score);
 
   useEffect(() => {
     if (phase !== "playing") return;
@@ -41,14 +43,14 @@ export function useSnakeGame() {
     const timer = window.setInterval(() => {
       if (document.hidden) pause();
       else dispatch({ type: "tick", timerVersion });
-    }, GAME_SPEED);
+    }, delay);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("blur", pause);
       window.removeEventListener("pagehide", pause);
     };
-  }, [phase, timerVersion]);
+  }, [phase, timerVersion, delay]);
 
   return { ...run, dispatch };
 }
