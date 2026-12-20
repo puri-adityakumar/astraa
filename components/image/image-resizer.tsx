@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ScanLine, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { logError } from "@/lib/error-handler";
 import {
   CLIPBOARD_IMAGE_FORMAT,
@@ -332,12 +332,6 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-4 pt-[4.75rem] sm:space-y-8 lg:pt-20">
       <header className="space-y-2">
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase
-          tracking-widest text-primary"
-        >
-          <ScanLine aria-hidden="true" className="size-4" />
-          Image tools
-        </p>
         <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
           Image Resizer
         </h1>

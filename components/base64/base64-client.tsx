@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Binary } from "lucide-react";
 import { copyToClipboard } from "@/lib/clipboard";
 import { getUserFriendlyError, logError } from "@/lib/error-handler";
 import { useToolSettings } from "@/lib/stores/tool-settings";
@@ -355,13 +354,6 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
         className="space-y-2"
         variants={headerVariants}
       >
-        <p
-          className="flex items-center gap-2 text-xs font-semibold uppercase
-            tracking-widest text-primary"
-        >
-          <Binary className="size-4" aria-hidden="true" />
-          Developer Tools
-        </p>
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           Base64 Encoder &amp; Decoder
         </h1>
