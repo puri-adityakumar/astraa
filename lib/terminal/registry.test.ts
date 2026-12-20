@@ -13,6 +13,8 @@ import {
   suggest,
   suggestIn,
 } from "@/lib/terminal/registry";
+import { TERMINAL_TOOL_SLUGS, WEB_ONLY_TOOLS } from "@/lib/terminal/slugs";
+import { tools } from "@/lib/tools";
 import type { CommandContext, TerminalCommand } from "@/lib/terminal/types";
 
 function fixtureCommand(overrides: Partial<TerminalCommand> = {}): TerminalCommand {
@@ -46,10 +48,6 @@ describe("registry list", () => {
       "password",
       "currency",
       "text",
-      "image",
-      "markdown",
-      "snippet",
-      "music",
       "sql",
       "browser",
     ]);
@@ -109,16 +107,25 @@ describe("resolveCommand", () => {
 describe("commandForSlug", () => {
   it("finds live commands by their tool slug", () => {
     expect(commandForSlug("calculator")?.name).toBe("calculator");
-    expect(commandForSlug("image")?.name).toBe("image");
-    expect(commandForSlug("snippet-generator")?.name).toBe("snippet");
+    expect(getCommands().flatMap(({ slug }) => slug ? [slug] : [])).toEqual(TERMINAL_TOOL_SLUGS);
+    for (const { slug } of WEB_ONLY_TOOLS) expect(commandForSlug(slug)).toBeUndefined();
+    const allSlugs = [...TERMINAL_TOOL_SLUGS, ...WEB_ONLY_TOOLS.map(({ slug }) => slug)];
+    expect(allSlugs.map((slug) => `/tools/${slug}`).sort()).toEqual(
+      tools.map((t) => t.path).sort(),
+    );
   });
 
-  it("registers Lofi as live with inline help and both workspace spellings", async () => {
-    expect(commandForSlug("music")?.status).toBe("live");
-    expect(resolveCommand("lofi")).toBe(commandForSlug("music"));
-    expect(await runInput("/music", "mocha")).toMatchObject({ type: "answer" });
-    expect(await runInput("/music open", "mocha")).toMatchObject({ type: "open", slug: "music" });
-    expect(await runInput("/lofi --open", "mocha")).toMatchObject({ type: "open", slug: "music" });
+  it("keeps Lofi Web-only for inline controls and both workspace spellings", async () => {
+    expect(commandForSlug("music")).toBeUndefined();
+    expect(resolveCommand("lofi")).toBeUndefined();
+    for (const input of ["/music", "/music open", "/lofi --open", "/music timer start"]) {
+      expect(await runInput(input, "mocha")).toEqual({
+        type: "answer",
+        output: [
+          { type: "text", text: "Music (Lofi Focus Studio) · Web only. Switch with /legacy." },
+        ],
+      });
+    }
   });
 
   it("registers SQL as live with usage and explicit editor entry", async () => {
@@ -129,6 +136,62 @@ describe("commandForSlug", () => {
 
   it("returns undefined for slugs without a command", () => {
     expect(commandForSlug("nope" as never)).toBeUndefined();
+  });
+});
+
+describe("Terminal and Web availability", () => {
+  it("lists Web-only features separately from runnable commands in /help", async () => {
+    const result = await runInput("/help", "auto");
+    expect(result?.type).toBe("answer");
+    if (result?.type !== "answer") return;
+    const index = result.output.findIndex((block) =>
+      block.type === "text" && block.text === "Web only · switch with /legacy",
+    );
+    expect(index).toBeGreaterThan(0);
+    expect(result.output[index + 1]).toEqual({
+      type: "list",
+      items: [
+        "Games", "Image Resizer", "Code Snippet Generator", "Markdown Viewer",
+        "Music (Lofi Focus Studio)",
+      ],
+    });
+    const keys = result.output.flatMap((block) =>
+      block.type === "kv" ? block.entries.map(({ key }) => key.split(", ")[0]) : [],
+    );
+    expect(keys.sort()).toEqual(getCommands().map(({ name }) => `/${name}`).sort());
+  });
+
+  it.each([
+    "games", "image", "img", "snippet", "snippets", "snippet-generator", "markdown", "md",
+    "music", "lofi",
+  ])("gives Web guidance for %s without offering it in autocomplete", async (name) => {
+    expect(resolveCommand(name)).toBeUndefined();
+    expect(promptSuggestions(`/${name}`)).toEqual([]);
+    const reply = await runInput(`/${name} --open`, "auto");
+    expect(reply).toEqual({
+      type: "answer",
+      output: [{ type: "text", text: expect.stringContaining("Web only. Switch with /legacy.") }],
+    });
+    expect(await runInput(`/help /${name.toUpperCase()}`, "auto")).toEqual(reply);
+  });
+
+  it("keeps /help JSON case-insensitive with runnable inline and editor examples", async () => {
+    const result = await runInput("/help JSON", "auto");
+    expect(result).toEqual(await runInput("/help json", "auto"));
+    expect(result).toMatchObject({
+      type: "answer",
+      output: [
+        { type: "kv", entries: [{ key: "/json" }] },
+        {
+          type: "list",
+          runnable: true,
+          items: expect.arrayContaining([
+            '/json format {"a":1}', "/json minify [1, 2]", '/json sort {"z":1,"a":2}',
+            "/json validate null", "/json --open",
+          ]),
+        },
+      ],
+    });
   });
 });
 

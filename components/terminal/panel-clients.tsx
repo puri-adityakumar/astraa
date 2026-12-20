@@ -109,33 +109,8 @@ const LoremGeneratorPanel = loadPanel(
     ),
 );
 
-const ImageResizerPanel = loadPanel(
-  () =>
-    import("@/components/image/image-resizer").then(
-      (m) => m.ImageResizerClient,
-    ),
-);
-
-const MarkdownEditorPanel = loadPanel(
-  () =>
-    import("@/components/markdown/markdown-editor-client").then(
-      (m) => m.MarkdownEditorClient,
-    ),
-);
-
-const SnippetGeneratorPanel = loadPanel(
-  () =>
-    import("@/components/snippet-generator/snippet-generator-client").then(
-      (m) => m.SnippetGeneratorClient,
-    ),
-);
-
 const SqlFormatterPanel = loadPanel(
   () => import("@/components/sql/sql-formatter-client").then((m) => m.SqlFormatterClient),
-);
-
-const LofiStudioPanel = loadPanel(
-  () => import("@/components/music/lofi-studio-client").then((m) => m.LofiStudioClient),
 );
 
 /**
@@ -151,9 +126,5 @@ export const PANEL_CLIENTS: Record<PanelSlug, ComponentType<PanelClientProps>> =
   json: JsonEditorPanel,
   currency: CurrencyConverterPanel,
   text: LoremGeneratorPanel,
-  image: ImageResizerPanel,
-  markdown: MarkdownEditorPanel,
-  "snippet-generator": SnippetGeneratorPanel,
-  music: LofiStudioPanel,
   sql: SqlFormatterPanel,
 };

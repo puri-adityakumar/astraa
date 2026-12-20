@@ -3,13 +3,13 @@
  * Architecture §5: commands return one of four results and the UI renders
  * `output` blocks; the `secret` block is the only way to render a password.
  */
-import type { TerminalToolSlug } from "./slugs";
+import type { TerminalToolSlug, WEB_ONLY_TOOLS } from "./slugs";
 import type { TermTheme } from "./cookies";
 
 /** Folder slug under /tools — the routing gate lives in lib/terminal/slugs.ts. */
-export type ToolSlug = TerminalToolSlug;
+export type ToolSlug = TerminalToolSlug | (typeof WEB_ONLY_TOOLS)[number]["slug"];
 export type CommandOnlySlug = "calculator" | "password";
-export type PanelSlug = Exclude<ToolSlug, CommandOnlySlug>;
+export type PanelSlug = Exclude<TerminalToolSlug, CommandOnlySlug>;
 
 export function isCommandOnly(slug: ToolSlug | null): slug is CommandOnlySlug {
   return slug === "calculator" || slug === "password";

@@ -25,14 +25,8 @@ describe("terminalRewritePath", () => {
     expect(terminalRewritePath("/tools/password")).toBe(
       "/terminal/tools/password",
     );
-    expect(terminalRewritePath("/tools/image")).toBe("/terminal/tools/image");
-    expect(terminalRewritePath("/tools/markdown")).toBe(
-      "/terminal/tools/markdown",
-    );
-    expect(terminalRewritePath("/tools/snippet-generator")).toBe(
-      "/terminal/tools/snippet-generator",
-    );
-    expect(terminalRewritePath("/tools/music")).toBe("/terminal/tools/music");
+    expect(terminalRewritePath("/tools/currency")).toBe("/terminal/tools/currency");
+    expect(terminalRewritePath("/tools/text")).toBe("/terminal/tools/text");
     expect(terminalRewritePath("/tools/sql")).toBe("/terminal/tools/sql");
   });
 
@@ -94,11 +88,18 @@ describe("isTerminalCapablePath", () => {
   });
 
   it("accepts the milestone-4 tool slugs", () => {
-    expect(isTerminalCapablePath("/tools/image")).toBe(true);
-    expect(isTerminalCapablePath("/tools/snippet-generator")).toBe(true);
-    expect(isTerminalCapablePath("/tools/music")).toBe(true);
     expect(isTerminalCapablePath("/tools/sql")).toBe(true);
   });
+
+  it.each(["image", "markdown", "snippet-generator", "music"])(
+    "leaves the Web-only tool %s on its Web page",
+    (slug) => {
+      for (const path of [`/tools/${slug}`, `/tools/${slug}/`]) {
+        expect(terminalRewritePath(path)).toBeNull();
+        expect(isTerminalCapablePath(path)).toBe(false);
+      }
+    },
+  );
 
   it("rejects an unknown tool slug", () => {
     expect(isTerminalCapablePath("/tools/nope")).toBe(false);

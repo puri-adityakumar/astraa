@@ -12,7 +12,6 @@ import {
   Check,
   CircleHelp,
   Compass,
-  Gamepad2,
   Github,
   LayoutGrid,
   Monitor,
@@ -20,11 +19,9 @@ import {
   X,
 } from "lucide-react";
 import { useReducedMotion } from "@/lib/animations/hooks";
-import { games } from "@/lib/games";
 import { toolCategories } from "@/lib/tools";
 import { browserCommand } from "@/lib/terminal/commands/browser";
 import { DEFAULT_TERM_THEME, TERM_THEME_AUTO, type TermTheme } from "@/lib/terminal/cookies";
-import { gameRows } from "@/lib/terminal/game-rows";
 import { getCommands } from "@/lib/terminal/registry";
 import { commandsInCategory } from "@/lib/terminal/rows";
 import { TERMINAL_SHORTCUTS } from "@/lib/terminal/shortcuts";
@@ -36,7 +33,7 @@ import { switchToLegacyFlavour } from "./flavour-switch";
 import { useTerminalTheme } from "./terminal-theme";
 import { toolShortName } from "./tool-names";
 
-export type TrayTab = "tools" | "games" | "theme" | "help";
+export type TrayTab = "tools" | "theme" | "help";
 
 interface RightTrayProps {
   activeTab: TrayTab | null;
@@ -70,7 +67,6 @@ const SITE_LINKS = [
 
 const PANEL_TITLES: Record<TrayTab, string> = {
   tools: "Tools",
-  games: "Games",
   theme: "Theme",
   help: "Help & shortcuts",
 };
@@ -306,7 +302,7 @@ function TrayThemeList() {
 
 /**
  * Slim right-edge icon tray (collapsed by default) paired with a slide-open
- * panel for Tools, Games, Theme switching, and Help/Shortcuts.
+ * panel for Tools, Theme switching, and Help/Shortcuts.
  */
 export function RightTray({
   activeTab,
@@ -318,7 +314,6 @@ export function RightTray({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const tabButtonRefs = useRef<Partial<Record<TrayTab, HTMLButtonElement | null>>>({});
   const groupedTools = useMemo(() => groupToolsByCategory(), []);
-  const gameEntries = useMemo(() => gameRows(games), []);
 
   const toggleTab = (tab: TrayTab) => {
     setPreview(null);
@@ -456,51 +451,7 @@ export function RightTray({
               </nav>
             )}
 
-            {activeTab === "games" && (
-              <nav aria-label="Games">
-                <p className="mb-2.5 px-2.5 font-mono text-[11px] text-term-muted">
-                  Opens in Web UI ↗
-                </p>
-                <ul className="space-y-0.5">
-                  {gameEntries.map((game) => (
-                    <li key={game.path}>
-                      {game.comingSoon ? (
-                        <div
-                          className={cn(
-                            "flex min-h-touch items-center justify-between gap-2 px-2.5",
-                            "font-mono text-xs text-term-muted",
-                          )}
-                        >
-                          <span>{game.name}</span>
-                          <span className="text-[11px]">soon</span>
-                        </div>
-                      ) : (
-                        <Link
-                          href={game.path}
-                          onClick={() => onSelectTab(null)}
-                          className={cn(
-                            "group flex min-h-touch items-center justify-between gap-2",
-                            "rounded-md px-2.5 font-mono text-xs text-term-fg",
-                            "hover:bg-[var(--term-low)] focus-visible:bg-[var(--term-low)]",
-                          )}
-                        >
-                          <span>{game.name}</span>
-                          <span
-                            aria-hidden="true"
-                            className="text-[11px] text-term-muted group-hover:text-term-fg"
-                          >
-                            ↗
-                          </span>
-                        </Link>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            )}
-
             {activeTab === "theme" && <TrayThemeList />}
-
 
             {activeTab === "help" && (
               <div className="space-y-6 font-mono">
@@ -589,21 +540,6 @@ export function RightTray({
             className={trayButtonClass(activeTab === "tools")}
           >
             <LayoutGrid aria-hidden="true" className="size-[18px]" />
-          </button>
-
-          <button
-            ref={(el) => {
-              tabButtonRefs.current.games = el;
-            }}
-            type="button"
-            aria-label="Games"
-            aria-expanded={activeTab === "games"}
-            aria-controls={activeTab === "games" ? "term-tray-panel" : undefined}
-            data-tip="Games"
-            onClick={() => toggleTab("games")}
-            className={trayButtonClass(activeTab === "games")}
-          >
-            <Gamepad2 aria-hidden="true" className="size-[18px]" />
           </button>
 
           <button

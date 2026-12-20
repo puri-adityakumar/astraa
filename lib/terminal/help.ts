@@ -1,11 +1,22 @@
 /**
- * Pure /help output builders. Dependency-free (only types) so builtins.ts can
- * use them without importing the registry.
+ * Pure /help output builders used by builtins.ts without importing the registry.
  */
+import { WEB_ONLY_TOOLS } from "./slugs";
 import type { OutputBlock, TerminalCommand } from "./types";
 
 /** Category grouping the built-in commands. */
 export const BUILTIN_CATEGORY = "Built-ins";
+
+export function webOnlyHelp(topic: string): OutputBlock | undefined {
+  const name = topic.trim().replace(/^\//, "").toLowerCase();
+  const label = name === "games"
+    ? "Games"
+    : WEB_ONLY_TOOLS.find(
+        (tool) => tool.slug === name || tool.aliases.some((alias) => alias === name),
+      )?.label;
+  if (!label) return undefined;
+  return { type: "text", text: `${label} · Web only. Switch with /legacy.` };
+}
 
 /** "/calculator, /calc" — the row key used in /help listings. */
 export function commandKey(command: TerminalCommand): string {
@@ -72,7 +83,11 @@ export function buildHelpOutput(commands: readonly TerminalCommand[]): OutputBlo
       "Ctrl+L clears the screen",
     ],
   });
-  blocks.push({ type: "text", text: "Run /help <command> for usage. Try an example:" });
+  blocks.push(
+    { type: "text", text: "Web only · switch with /legacy" },
+    { type: "list", items: ["Games", ...WEB_ONLY_TOOLS.map((tool) => tool.label)] },
+    { type: "text", text: "Run /help <command> for usage, e.g. /help JSON. Try an example:" },
+  );
   const examples = commands
     .filter((command) => ["calculator", "units", "base64", "json"].includes(command.name))
     .flatMap((command) => {

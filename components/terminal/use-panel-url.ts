@@ -7,10 +7,11 @@ import {
   openPanelTransition,
   popstatePanel,
 } from "@/lib/terminal/panel-history";
+import type { TerminalToolSlug } from "@/lib/terminal/slugs";
 import type { ToolSlug } from "@/lib/terminal/types";
 
 interface UsePanelUrl {
-  panel: ToolSlug | null;
+  panel: TerminalToolSlug | null;
   open: (slug: ToolSlug) => void;
   close: () => void;
 }

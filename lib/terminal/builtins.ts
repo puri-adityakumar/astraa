@@ -9,6 +9,7 @@ import {
   buildCommandHelp,
   buildHelpOutput,
   findHelpTopic,
+  webOnlyHelp,
 } from "./help";
 import { SCHEMES } from "./themes";
 import type { CommandContext, CommandResult, OutputBlock, TerminalCommand } from "./types";
@@ -37,8 +38,8 @@ export function buildThemeList(active: TermTheme): OutputBlock {
 const helpCommand: TerminalCommand = {
   name: "help",
   aliases: [],
-  summary: "List every command with usage",
-  usage: ["/help", "/help <command>"],
+  summary: "List commands and Web-only tools",
+  usage: ["/help", "/help <command>", "/help JSON"],
   category: BUILTIN_CATEGORY,
   slug: null,
   status: "live",
@@ -47,6 +48,8 @@ const helpCommand: TerminalCommand = {
     if (topic === "") return { type: "answer", output: buildHelpOutput(ctx.commands) };
     const target = findHelpTopic(ctx.commands, topic);
     if (!target) {
+      const webOnly = webOnlyHelp(topic);
+      if (webOnly) return { type: "answer", output: [webOnly] };
       return {
         type: "answer",
         output: [
@@ -111,7 +114,7 @@ const themeCommand: TerminalCommand = {
 const toolsCommand: TerminalCommand = {
   name: "tools",
   aliases: [],
-  summary: "Browse all tools",
+  summary: "Browse Terminal tools",
   usage: ["/tools"],
   category: BUILTIN_CATEGORY,
   slug: null,
