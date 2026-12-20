@@ -1,64 +1,290 @@
 .game {
+  --gold: #ffda51;
+  --hud: max(78px, 9dvh);
+  --foot: 0px;
+  --aspect: 1.3;
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: var(--hud) 1fr var(--foot);
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow: hidden;
+  outline: none;
+  color: #f5f7ff;
+  background: #0b0f29;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  color-scheme: dark;
+}
+
+.game[data-pad="true"] { --foot: 72px; }
+.game[data-full="true"] { --hud: 56px; }
+.game button, .game a { touch-action: manipulation; }
+.game button:focus-visible, .game a:focus-visible { outline: 3px solid white; }
+
+.hud, .cluster, .rank, .icon, .pad, .play, .secondary, .keys {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hud {
+  position: relative;
+  z-index: 3;
+  justify-content: space-between;
+  padding-inline: clamp(8px, 3vw, 60px);
+  background: linear-gradient(#060924dd, transparent);
+}
+
+.cluster { gap: clamp(6px, 1vw, 18px); }
+
+.metric {
+  display: grid;
+  gap: 3px;
+  min-width: 3ch;
+  margin-left: .6vw;
+  font: 500 11px/1 "IBM Plex Mono", monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #b1bce6;
+}
+
+.metric b {
+  font-size: clamp(19px, 1.9vw, 28px);
+  color: white;
+  letter-spacing: -.04em;
+}
+.metric:last-child b { color: var(--gold); }
+
+.icon, .rank, .secondary {
+  height: 44px;
+  border: 1px solid #b3c6ff42;
+  border-radius: 14px;
+  color: #e4ebff;
+  background: #131938eb;
+  box-shadow: inset 0 1px #ffffff10, 0 3px #070a21;
+}
+
+.icon { width: 44px; }
+.icon:hover, .rank:hover, .secondary:hover { background: #273266; }
+.icon[aria-pressed="true"] { border-color: #8dccff; background: #2151ac; }
+.rank {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 14px;
+  gap: 10px;
+  font: 500 14px "IBM Plex Mono", monospace;
+  color: var(--gold);
+}
+.rank strong { color: white; }
+.rank span { white-space: nowrap; }
+.rank svg:last-child { color: #a2abcc; }
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 1.8dvh 3vw 5.5dvh;
+  container-type: size;
+  touch-action: none;
+}
+.game[data-full="true"] .stage { padding-inline: 1.6vw; }
+
+.rim {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--aspect));
+  aspect-ratio: var(--aspect);
+  border-radius: 3.2% / 4.2%;
+  background: linear-gradient(135deg, #b8ddff, #626df6 35%, #a0afff 63%, #5667eb);
+  box-shadow:
+    0 0 0 2px #1a245b, 0 4px 0 2px #434da8, 0 11px 0 2px #20285f,
+    0 14px 0 2px #6173db, 0 19px 0 3px #121938, 0 30px 32px 4px #030722aa;
+}
+.rim::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 9%;
+  width: 5%;
+  height: 4px;
+  border-radius: 4px;
+  background: #84f3ff;
+  box-shadow: 0 0 8px #2eecff, 0 0 16px #2eecff;
+  -webkit-box-reflect: right 1430%;
+}
+.board {
+  position: absolute;
+  inset: 1.45% 1.2%;
+  border-radius: 2% / 2.7%;
+  background: conic-gradient(#202d5a 25%, #1a264f 0 50%, #202d5a 0 75%, #1a264f 0)
+    0 0 / 10% 10%;
+  box-shadow: 0 0 0 2px #243378, inset 0 5px 4px #0e1538, inset 0 0 32px #060d2a77;
+}
+.board::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(120deg, #628aff21, transparent 38%, #04062624 75%, #9b85ff12);
+}
+.glow {
+  position: absolute;
+  width: 15%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(#ffbb185e, #ff9f0717 43%, transparent 70%);
+}
+.scene { position: absolute; inset: -5%; width: 110%; height: 110%; }
+
+.intro, .result, .practice {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.intro {
+  top: calc(50% + var(--hud) / 2 + min(17vw, 18dvh));
+  gap: 16px;
+  white-space: nowrap;
+}
+.play {
+  gap: 10px;
+  min-width: clamp(156px, 15vw, 216px);
+  min-height: 52px;
+  padding-inline: 24px;
+  border: 2px solid #fff19d;
+  border-radius: 16px;
+  background: var(--gold);
+  box-shadow: 0 5px #c1821a, 0 8px 0 2px #0f1539, 0 14px 24px #070c3699;
+  color: #111539;
+  font-size: 19px;
+  font-weight: 750;
+}
+.play:hover { background: #ffe778; }
+.play:active { transform: translateY(3px); }
+.keys, .touch, .practice {
+  font-size: 14px;
+  font-weight: 500;
+  text-shadow: 0 1px 4px #050920;
+  color: #e3ebff;
+}
+.keys { gap: 7px; }
+.keys kbd {
+  font: 500 13px "IBM Plex Mono", monospace;
+  border: 1px solid #9aafff73;
+  padding: 3px 7px;
+  background: #0b1536;
+  border-radius: 6px;
+}
+.touch { display: none; }
+.practice { bottom: 0; pointer-events: none; }
+.pad { position: relative; grid-row: 3; gap: 8px; }
+.pad .icon { width: 54px; height: 48px; }
+
+.result, .dialog {
+  width: min(370px, 94vw);
+  padding: 24px;
+  background: #101734f7;
+  border: 1px solid #6c7bb0;
+  border-radius: 22px;
+  box-shadow: 0 8px #080c25, 0 18px 40px #04062188;
+  color: white;
+  overflow: auto;
+  overscroll-behavior: contain;
+  user-select: text;
+}
+.result {
+  top: calc(50% + var(--hud) / 2);
+  max-height: calc(100dvh - var(--hud) - 24px);
+  gap: 12px;
+  padding-bottom: 30px;
+}
+.result h2 { font-size: 30px; }
+.result p, .dialog p { color: #c7d0f2; font-size: 14px; }
+.result input {
   width: 100%;
-  max-width: 42rem;
-  margin-inline: auto;
-  padding-top: 4rem;
+  min-width: 0;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: #060e26;
+  border: 1px solid #6675a3;
+  font-size: 16px;
+  text-transform: uppercase;
 }
-
-.layout {
-  display: grid;
-  gap: 0.5rem;
-  align-items: start;
+.result form p { margin-top: 6px; font-size: 12px; }
+.secondary { white-space: nowrap; padding: 0 12px; font-size: 14px; }
+.dialog { margin: auto; max-height: 92dvh; }
+.dialog::backdrop { background: #040821a8; }
+.dialog p { margin-top: 14px; }
+.dialog li {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 9px 2px;
+  border-bottom: 1px solid #303958;
+  font: 500 15px "IBM Plex Mono", monospace;
 }
+.dialog li:first-child { color: var(--gold); }
+.dialog li b { margin-left: auto; }
 
-.controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: 0.5rem;
-  background: hsl(var(--card));
+@media (pointer: coarse), (max-width: 680px) {
+  .keys { display: none; }
+  .touch { display: block; }
 }
-
-@media (min-width: 640px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr) 12rem;
-    gap: 1rem;
-  }
-
-  .controls {
-    grid-template-columns: 1fr;
-  }
+@media (max-aspect-ratio: 1/1) {
+  .game { --aspect: 1.06; }
+  .intro { top: calc(50% + var(--hud) / 2 + min(25vw, 18dvh)); }
 }
-
-@media (min-width: 540px) and (max-height: 540px) and (orientation: landscape) {
-  .game {
-    max-width: calc(max(9rem, 100svh - 11.5rem) + 18.75rem);
+@media (max-width: 680px) {
+  .game, .game[data-full="true"] { --hud: 112px; }
+  .practice { top: 121px; bottom: auto; font-size: 11px; }
+  .hud { align-items: start; padding-top: 8px; }
+  .cluster { gap: 6px; }
+  .metric { margin-left: 5px; }
+  .rank { top: 62px; font-size: 13px; }
+  .result { padding-inline: 16px; }
+  .rim { box-shadow: 0 5px #27356f, 0 8px #5e76d6, 0 12px #111633, 0 24px 32px #070922; }
+  .rim::after { top: calc(100% + 2px); height: 2px; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .game, .game[data-full="true"] { --hud: 0px; }
+  .hud { display: contents; }
+  .cluster, .rank { position: absolute; z-index: 2; top: 8px; }
+  .cluster { flex-direction: column; gap: 9px; }
+  .cluster:first-child { left: 8px; }
+  .cluster:last-child { right: 8px; }
+  .rank {
+    top: auto;
+    bottom: 6px;
+    left: 6px;
+    padding: 6px;
+    flex-direction: column;
+    gap: 3px;
+    height: auto;
+    width: 50px;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+    transform: none;
   }
-
-  .layout {
-    grid-template-columns: minmax(0, 1fr) 17.75rem;
-    gap: 1rem;
-  }
-
-  .controls {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .scoreboard {
-    gap: 0.25rem;
-    padding-inline: 0.375rem;
-    white-space: nowrap;
-  }
-
-  .scoreboard p {
-    font-size: 0.6875rem;
-    line-height: 1rem;
-  }
-
-  .scoreboard p:first-child span {
-    display: none;
-  }
+  .rank strong { max-width: 100%; }
+  .rank svg:last-child { display: none; }
+  .stage { grid-row: 2; padding: 4dvh 68px 9dvh; }
+  .game[data-full="true"] .stage { padding-inline: 62px; }
+  .intro { top: 73%; gap: 10px; }
+  .intro p { font-size: 12px; }
+  .play { min-height: 44px; font-size: 16px; }
+  .result { top: 50%; gap: 5px; padding-block: 12px 20px; }
+  .practice { top: 2%; bottom: auto; font-size: 11px; }
+  .game[data-pad="true"] { --foot: 54px; }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 2/1) and (min-width: 740px) {
+  .rank { width: 110px; }
 }

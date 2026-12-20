@@ -1,3 +1,7 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
 import { ThemeProvider } from "@/components/theme-provider";
 import { Navigation } from "@/components/navigation";
 import { SiteFooter } from "@/components/site-footer";
@@ -13,6 +17,10 @@ import { WebDitherBackground } from "@/components/web-dither-background";
  * standard look even though they render outside the (site) route group.
  */
 export function SiteChrome({ children }: { children: React.ReactNode }) {
+  if (usePathname() === "/games/snake") {
+    return <main id="main-content" tabIndex={-1}>{children}</main>;
+  }
+
   return (
     <ThemeProvider
       attribute="class"

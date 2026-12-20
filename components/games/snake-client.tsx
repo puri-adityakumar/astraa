@@ -1,230 +1,219 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "lucide-react";
-import { GRID_SIZE } from "@/lib/games/snake/snake-game";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, Gamepad2, Maximize,
+  Minimize, Pause, Play, RotateCcw,
+} from "lucide-react";
+
 import { useSnakeGame } from "@/lib/games/snake/useSnakeGame";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import type { KeyboardEvent } from "react";
-import type { Direction, GamePhase, GameState } from "@/lib/games/snake/types";
+import type { Direction } from "@/lib/games/snake/types";
+import { SnakeArena } from "./snake-arena";
+import { PostScore, startRun, TopNine, useRanking } from "./snake-ranking";
+import { SnakeSky } from "./snake-sky";
 import styles from "./snake-client.module.css";
 
-const DIRECTIONS = [
-  { direction: "UP", key: "ArrowUp", label: "Steer up", icon: ArrowUp, position: "col-start-2" },
-  {
-    direction: "LEFT", key: "ArrowLeft", label: "Steer left", icon: ArrowLeft,
-    position: "row-start-2",
-  },
-  {
-    direction: "DOWN", key: "ArrowDown", label: "Steer down", icon: ArrowDown,
-    position: "row-start-2",
-  },
-  {
-    direction: "RIGHT", key: "ArrowRight", label: "Steer right", icon: ArrowRight,
-    position: "row-start-2",
-  },
-] as const;
-
-const STATUS: Record<GamePhase, { label: string; action: string; message: string }> = {
-  ready: { label: "Ready", action: "Start", message: "The snake starts by moving right." },
-  playing: { label: "Playing", action: "Pause", message: "" },
-  paused: { label: "Paused", action: "Resume", message: "Resume when you’re ready." },
-  wall: { label: "Game over", action: "Play again", message: "You hit a wall." },
-  self: { label: "Game over", action: "Play again", message: "You hit your tail." },
-  won: { label: "Board cleared", action: "Play again", message: "You filled every square!" },
+const KEYS: Record<string, Direction> = {
+  arrowup: "UP", w: "UP", arrowdown: "DOWN", s: "DOWN",
+  arrowleft: "LEFT", a: "LEFT", arrowright: "RIGHT", d: "RIGHT",
 };
+const PAD = [
+  ["LEFT", ArrowLeft], ["UP", ArrowUp], ["DOWN", ArrowDown], ["RIGHT", ArrowRight],
+] as const;
+const BEST = "astraa:snake:best:v1";
 
-const GRID_LINES = Array.from({ length: GRID_SIZE - 1 }, (_, index) => {
-  const n = index + 1;
-  return `M${n} 0v${GRID_SIZE}M0 ${n}h${GRID_SIZE}`;
-}).join("");
+function subscribeBest(notify: () => void) {
+  window.addEventListener("storage", notify);
+  return () => window.removeEventListener("storage", notify);
+}
 
-function BoardArt({ snake, food }: Pick<GameState, "snake" | "food">) {
-  const head = snake[0];
-  return (
-    <svg
-      aria-hidden="true"
-      className="block h-auto w-full bg-muted"
-      viewBox={`0 0 ${GRID_SIZE} ${GRID_SIZE}`}
-    >
-      <path d={GRID_LINES} fill="none" className="stroke-border" strokeWidth=".045" />
-      {snake.map(({ x, y }) => (
-        <rect
-          key={`${x},${y}`}
-          x={x + 0.08}
-          y={y + 0.08}
-          width=".84"
-          height=".84"
-          rx=".13"
-          className="fill-primary"
-        />
-      ))}
-      {head && <circle cx={head.x + 0.5} cy={head.y + 0.5} r=".15" className="fill-muted" />}
-      {food && (
-        <path
-          d="M.5 .09 .91 .5 .5 .91 .09 .5Z"
-          transform={`translate(${food.x} ${food.y})`}
-          fill="#ffda4b"
-          className="stroke-foreground"
-          strokeWidth=".075"
-        />
-      )}
-    </svg>
-  );
+function readBest(): number {
+  try {
+    return Number(localStorage.getItem(BEST)) || 0;
+  } catch {
+    return 0;
+  }
 }
 
 export function SnakeClient() {
-  const { game, dispatch } = useSnakeGame();
+  const { game, dispatch, ticket, moves } = useSnakeGame();
   const { phase, score } = game;
-  const status = STATUS[phase];
   const playing = phase === "playing";
-  const finished = phase === "wall" || phase === "self" || phase === "won";
+  const ready = phase === "ready";
+  const paused = phase === "paused";
+  const finished = !playing && !ready && !paused;
   const area = useRef<HTMLElement>(null);
-  const board = useRef<HTMLDivElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (finished && area.current?.contains(document.activeElement)) {
-      primary.current?.focus({ preventScroll: true });
-    }
-  }, [finished]);
-
-  const start = (type: "start" | "resume") => {
-    board.current?.focus({ preventScroll: true });
-    dispatch({ type });
-  };
-
+  const ranking = useRanking();
+  const [pad, setPad] = useState(false);
+  const [sessionBest, setSessionBest] = useState(0);
+  const savedBest = useSyncExternalStore(subscribeBest, readBest, () => 0);
+  const best = Math.max(savedBest, sessionBest, score);
+  const [full, setFull] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [practice, setPractice] = useState(false);
+  const pause = () => dispatch({ type: "pause" });
   const steer = (direction: Direction) => dispatch({ type: "turn", direction });
 
-  const handleKeys = (event: KeyboardEvent<HTMLElement>) => {
-    if (!playing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      dispatch({ type: "pause" });
-      primary.current?.focus({ preventScroll: true });
+  useEffect(() => {
+    function sync() {
+      const isFull = document.fullscreenElement === area.current;
+      setFull(isFull);
+      if (!isFull) dispatch({ type: "pause" });
+    }
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (score <= savedBest) return;
+    try {
+      localStorage.setItem(BEST, String(score));
+    } catch {
       return;
     }
-    const turn = DIRECTIONS.find(({ key }) => key === event.key);
-    if (!turn) return;
-    event.preventDefault();
-    if (!event.repeat) steer(turn.direction);
-  };
+  }, [score, savedBest]);
+
+  useEffect(() => {
+    if (ready) {
+      area.current?.focus({ preventScroll: true });
+    } else if (!playing && !area.current?.querySelector("dialog[open]")) {
+      primary.current?.focus({ preventScroll: true });
+    }
+  }, [playing, ready]);
+
+  async function fullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.fullscreenEnabled && !full) await area.current?.requestFullscreen();
+      else setFull(!full);
+    } catch {
+      setFull(!full);
+    }
+  }
+
+  async function start() {
+    if (starting) return;
+    setSessionBest(best);
+    setStarting(true);
+    const run = await startRun();
+    setStarting(false);
+    if (!area.current || document.hidden || area.current.querySelector("dialog[open]")) return;
+    setPractice(!run.id);
+    area.current.focus({ preventScroll: true });
+    dispatch({ type: "start", ticket: run });
+  }
+
+  function play() {
+    if (paused) {
+      area.current?.focus({ preventScroll: true });
+      dispatch({ type: "resume" });
+    } else {
+      void start();
+    }
+  }
+
+  const playButton = (
+    <button ref={primary} className={styles.play} onClick={play} disabled={starting}>
+      <Play size={20} fill="currentColor" aria-hidden />
+      {starting ? "Starting…" : paused ? "Resume" : ready ? "Play" : "Play again"}
+    </button>
+  );
 
   return (
-    <section
-      ref={area}
-      aria-labelledby="snake-title"
-      className={styles.game}
-      onKeyDown={handleKeys}
+    <section ref={area} aria-label="Snake" tabIndex={-1} aria-describedby="snake-guide"
+      className={styles.game} data-full={full} data-pad={pad && playing}
       onBlur={(event) => {
-        if (playing && !event.currentTarget.contains(event.relatedTarget)) {
-          dispatch({ type: "pause" });
-        }
+        if (playing && !event.currentTarget.contains(event.relatedTarget)) pause();
       }}
-    >
-      <header className="mb-2 flex flex-wrap items-end justify-between gap-x-4 sm:mb-4">
-        <h1 id="snake-title" className="text-3xl font-semibold leading-tight sm:text-4xl">
-          Snake
-        </h1>
-        <p className="pb-0.5 font-mono text-xs uppercase tracking-widest text-muted-foreground">
-          Astraa arcade
-        </p>
+      onKeyDown={(event) => {
+        if (event.target instanceof HTMLInputElement || event.altKey || event.ctrlKey ||
+          event.metaKey || event.currentTarget.querySelector("dialog[open]")) return;
+        if (event.key === "Escape" && full && !document.fullscreenElement) setFull(false);
+        const direction = KEYS[event.key.toLowerCase()];
+        if (!playing && event.target === area.current && ["Enter", " "].includes(event.key)) {
+          event.preventDefault();
+          if (!event.repeat) play();
+        } else if (playing && direction) {
+          event.preventDefault();
+          if (!event.repeat) steer(direction);
+        } else if (playing && (event.key === "Escape" ||
+          (event.key === " " && event.target === area.current))) {
+          event.preventDefault();
+          pause();
+        }
+      }}>
+      <SnakeSky />
+      <h1 className="sr-only">Snake</h1>
+      <header className={styles.hud}>
+        <div className={styles.cluster}>
+          <a href="/games" aria-label="Back to Arcade" title="Arcade" className={styles.icon}>
+            <ChevronLeft />
+          </a>
+          <div className={styles.metric}><span>Score</span><b>{score}</b></div>
+          <div className={styles.metric}><span>Best</span><b>{best}</b></div>
+        </div>
+        <TopNine ranking={ranking} pause={pause} />
+        <div className={styles.cluster}>
+          {playing && (
+            <button className={styles.icon} onClick={pause} aria-label="Pause" title="Pause"
+              onPointerUp={(event) => {
+                if (event.pointerType === "touch") pause();
+              }}>
+              <Pause size={18} fill="currentColor" />
+            </button>
+          )}
+          <button className={styles.icon} aria-pressed={pad} title="Direction pad"
+            aria-label="Direction pad" onClick={() => setPad(!pad)}>
+            <Gamepad2 size={21} />
+          </button>
+          <button className={styles.icon} onClick={fullscreen}
+            aria-label={full ? "Exit fullscreen" : "Enter fullscreen"}
+            title={full ? "Exit fullscreen" : "Enter fullscreen"}>
+            {full ? <Minimize size={19} /> : <Maximize size={19} />}
+          </button>
+        </div>
       </header>
-
-      <div className={styles.layout}>
-        <div className="w-full overflow-hidden rounded-lg border bg-card">
-          <div className={cn(
-            styles.scoreboard,
-            "flex items-center justify-between gap-2 border-b px-3 py-1 font-mono",
-          )}>
-            <p aria-hidden="true" className="flex items-center gap-2 text-xs">
-              <span className="size-1.5 shrink-0 rounded-full bg-primary" />
-              {status.label}
-            </p>
-            <p className="text-sm font-medium">
-              Score <span className="pl-1 tabular-nums">{score}</span>
-            </p>
-          </div>
-          <div
-            ref={board}
-            role="group"
-            aria-label="Snake playfield"
-            aria-describedby="snake-instructions"
-            tabIndex={playing ? 0 : -1}
-            className="relative focus-visible:outline-none focus-visible:after:pointer-events-none
-              focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:ring-2
-              focus-visible:after:ring-inset focus-visible:after:ring-ring"
-          >
-            <BoardArt snake={game.snake} food={game.food} />
-            {(phase === "paused" || finished) && (
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-3 bottom-3 rounded-md border
-                  bg-card px-3 py-2 text-center"
-              >
-                <p className="font-semibold">{status.label}</p>
-                <p className="text-xs text-muted-foreground">{status.message}</p>
-              </div>
+      <SnakeArena game={game} steer={steer} />
+      <p role="status" className="sr-only">{phase}. Score: {score}.</p>
+      <p id="snake-guide" className="sr-only">
+        Collect diamonds. Avoid walls and your tail. Steer with arrows, WASD, taps or swipes.
+        Press Escape or Space to pause. Enable the direction pad for buttons.
+      </p>
+      {ready && (
+        <div className={styles.intro}>
+          {playButton}
+          <p className={styles.keys}><kbd>↑ ↓ ← →</kbd> or <kbd>W A S D</kbd> to steer</p>
+          <p className={styles.touch}>Swipe or tap toward your next turn</p>
+        </div>
+      )}
+      {playing && practice && <span className={styles.practice}>Practice · offline</span>}
+      {playing && pad && (
+        <div className={styles.pad} role="group" aria-label="Direction controls">
+          {PAD.map(([direction, Icon]) => (
+            <button className={styles.icon} key={direction} aria-label={`Steer ${direction}`}
+              onClick={() => steer(direction)}><Icon size={20} /></button>
+          ))}
+        </div>
+      )}
+      {(paused || finished) && (
+        <div className={styles.result}>
+          <h2>{paused ? "Paused" : phase === "won" ? "Board cleared!" : "Game over"}</h2>
+          <p>{paused ? "Collect diamonds. Avoid walls and your tail."
+            : `${score} ${score === 1 ? "point" : "points"} · ${phase === "self" ? "Hit your tail" :
+              phase === "wall" ? "Hit a wall" : "Perfect run"}`}</p>
+          {finished && score > 0 && (
+            <PostScore ticket={ticket} moves={moves} update={ranking.update} />
+          )}
+          <div className="flex items-center justify-center gap-3">
+            {playButton}
+            {paused && (
+              <button className={styles.icon} onClick={start} title="Restart"
+                aria-label="Restart" disabled={starting}><RotateCcw size={20} /></button>
             )}
           </div>
         </div>
-
-        <div className={styles.controls}>
-          <div>
-            <p role="status" className="sr-only">
-              {status.label}. {status.message} Score: {score}.
-            </p>
-            <Button
-              ref={primary}
-              className="h-11 w-full px-2"
-              onClick={() => playing
-                ? dispatch({ type: "pause" })
-                : start(phase === "paused" ? "resume" : "start")}
-            >
-              {status.action}
-            </Button>
-            {(playing || phase === "paused") && (
-              <Button
-                variant="outline"
-                className="mt-1.5 h-11 w-full px-2"
-                onClick={() => start("start")}
-              >
-                Restart
-              </Button>
-            )}
-          </div>
-
-          <div
-            role="group"
-            aria-label="Direction controls"
-            className="grid grid-cols-3 grid-rows-2 gap-1.5 justify-self-center"
-          >
-            {DIRECTIONS.map(({ direction, label, icon: Icon, position }) => (
-              <Button
-                key={direction}
-                variant="outline"
-                size="icon"
-                aria-label={label}
-                aria-disabled={!playing}
-                tabIndex={playing ? 0 : -1}
-                className={cn(position, "size-11 touch-manipulation aria-disabled:opacity-50")}
-                onClick={() => steer(direction)}
-              >
-                <Icon aria-hidden="true" />
-              </Button>
-            ))}
-          </div>
-
-          <p
-            id="snake-instructions"
-            className="col-span-full border-t pt-2 text-xs leading-normal text-muted-foreground"
-          >
-            Eat diamonds to grow. Avoid the walls and your tail.
-            Use arrow keys or tap the controls to steer. Esc pauses.
-          </p>
-        </div>
-      </div>
+      )}
     </section>
   );
 }

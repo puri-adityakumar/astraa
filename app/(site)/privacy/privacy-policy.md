@@ -14,6 +14,12 @@ the tab. Use the editor instead if you do not want the SQL echoed in the prompt.
 
 ## Online requests
 
+- **Snake.** Starting a run requests a random game seed. Its temporary record expires after
+  one hour. Only choosing **Post score** sends a nickname and the sequence of moves for
+  verification. The global top nine stores and displays the best qualifying score per
+  nickname in Redis until displaced. Nicknames are public, not accounts. Use a pseudonym.
+  The personal best stays in local storage. Leaderboard requests are rate-limited by IP
+  when available.
 - **Currency Converter.** Your browser requests fiat rates from the Currency API via jsDelivr,
   with ExchangeRate-API as a fallback. Those requests include the base currency code; the browser
   selects the target rate from the response. For crypto, the browser sends the coin and quote
