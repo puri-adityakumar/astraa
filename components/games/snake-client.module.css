@@ -1,14 +1,10 @@
 .game {
   --gold: #ffda51;
-  --hud: max(78px, 9dvh);
   --foot: 0px;
-  --aspect: 1.4;
-  --center: 50%;
   position: fixed;
   inset: 0;
   isolation: isolate;
-  display: grid;
-  grid-template-rows: var(--hud) 1fr var(--foot);
+  container-type: size;
   height: 100dvh;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -22,31 +18,46 @@
   color-scheme: dark;
 }
 
-.game[data-pad="true"] { --foot: 72px; }
-.game[data-full="true"] { --hud: 56px; }
+.game[data-pad="true"] { --foot: 66px; }
 .game button, .game a { touch-action: manipulation; }
 .game button:focus-visible, .game a:focus-visible { outline: 3px solid white; }
 
-.hud, .cluster, .rank, .icon, .pad, .play, .secondary, .keys {
+.layout {
+  --aspect: 1.3;
+  --nav: clamp(76px, 9cqh, 98px);
+  --lip: 26px;
+  --room: calc(100cqh - var(--nav) - var(--foot) - var(--lip) - 16px);
+  --field: min(92cqw, var(--room) * var(--aspect));
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: 100%;
+  height: 100%;
+  grid-template-columns: var(--field);
+  grid-template-rows: var(--nav) calc(var(--field) / var(--aspect)) var(--lip) var(--foot);
+  grid-template-areas: "nav" "arena" "." "pad";
+}
+.game[data-full="true"] .layout { --nav: 68px; }
+
+.cluster, .rank, .icon, .pad, .play, .secondary, .keys {
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.hud {
+.hud { display: contents; }
+.hud > * {
   position: relative;
-  z-index: 3;
-  justify-content: space-between;
-  padding-inline: clamp(8px, 3vw, 60px);
-  background: linear-gradient(#060924dd, transparent);
+  grid-area: nav;
+  align-self: center;
+  z-index: 2;
 }
-
-.cluster { gap: clamp(6px, 1vw, 18px); }
+.hud > .icon { justify-self: start; width: auto; gap: 5px; padding: 0 14px 0 9px; }
+.hud > .icon span { font-size: 14px; font-weight: 600; }
+.cluster { justify-self: end; gap: clamp(6px, .8vw, 12px); }
 
 .scores {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  justify-self: center;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -99,20 +110,21 @@
 .rank svg:last-child { color: #a2abcc; }
 
 .stage {
-  position: relative;
+  grid-area: arena;
   display: grid;
-  place-items: center;
   min-height: 0;
-  padding: 1.8dvh 3vw 5.5dvh;
-  container-type: size;
   touch-action: none;
 }
-.game[data-full="true"] .stage { padding-inline: 1.6vw; }
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
 
 .rim {
   position: relative;
-  width: min(100cqw, 100cqh * var(--aspect));
-  aspect-ratio: var(--aspect);
+  width: 100%;
+  height: 100%;
   border-radius: 3.2% / 4.2%;
   background: linear-gradient(135deg, #b8ddff, #626df6 35%, #a0afff 63%, #5667eb);
   box-shadow:
@@ -156,15 +168,15 @@
 .scene { position: absolute; inset: -5%; width: 110%; height: 110%; }
 
 .intro, .result, .practice {
-  position: absolute;
-  left: var(--center);
-  transform: translate(-50%, -50%);
+  position: relative;
+  grid-area: arena;
+  place-self: center;
   display: grid;
   justify-items: center;
   text-align: center;
 }
 .intro {
-  top: calc(50% + var(--hud) / 2 + min(17vw, 18dvh));
+  top: 25%;
   gap: 16px;
   white-space: nowrap;
 }
@@ -198,9 +210,22 @@
   border-radius: 6px;
 }
 .touch { display: none; }
-.practice { bottom: 0; pointer-events: none; }
-.pad { position: relative; grid-row: 3; gap: 8px; }
-.pad .icon { width: 54px; height: 48px; }
+.practice { align-self: start; bottom: 27px; pointer-events: none; }
+.denied {
+  position: absolute;
+  z-index: 3;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--gold);
+  background: #101734;
+}
+.pad { position: relative; grid-area: pad; gap: clamp(6px, 1cqw, 12px); }
+.pad .icon { width: clamp(50px, 17cqw, 76px); height: 52px; }
 
 .result, .dialog {
   width: min(370px, 94vw);
@@ -215,9 +240,8 @@
   user-select: text;
 }
 .result {
-  top: calc(50% + var(--hud) / 2);
-  width: min(334px, 92vw);
-  max-height: calc(100dvh - var(--hud) - 24px);
+  width: min(334px, 96%);
+  max-height: min(92cqh, 100%);
   gap: 10px;
   padding: 18px 18px 24px;
 }
@@ -253,30 +277,28 @@
 .standings li:last-child { border-bottom: none; }
 .dialog li[aria-hidden="true"] { display: none; }
 
-@media (min-width: 960px) and (min-height: 550px) {
-  .game {
-    --panel: clamp(220px, 17vw, 270px);
-    --gap: clamp(20px, 2vw, 38px);
-    --field: min(80vw - var(--panel) - var(--gap), 105dvh - var(--foot));
-    --center: min(50vw, 97vw - var(--panel) - var(--gap) - var(--field) / 2);
+@container (min-width: 900px) and (min-height: 550px) and (min-aspect-ratio: 6/5) {
+  .layout {
+    --panel: clamp(212px, 17cqw, 288px);
+    --gap: clamp(18px, 2cqw, 38px);
+    --field: min(80cqw - var(--panel) - var(--gap), 105cqh, var(--room) * var(--aspect));
+    --lead: min(var(--panel) + var(--gap), 94cqw - var(--field) - var(--panel) - var(--gap));
     --aspect: 1.46;
+    grid-template-columns: var(--lead) var(--field) var(--gap) var(--panel);
+    grid-template-areas: ". nav . ." ". arena . scores" ". . . ." ". pad . .";
   }
-  .game[data-full="true"] {
-    --field: min(86vw - var(--panel) - var(--gap), 114dvh - var(--foot));
+  .game[data-full="true"] .layout {
+    --field: min(88cqw - var(--panel) - var(--gap), var(--room) * var(--aspect));
   }
-  .game .stage, .game[data-full="true"] .stage {
-    padding-inline: 0 calc(100vw - 2 * var(--center));
-  }
-  .rim { width: var(--field); }
   .scores {
-    top: calc(48dvh + var(--hud) / 2);
-    left: calc(var(--center) + var(--field) / 2 + var(--gap));
+    grid-area: scores;
     width: var(--panel);
-    max-height: calc(100dvh - var(--hud) - 12px);
+    height: min(100%, 640px);
     overflow-y: auto;
-    transform: translateY(-50%);
-    display: block;
-    padding: clamp(12px, 1.5vw, 22px);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: clamp(12px, 2cqh, 22px);
     background: linear-gradient(150deg, #1c2550f5, #0a1030f5);
     border-color: #889dff66;
     border-radius: 20px;
@@ -288,11 +310,11 @@
     gap: 0;
     text-align: center;
     border-bottom: 1px solid #7887d24f;
-    padding-bottom: clamp(10px, 2dvh, 20px);
-    margin-bottom: 6px;
+    padding-bottom: clamp(10px, 2cqh, 20px);
+    margin-bottom: 4px;
   }
   .metric + .metric { border-left: 1px solid #7887d24f; }
-  .metric b { font-size: clamp(26px, 3.5dvh, 36px); }
+  .metric b { font-size: clamp(26px, 3.5cqh, 36px); }
   .rank {
     width: 100%;
     padding: 0 3px;
@@ -303,58 +325,82 @@
   }
   .rank svg:last-child { margin-left: auto; }
   .leader { display: none; }
-  .expanded { display: block; }
+  .expanded { display: flex; flex-direction: column; flex: 1; text-align: left; }
+  .expanded ol { display: grid; grid-template-rows: repeat(9, 1fr); flex: 1; }
   .expanded p { color: #c7d0f2; font-size: 14px; }
   .expanded li {
-    gap: 12px;
-    padding: clamp(5px, 1.1dvh, 11px) 4px;
-    font-size: clamp(13px, 1vw, 15px);
+    gap: 9px;
+    padding: 3px 5px;
+    font-size: clamp(13px, 1cqw, 16px);
   }
   .expanded li:first-child {
     background: #ffcf4614;
     border-radius: 7px;
     border-color: transparent;
   }
-  .intro { top: calc(50% + var(--hud) / 2 + var(--field) * .16); }
 }
 
+@container (min-width: 900px) and (min-height: 550px) and (6/5 <= aspect-ratio < 3/2) {
+  .layout { --aspect: 1.22; }
+}
 @media (pointer: coarse), (max-width: 680px) {
   .keys { display: none; }
   .touch { display: block; }
 }
-@media (max-width: 959px) and (max-aspect-ratio: 1/1) {
-  .game { --aspect: 1.06; }
-  .intro { top: calc(50% + var(--hud) / 2 + min(25vw, 18dvh)); }
+@container (max-aspect-ratio: 1/1) {
+  .layout { --aspect: 1.08; }
+  .game[data-full="true"] .layout { --field: min(96cqw, var(--room) * var(--aspect)); }
 }
-@media (max-width: 760px) {
-  .game, .game[data-full="true"] { --hud: 122px; }
-  .practice { top: 121px; bottom: auto; font-size: 11px; }
-  .hud { align-items: start; padding-top: 8px; }
-  .cluster { gap: 6px; }
-  .scores { top: 62px; gap: 10px; padding: 3px 6px 3px 12px; }
-  .totals { gap: 12px; }
-  .rank { font-size: 12px; gap: 6px; padding-inline: 8px 0; }
-  .leader { gap: 4px; }
-  .result { padding-inline: 16px; }
+@container (width < 900px) {
+  .layout {
+    --nav: 68px;
+    --lip: 14px;
+    --room: calc(100cqh - var(--nav) - var(--lip) - var(--foot) - 88px);
+    --field: min(94cqw, var(--room) * var(--aspect));
+    grid-template-areas: "scores" "arena" "." "nav" "pad";
+    grid-template-rows: 72px calc(var(--field) / var(--aspect)) var(--lip) var(--nav) var(--foot);
+  }
+  .scores {
+    grid-area: scores;
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 10px 4px 14px;
+  }
+  .totals { gap: clamp(12px, 5cqw, 26px); }
+  .rank { font-size: 13px; padding-inline: 10px 0; gap: 6px; }
+  .leader { gap: 5px; }
+  .leader strong { overflow: hidden; text-overflow: ellipsis; max-width: 24cqw; }
+  .result { padding-inline: 14px; }
+  .play, .result .play { padding-inline: 14px; font-size: 16px; min-height: 46px; }
+  .intro { gap: 12px; top: 27%; }
+  .practice { align-self: end; bottom: -19px; font-size: 11px; }
   .rim { box-shadow: 0 5px #27356f, 0 8px #5e76d6, 0 12px #111633, 0 24px 32px #070922; }
   .rim::after { top: calc(100% + 2px); height: 2px; }
 }
-@media (max-height: 540px) and (orientation: landscape) {
-  .game, .game[data-full="true"] { --hud: 0px; }
-  .hud { display: contents; }
-  .cluster, .hud > .icon { position: absolute; z-index: 2; top: 8px; }
-  .cluster { flex-direction: column; gap: 9px; }
-  .hud > .icon { left: 8px; }
-  .cluster:last-child { right: 8px; }
+@container (max-width: 599px) and (orientation: portrait) {
+  .layout { padding-top: min(15cqh + var(--foot), var(--room) - var(--field) / var(--aspect)); }
+}
+@container (max-height: 549px) and (orientation: landscape) {
+  .layout, .game[data-full="true"] .layout {
+    --side: clamp(52px, (100cqw - 142cqh) / 2 - 32px, 114px);
+    --lip: 20px;
+    --aspect: 1.4;
+    --room: calc(100cqh - var(--lip) - var(--foot) - 16px);
+    --field: min(100cqw - 2 * var(--side) - 48px, var(--room) * var(--aspect));
+    grid-template-columns: var(--side) 16px var(--field) 16px var(--side);
+    grid-template-rows: 50px calc(var(--field) / var(--aspect) - 50px) var(--lip) var(--foot);
+    grid-template-areas: "back . arena . nav" "scores . arena . nav" "scores . . . nav" "scores . pad . nav";
+  }
+  .hud > .icon { grid-area: back; justify-self: center; padding: 0; }
+  .hud > .icon span { display: none; }
+  .cluster { flex-direction: column; justify-self: center; }
   .scores {
-    z-index: 2;
-    top: 50%;
-    left: 6px;
-    width: 52px;
+    grid-area: scores;
+    width: 100%;
     padding: 10px 2px;
     gap: 8px;
     flex-direction: column;
-    transform: translateY(-40%);
   }
   .totals { flex-direction: column; gap: 8px; text-align: center; }
   .metric { font-size: 10px; }
@@ -367,20 +413,16 @@
     overflow-wrap: anywhere;
     max-width: 100%;
   }
-  .rank { border: none; border-top: 1px solid #b3c6ff36; padding-top: 6px; }
+  .rank { border: none; border-top: 1px solid #b3c6ff36; padding-top: 6px; width: 92%; }
   .rank strong { max-width: 100%; }
   .rank svg:last-child { display: none; }
-  .stage { grid-row: 2; padding: 4dvh 68px 9dvh; }
-  .game[data-full="true"] .stage { padding-inline: 62px; }
-  .intro { top: 73%; gap: 10px; }
+  .intro { top: 26%; gap: 10px; }
   .intro p { font-size: 12px; }
   .play { min-height: 44px; font-size: 16px; }
-  .result { top: 50%; gap: 5px; padding-block: 12px 20px; }
-  .practice { top: 2%; bottom: auto; font-size: 11px; }
-  .game[data-pad="true"] { --foot: 54px; }
+  .result { gap: 5px; padding-block: 12px 20px; }
+  .practice { align-self: end; bottom: -18px; font-size: 11px; }
+  .pad .icon { width: 50px; height: 44px; }
 }
-@media (max-height: 540px) and (min-aspect-ratio: 2/1) and (min-width: 740px) {
-  .scores { width: 108px; left: 2vw; }
+@container (max-height: 549px) and (min-aspect-ratio: 2/1) and (min-width: 700px) {
   .totals { flex-direction: row; }
-  .rank { width: 90%; }
 }

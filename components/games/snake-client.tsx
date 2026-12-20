@@ -21,6 +21,17 @@ const PAD = [
   ["LEFT", ArrowLeft], ["UP", ArrowUp], ["DOWN", ArrowDown], ["RIGHT", ArrowRight],
 ] as const;
 const BEST = "astraa:snake:best:v1";
+const PHONE = "(max-width: 599px), (max-width: 959px) and (max-height: 520px)";
+
+function subscribePhone(notify: () => void) {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+}
+
+function isPhone(): boolean {
+  return window.matchMedia(PHONE).matches;
+}
 
 function subscribeBest(notify: () => void) {
   window.addEventListener("storage", notify);
@@ -49,11 +60,18 @@ export function SnakeClient() {
   const [sessionBest, setSessionBest] = useState(0);
   const savedBest = useSyncExternalStore(subscribeBest, readBest, () => 0);
   const best = Math.max(savedBest, sessionBest, score);
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
   const [full, setFull] = useState(false);
+  const [denied, setDenied] = useState(false);
+  const needsFullscreen = phone && !full;
   const [starting, setStarting] = useState(false);
   const [practice, setPractice] = useState(false);
   const pause = () => dispatch({ type: "pause" });
   const steer = (direction: Direction) => dispatch({ type: "turn", direction });
+
+  useEffect(() => {
+    if (playing && needsFullscreen) dispatch({ type: "pause" });
+  }, [playing, needsFullscreen, dispatch]);
 
   useEffect(() => {
     function sync() {
@@ -82,20 +100,49 @@ export function SnakeClient() {
     }
   }, [playing, ready]);
 
-  async function fullscreen() {
+  async function enterFullscreen(): Promise<boolean> {
+    const element = area.current;
+    if (!element) return false;
+    setDenied(false);
+    if (!document.fullscreenEnabled || !element.requestFullscreen) {
+      setFull(true);
+      return true;
+    }
     try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else if (document.fullscreenEnabled && !full) await area.current?.requestFullscreen();
-      else setFull(!full);
+      await element.requestFullscreen({ navigationUI: "hide" });
+      setFull(true);
+      return true;
     } catch {
-      setFull(!full);
+      setDenied(true);
+      return false;
     }
   }
 
-  async function start() {
+  function fullscreen() {
+    if (!full) {
+      void enterFullscreen();
+    } else if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => pause());
+    } else {
+      setFull(false);
+      pause();
+    }
+  }
+
+  async function play(restart = false) {
     if (starting) return;
-    setSessionBest(best);
     setStarting(true);
+    if (needsFullscreen && !await enterFullscreen()) {
+      setStarting(false);
+      return;
+    }
+    if (paused && !restart) {
+      setStarting(false);
+      area.current?.focus({ preventScroll: true });
+      dispatch({ type: "resume" });
+      return;
+    }
+    setSessionBest(best);
     const run = await startRun();
     setStarting(false);
     if (!area.current || document.hidden || area.current.querySelector("dialog[open]")) return;
@@ -104,19 +151,12 @@ export function SnakeClient() {
     dispatch({ type: "start", ticket: run });
   }
 
-  function play() {
-    if (paused) {
-      area.current?.focus({ preventScroll: true });
-      dispatch({ type: "resume" });
-    } else {
-      void start();
-    }
-  }
-
   const playButton = (
-    <button ref={primary} className={styles.play} onClick={play} disabled={starting}>
-      <Play size={20} fill="currentColor" aria-hidden />
+    <button ref={primary} className={styles.play} onClick={() => play()} disabled={starting}>
+      {needsFullscreen ? <Maximize size={18} aria-hidden /> :
+        <Play size={20} fill="currentColor" aria-hidden />}
       {starting ? "Starting…" : paused ? "Resume" : ready ? "Play" : "Play again"}
+      {!starting && needsFullscreen && " fullscreen"}
     </button>
   );
 
@@ -145,71 +185,79 @@ export function SnakeClient() {
       }}>
       <SnakeSky />
       <h1 className="sr-only">Snake</h1>
-      <header className={styles.hud}>
-        <a href="/games" aria-label="Back to Arcade" title="Arcade" className={styles.icon}>
-          <ChevronLeft />
-        </a>
-        <TopNine ranking={ranking} pause={pause} score={score} best={best} />
-        <div className={styles.cluster}>
-          {playing && (
-            <button className={styles.icon} onClick={pause} aria-label="Pause" title="Pause"
-              onPointerUp={(event) => {
-                if (event.pointerType === "touch") pause();
-              }}>
-              <Pause size={18} fill="currentColor" />
+      <div className={styles.layout}>
+        <header className={styles.hud}>
+          <a href="/games" aria-label="Back to Arcade" title="Arcade" className={styles.icon}>
+            <ChevronLeft size={20} />
+            <span>Arcade</span>
+          </a>
+          <TopNine ranking={ranking} pause={pause} score={score} best={best} />
+          <div className={styles.cluster}>
+            {playing && (
+              <button className={styles.icon} onClick={pause} aria-label="Pause" title="Pause"
+                onPointerUp={(event) => {
+                  if (event.pointerType === "touch") pause();
+                }}>
+                <Pause size={18} fill="currentColor" />
+              </button>
+            )}
+            <button className={styles.icon} aria-pressed={pad} title="Direction pad"
+              aria-label="Direction pad" onClick={() => setPad(!pad)}>
+              <Gamepad2 size={21} />
             </button>
-          )}
-          <button className={styles.icon} aria-pressed={pad} title="Direction pad"
-            aria-label="Direction pad" onClick={() => setPad(!pad)}>
-            <Gamepad2 size={21} />
-          </button>
-          <button className={styles.icon} onClick={fullscreen}
-            aria-label={full ? "Exit fullscreen" : "Enter fullscreen"}
-            title={full ? "Exit fullscreen" : "Enter fullscreen"}>
-            {full ? <Minimize size={19} /> : <Maximize size={19} />}
-          </button>
-        </div>
-      </header>
-      <SnakeArena game={game} steer={steer} />
-      <p role="status" className="sr-only">{phase}. Score: {score}.</p>
-      <p id="snake-guide" className="sr-only">
-        Collect diamonds. Avoid walls and your tail. Steer with arrows, WASD, taps or swipes.
-        Press Escape or Space to pause. Enable the direction pad for buttons.
-      </p>
-      {ready && (
-        <div className={styles.intro}>
-          {playButton}
-          <p className={styles.keys}><kbd>↑ ↓ ← →</kbd> or <kbd>W A S D</kbd> to steer</p>
-          <p className={styles.touch}>Swipe or tap toward your next turn</p>
-        </div>
-      )}
-      {playing && practice && <span className={styles.practice}>Practice · offline</span>}
-      {playing && pad && (
-        <div className={styles.pad} role="group" aria-label="Direction controls">
-          {PAD.map(([direction, Icon]) => (
-            <button className={styles.icon} key={direction} aria-label={`Steer ${direction}`}
-              onClick={() => steer(direction)}><Icon size={20} /></button>
-          ))}
-        </div>
-      )}
-      {(paused || finished) && (
-        <div className={styles.result}>
-          <h2>{paused ? "Paused" : phase === "won" ? "Board cleared!" : "Game over"}</h2>
-          <p>{paused ? "Collect diamonds. Avoid walls and your tail."
-            : `${score} ${score === 1 ? "point" : "points"} · ${phase === "self" ? "Hit your tail" :
-              phase === "wall" ? "Hit a wall" : "Perfect run"}`}</p>
-          {finished && score > 0 && (
-            <PostScore ticket={ticket} moves={moves} update={ranking.update} />
-          )}
-          <div className="flex items-center justify-center gap-3">
-            {playButton}
-            {paused && (
-              <button className={styles.icon} onClick={start} title="Restart"
-                aria-label="Restart" disabled={starting}><RotateCcw size={20} /></button>
+            {!needsFullscreen && (
+              <button className={styles.icon} onClick={fullscreen}
+                aria-label={full ? "Exit fullscreen" : "Enter fullscreen"}
+                title={full ? "Exit fullscreen" : "Enter fullscreen"}>
+                {full ? <Minimize size={19} /> : <Maximize size={19} />}
+              </button>
             )}
           </div>
-        </div>
-      )}
+        </header>
+        <SnakeArena game={game} steer={steer} />
+        {denied && needsFullscreen && (
+          <p role="alert" className={styles.denied}>Allow fullscreen to play.</p>
+        )}
+        <p role="status" className="sr-only">{phase}. Score: {score}.</p>
+        <p id="snake-guide" className="sr-only">
+          Collect diamonds. Avoid walls and your tail. Steer with arrows, WASD, taps or swipes.
+          Press Escape or Space to pause. Enable the direction pad for buttons.
+        </p>
+        {ready && (
+          <div className={styles.intro}>
+            {playButton}
+            <p className={styles.keys}><kbd>↑ ↓ ← →</kbd> or <kbd>W A S D</kbd> to steer</p>
+            <p className={styles.touch}>Swipe or tap toward your next turn</p>
+          </div>
+        )}
+        {playing && practice && <span className={styles.practice}>Practice · offline</span>}
+        {playing && pad && (
+          <div className={styles.pad} role="group" aria-label="Direction controls">
+            {PAD.map(([direction, Icon]) => (
+              <button className={styles.icon} key={direction} aria-label={`Steer ${direction}`}
+                onClick={() => steer(direction)}><Icon size={20} /></button>
+            ))}
+          </div>
+        )}
+        {(paused || finished) && (
+          <div className={styles.result}>
+            <h2>{paused ? "Paused" : phase === "won" ? "Board cleared!" : "Game over"}</h2>
+            <p>{paused ? "Collect diamonds. Avoid walls and your tail."
+              : `${score} ${score === 1 ? "point" : "points"} · ${phase === "self" ? "Hit your tail" :
+                phase === "wall" ? "Hit a wall" : "Perfect run"}`}</p>
+            {finished && score > 0 && (
+              <PostScore ticket={ticket} moves={moves} update={ranking.update} />
+            )}
+            <div className="flex items-center justify-center gap-3">
+              {playButton}
+              {paused && (
+                <button className={styles.icon} onClick={() => play(true)} title="Restart"
+                  aria-label="Restart" disabled={starting}><RotateCcw size={20} /></button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
