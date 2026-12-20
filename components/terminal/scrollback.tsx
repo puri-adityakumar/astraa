@@ -17,8 +17,18 @@ const Entry = memo(function Entry({ input, output, onRun }: {
 }) {
   return (
     <li className="space-y-2">
-      <p className="flex gap-3 font-mono text-sm leading-6">
-        <span aria-hidden="true" className="w-3 shrink-0 text-lg text-term-accent">›</span>
+      <p className={cn(
+        "flex gap-1 border-l-2 border-term-accent py-1.5 pl-2 pr-3",
+        "bg-[color-mix(in_srgb,var(--term-accent)_9%,var(--term-bg))]",
+        "font-mono text-sm font-semibold leading-6 [@media(max-height:400px)]:py-0.5",
+      )}>
+        <span className="sr-only select-none">Your command: </span>
+        <span
+          aria-hidden="true"
+          className="w-2.5 shrink-0 select-none text-lg leading-6 text-[var(--term-strong)]"
+        >
+          ›
+        </span>
         <span className={cn(
           "min-w-0 text-term-fg [overflow-wrap:anywhere]",
           isSqlPrompt(input) ? "whitespace-pre-wrap" : "break-all",
@@ -27,12 +37,13 @@ const Entry = memo(function Entry({ input, output, onRun }: {
         </span>
       </p>
       {output.length > 0 && (
-        <div className="flex gap-3">
+        <div className="flex gap-1 pl-2">
+          <span className="sr-only select-none">Astraa reply: </span>
           <span
             aria-hidden="true"
-            className="w-3 shrink-0 font-mono text-sm leading-6 text-[var(--term-strong)]"
+            className="w-3 shrink-0 select-none font-mono text-sm leading-6 text-term-muted"
           >
-            ⎿
+            ↳
           </span>
           <div className="min-w-0 flex-1">
             <OutputBlocks blocks={output} onRun={onRun} />
