@@ -22,7 +22,10 @@ export function fitCodeCanvas(
   const size = layoutSize(canvas);
   const wrappingWidth = Math.max(100, size.width - Math.min(padding * 4, size.width / 3));
   composition.style.setProperty("--snippet-line-width", `${wrappingWidth}px`);
-  const editorWidth = Math.min(384, Math.max(0, (size.width - 340) * 0.65));
+  const styled = canvas.dataset["snippetFinish"] !== "classic";
+  const editorWidth = styled
+    ? Math.min(500, Math.max(0, (size.width - 280) * 0.72))
+    : Math.min(384, Math.max(0, (size.width - 340) * 0.65));
   composition.style.setProperty("--snippet-editor-width", `${editorWidth}px`);
   composition.style.setProperty("--snippet-padding", `${padding}px`);
   const preferred = layoutSize(composition);

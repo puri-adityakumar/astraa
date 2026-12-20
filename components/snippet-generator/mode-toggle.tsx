@@ -28,11 +28,13 @@ export function ModeToggle({ compact = false }: { compact?: boolean }) {
           <button
             key={id}
             type="button"
+            aria-label={label}
+            title={label}
             aria-pressed={active}
             onClick={() => setMode(id)}
             className={cn(
-              "inline-flex min-h-touch items-center gap-1.5 rounded-sm px-2 py-1.5",
-              "text-xs font-medium sm:px-2.5",
+              "inline-flex min-h-touch min-w-touch items-center justify-center gap-1 rounded-sm px-1.5 py-1.5",
+              "text-xs font-medium sm:px-2",
               "transition-colors duration-100 ease-out",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               compact
@@ -46,10 +48,13 @@ export function ModeToggle({ compact = false }: { compact?: boolean }) {
           >
             <Icon className={cn(
               "h-3.5 w-3.5",
-              !compact && "max-[360px]:hidden "
-                + "[@media(min-width:720px)_and_(max-height:480px)]:hidden",
+              "max-[399px]:hidden",
+              id === "code" && "[@media(orientation:landscape)_and_(max-height:480px)]:hidden",
             )} aria-hidden />
-            <span>{label}</span>
+            <span className={cn(id === "screenshot" &&
+              "[@media(orientation:landscape)_and_(min-width:640px)_and_(max-height:480px)]:sr-only")}>
+              {label}
+            </span>
           </button>
         );
       })}

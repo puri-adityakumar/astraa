@@ -4,6 +4,8 @@ export type Mode = "code" | "screenshot";
 
 export type WindowChrome = "macos" | "windows" | "minimal" | "none";
 
+export type FrameFinish = "classic" | "hairline" | "inset" | "paper" | "signal";
+
 export type BackgroundState =
   | { kind: "preset"; id: string }
   | { kind: "solid"; color: string }
@@ -30,6 +32,7 @@ export type SnippetState = {
   font: FontConfig;
   padding: number;
   windowChrome: WindowChrome;
+  frameFinish: FrameFinish;
   lineNumbers: boolean;
   dropShadow: boolean;
   aspect: AspectRatio;

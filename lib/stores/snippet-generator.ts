@@ -1,11 +1,12 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { createZustandStorage } from "./storage";
-import { DEFAULT_STATE } from "@/lib/snippet-generator/defaults";
+import { ALL_STYLE_PRESETS, DEFAULT_STATE } from "@/lib/snippet-generator/defaults";
 import type {
   AspectRatio,
   BackgroundState,
   FontConfig,
+  FrameFinish,
   Mode,
   SnippetState,
   WindowChrome,
@@ -20,11 +21,13 @@ type Actions = {
   setFont: (font: FontConfig) => void;
   setPadding: (padding: number) => void;
   setWindowChrome: (windowChrome: WindowChrome) => void;
+  setFrameFinish: (frameFinish: FrameFinish) => void;
   setLineNumbers: (lineNumbers: boolean) => void;
   setDropShadow: (dropShadow: boolean) => void;
   setAspect: (aspect: AspectRatio) => void;
   setBackground: (background: BackgroundState) => void;
   setScreenshot: (screenshotDataUrl: string | null) => void;
+  applyStyle: (id: (typeof ALL_STYLE_PRESETS)[number]["id"]) => void;
   reset: () => void;
 };
 
@@ -50,17 +53,26 @@ export const useSnippetGenerator = create<SnippetStore>()(
       setFont: (font) => set({ font }),
       setPadding: (padding) => set({ padding }),
       setWindowChrome: (windowChrome) => set({ windowChrome }),
+      setFrameFinish: (frameFinish) => set({ frameFinish }),
       setLineNumbers: (lineNumbers) => set({ lineNumbers }),
       setDropShadow: (dropShadow) => set({ dropShadow }),
       setAspect: (aspect) => set({ aspect }),
       setBackground: (background) => set({ background }),
       setScreenshot: (screenshotDataUrl) => set({ screenshotDataUrl }),
+      applyStyle: (id) => {
+        const preset = ALL_STYLE_PRESETS.find((preset) => preset.id === id);
+        if (preset) set(preset.settings);
+      },
       reset: () => set({ ...DEFAULT_STATE }),
     }),
     {
       name: "snippet-generator",
       version: 1,
       storage: createJSONStorage(() => createZustandStorage()),
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<SnippetState> | undefined;
+        return saved ? { ...current, ...saved, frameFinish: saved.frameFinish ?? "classic" } : current;
+      },
       partialize: (state) => {
         const persistable: SnippetState = {
           schemaVersion: state.schemaVersion,
@@ -72,6 +84,7 @@ export const useSnippetGenerator = create<SnippetStore>()(
           font: state.font,
           padding: state.padding,
           windowChrome: state.windowChrome,
+          frameFinish: state.frameFinish,
           lineNumbers: state.lineNumbers,
           dropShadow: state.dropShadow,
           aspect: state.aspect,

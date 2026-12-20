@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { useSnippetGenerator, stripVolatile } from "./snippet-generator";
-import { DEFAULT_STATE } from "@/lib/snippet-generator/defaults";
+import {
+  ALL_STYLE_PRESETS,
+  currentStylePreset,
+  DEFAULT_STATE,
+} from "@/lib/snippet-generator/defaults";
 import { DEFAULT_STATE as DEFAULTS } from "@/lib/snippet-generator/defaults";
 
 describe("useSnippetGenerator", () => {
@@ -49,6 +53,36 @@ describe("useSnippetGenerator", () => {
     useSnippetGenerator.getState().setCode("changed");
     useSnippetGenerator.getState().reset();
     expect(useSnippetGenerator.getState().code).toBe(DEFAULT_STATE.code);
+  });
+
+  it("applies visual settings only and detects when a style is customized", () => {
+    const store = useSnippetGenerator.getState();
+    store.setCode("return 4;");
+    store.setFilename("draft.ts");
+    store.setLanguage("javascript");
+    store.setAspect({ w: 720, h: 480 });
+    store.setScreenshot("data:image/png;base64,xxx");
+    for (const { id, settings } of ALL_STYLE_PRESETS) {
+      store.applyStyle(id);
+      const state = useSnippetGenerator.getState();
+      expect(currentStylePreset(state)?.id).toBe(id);
+      expect(state).toMatchObject({
+        ...settings,
+        mode: "code", code: "return 4;", filename: "draft.ts", language: "javascript",
+        aspect: { w: 720, h: 480 }, screenshotDataUrl: "data:image/png;base64,xxx",
+      });
+    }
+    store.setPadding(23);
+    expect(currentStylePreset(useSnippetGenerator.getState())).toBeUndefined();
+  });
+
+  it("keeps the classic finish for previously saved snippets while restoring explicit finishes", () => {
+    const merge = useSnippetGenerator.persist.getOptions().merge;
+    const current = useSnippetGenerator.getState();
+    expect(merge?.({ code: "saved", theme: "github-dark", padding: 64 }, current)).toMatchObject({
+      code: "saved", theme: "github-dark", padding: 64, frameFinish: "classic",
+    });
+    expect(merge?.({ frameFinish: "signal" }, current)?.frameFinish).toBe("signal");
   });
 });
 

@@ -49,6 +49,7 @@ export const Canvas = forwardRef<HTMLDivElement, Props>(
       <div
         ref={canvas}
         data-snippet-canvas=""
+        data-snippet-finish={s.frameFinish}
         className={cn(
           "relative mx-auto w-full forced-color-adjust-none",
           mode === "code" && !fits ? "overflow-auto" : "overflow-hidden",
@@ -76,6 +77,7 @@ export const Canvas = forwardRef<HTMLDivElement, Props>(
                 chrome={s.windowChrome}
                 filename={s.filename}
                 dropShadow={s.dropShadow}
+                finish={s.frameFinish}
                 naturalWidth
               >
                 <CodePreview
@@ -90,7 +92,8 @@ export const Canvas = forwardRef<HTMLDivElement, Props>(
               </Frame>
             </div>
           ) : (
-            <Frame chrome={s.windowChrome} filename={s.filename} dropShadow={s.dropShadow}>
+            <Frame chrome={s.windowChrome} filename={s.filename} dropShadow={s.dropShadow}
+              finish={s.frameFinish}>
               <ScreenshotPreview dataUrl={s.screenshotDataUrl} padding={padding} />
             </Frame>
           )}

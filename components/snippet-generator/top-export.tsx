@@ -17,14 +17,15 @@ type Props = {
   getNode: () => HTMLElement | null;
   getExportSize?: ExportSizeProvider | undefined;
   compact?: boolean;
+  preparing?: boolean;
 };
 
-export function TopExport({ getNode, getExportSize, compact }: Props) {
+export function TopExport({ getNode, getExportSize, compact, preparing = false }: Props) {
   const { pending, doDownload, doCopy, clipboardSupported } = useExportActions(
     getNode,
     getExportSize,
   );
-  const busy = pending !== null;
+  const busy = pending !== null || preparing;
   const target = "min-h-touch min-w-touch";
 
   return (
@@ -59,15 +60,20 @@ export function TopExport({ getNode, getExportSize, compact }: Props) {
           <TooltipTrigger asChild>
             <Button
               type="button"
-              size="icon"
+              size="default"
               aria-label="Download PNG 2×"
               onClick={() => doDownload(2)}
               disabled={busy}
-              className={cn(target, "rounded-r-none border-r border-primary-foreground/20")}
+              className={cn(
+                target, "gap-1.5 rounded-r-none border-r border-primary-foreground/20 px-2.5",
+                compact && "text-xs",
+              )}
             >
               {pending === "2x"
                 ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
                 : <Download aria-hidden />}
+              <span className="hidden min-[375px]:inline
+                [@media(orientation:landscape)_and_(max-height:480px)]:hidden">PNG</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>Download PNG 2×</TooltipContent>

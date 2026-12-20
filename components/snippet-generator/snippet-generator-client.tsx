@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { logError } from "@/lib/error-handler";
 import { selectedExportSize } from "@/lib/snippet-generator/capture";
 import { SNIPPET_FIT_MESSAGE } from "@/lib/snippet-generator/code-composition";
-import { LANGUAGES } from "@/lib/snippet-generator/defaults";
+import { currentStylePreset, LANGUAGES } from "@/lib/snippet-generator/defaults";
 import { currentHighlight } from "@/lib/snippet-generator/editor-source";
 import { highlight } from "@/lib/snippet-generator/highlight";
 import { useToolSettings } from "@/lib/stores/tool-settings";
@@ -20,7 +20,7 @@ import { Canvas } from "./canvas";
 import { CanvasStatus } from "./canvas-status";
 import { FittedCanvas } from "./fitted-canvas";
 import { ModeToggle } from "./mode-toggle";
-import { CustomizeSheet, DesktopPanel } from "./panel/panel";
+import { AdjustControl, StylesControl } from "./panel/panel";
 import { ScreenshotSource } from "./screenshot-preview";
 import { TopExport } from "./top-export";
 import type { HighlightSnapshot } from "@/lib/snippet-generator/editor-source";
@@ -38,10 +38,13 @@ export function SnippetGeneratorClient({
   const [wrap, setWrap] = useState(false);
   const [codeFits, setCodeFits] = useState(true);
   const [snapshot, setSnapshot] = useState<HighlightSnapshot | null>(null);
+  const [failedRequest, setFailedRequest] = useState<string | null>(null);
   const updateToolUsage = useToolSettings((s) => s.updateToolUsage);
   const { code, mode, language, theme, screenshotDataUrl, aspect } = useSnippetGenerator();
+  const styleName = useSnippetGenerator((s) => currentStylePreset(s)?.name ?? "Custom");
   const { setLanguage, setScreenshot } = useSnippetGenerator.getState();
   const isCode = mode === "code";
+  const highlightRequest = `${language}:${theme}:${code}`;
 
   useEffect(() => {
     updateToolUsage("/tools/snippet-generator");
@@ -54,14 +57,17 @@ export function SnippetGeneratorClient({
       void highlight(code, language, theme).then((result) => {
         if (!cancelled) setSnapshot({ code, language, theme, result });
       }).catch((error: unknown) => {
-        if (!cancelled) logError(error, { context: "snippet-generator/highlight" });
+        if (!cancelled) {
+          setFailedRequest(highlightRequest);
+          logError(error, { context: "snippet-generator/highlight" });
+        }
       });
     }, 150);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [code, language, theme, isCode]);
+  }, [code, language, theme, isCode, highlightRequest]);
 
   const getCanvasNode = useCallback(() => canvasRef.current, []);
   const getExportSize = useCallback(
@@ -70,39 +76,38 @@ export function SnippetGeneratorClient({
   );
   const result = currentHighlight({ code, language, theme }, snapshot);
   const palette = snapshot?.result ?? null;
-  const customization = { getCanvasNode, getExportSize };
   const aspectRatio = aspect.w / aspect.h;
   const stageWidth = !compact && isCode && aspectRatio >= 1.3
-    ? `min(100%, max(36rem, calc((100svh - 20.5rem) * ${aspectRatio})))`
-    : undefined;
+    ? `min(100%, max(36rem, calc((100svh - 19rem) * ${aspectRatio})))` : undefined;
 
   const body = (
     <>
       <div className={cn(
-        "flex flex-wrap items-center gap-x-2 gap-y-1.5",
-        compact ? "border-b border-term-surface2 pb-2 font-mono" : "border-b px-2 py-2 sm:px-4",
+        "relative flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b px-2 py-2",
+        "max-[359px]:px-1",
+        "[@media(min-width:700px)_and_(orientation:landscape)_and_(max-height:480px)]:gap-x-1",
+        compact ? "border-term-surface2 bg-term-surface/30 font-mono" : "bg-muted/25 sm:px-3",
       )}>
-        <ModeToggle compact={compact} />
-        <CustomizeSheet
-          {...customization}
-          compact={compact}
-          className={compact ? "ml-auto" : "order-1 ml-auto px-2 md:ml-0 xl:hidden"}
-        />
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
+          <ModeToggle compact={compact} />
+          {isCode && <StylesControl compact={compact} />}
+          <AdjustControl compact={compact} isCode={isCode} />
+        </div>
         <div className={cn(
-          "order-2 flex basis-full flex-wrap items-center justify-between gap-1.5",
-          !compact && "md:basis-auto md:flex-1 "
-            + "[@media(min-width:720px)_and_(max-height:480px)]:flex-1 "
-            + "[@media(min-width:720px)_and_(max-height:480px)]:basis-auto",
+          "ml-auto flex min-w-0 flex-1 basis-full items-center justify-between gap-1",
+          "min-[720px]:basis-auto",
+          !compact && "[@media(min-width:700px)_and_(orientation:landscape)_and_(max-height:480px)]:basis-auto",
         )}>
           {isCode ? (
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex min-w-0 items-center gap-1">
               <Label htmlFor={languageId} className="sr-only">Language</Label>
               <select
                 id={languageId}
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
                 className={cn(
-                  "min-h-touch rounded-md border px-2 text-sm",
+                  "min-h-touch min-w-0 rounded-md border px-2 text-sm",
+                  "max-[359px]:max-w-[5.625rem] max-[359px]:px-1 max-[359px]:text-xs",
                   compact ? "border-term-surface2 bg-term-bg text-term-fg" : "bg-background",
                 )}
               >
@@ -127,15 +132,20 @@ export function SnippetGeneratorClient({
               </Tooltip>
             </div>
           ) : <span aria-hidden />}
-          <TopExport getNode={getCanvasNode} getExportSize={getExportSize} compact={compact} />
+          <TopExport getNode={getCanvasNode} getExportSize={getExportSize} compact={compact}
+            preparing={isCode && result === null && failedRequest !== highlightRequest} />
         </div>
       </div>
-      <div className={cn("space-y-1.5", compact ? "pt-2 font-mono" : "px-2 pb-2 pt-1.5 sm:px-4")}>
+      <div className={cn(
+        "space-y-1.5 px-2 pb-2 pt-1.5",
+        "[@media(orientation:landscape)_and_(max-height:480px)]:pt-0.5",
+        compact ? "font-mono" : "sm:px-4",
+      )}>
         {isCode ? (
           <p id={helpId} className={cn(
             "text-xs", compact ? "text-term-muted" : "text-muted-foreground",
           )}>
-            Edit directly in the image.
+            Click or tap inside the image to edit.
           </p>
         ) : <ScreenshotSource dataUrl={screenshotDataUrl} onChange={setScreenshot} />}
         <div
@@ -143,7 +153,7 @@ export function SnippetGeneratorClient({
           className={cn(
             "mx-auto overflow-hidden rounded-md border focus-within:ring-2 focus-within:ring-ring",
             compact && "border-term-surface2 focus-within:ring-term-accent",
-            stageWidth && "[@media(orientation:landscape)_and_(max-height:480px)]:!max-w-[min(100%,30rem)]",
+            stageWidth && "[@media(orientation:landscape)_and_(max-height:480px)]:!max-w-[min(100%,19rem)]",
           )}
         >
           {compact && !isCode ? (
@@ -169,27 +179,32 @@ export function SnippetGeneratorClient({
         >
           {isCode && !codeFits ? `Code won’t fit legibly. Scroll to edit. ${SNIPPET_FIT_MESSAGE}` : null}
         </p>
-        <details className={cn("text-xs", compact ? "text-term-muted" : "text-muted-foreground")}>
-          <summary className="min-h-touch cursor-pointer rounded py-3">Image details</summary>
-          <CanvasStatus compact={compact} />
-        </details>
+        <div className={cn("flex flex-wrap items-baseline justify-between gap-x-2 text-xs",
+          compact ? "text-term-muted" : "text-muted-foreground")}>
+          <details>
+            <summary className="min-h-touch cursor-pointer rounded py-3">Image details</summary>
+            <CanvasStatus compact={compact} />
+          </details>
+          {isCode && <span className="min-[640px]:hidden">Style: {styleName}</span>}
+        </div>
       </div>
     </>
   );
 
-  if (compact) return <div className="min-w-0">{body}</div>;
+  if (compact) {
+    return <div data-snippet-workspace className="min-w-0 rounded-lg border border-term-surface2">
+      {body}
+    </div>;
+  }
 
   return (
-    <div className="mx-auto max-w-[1300px] space-y-4 pb-8 pt-[4.75rem] sm:space-y-5 lg:pt-20
-      [@media(orientation:landscape)_and_(max-height:480px)]:space-y-2
+    <div className="mx-auto max-w-5xl space-y-3 pb-8 pt-[4.75rem] sm:space-y-4 lg:pt-20
+      [@media(orientation:landscape)_and_(max-height:480px)]:space-y-1
       [@media(orientation:landscape)_and_(max-height:480px)]:pt-12">
       <ToolWorkspaceHeading title="Code Snippet Generator">
-        Edit code and export PNGs.
+        Edit and export a PNG.
       </ToolWorkspaceHeading>
-      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
-        <Card className="min-w-0">{body}</Card>
-        <DesktopPanel {...customization} />
-      </div>
+      <Card data-snippet-workspace className="min-w-0">{body}</Card>
     </div>
   );
 }
