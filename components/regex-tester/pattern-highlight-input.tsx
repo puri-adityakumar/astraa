@@ -34,10 +34,10 @@ export interface PatternHighlightInputHandle {
 
 const TOKEN_CLASS: Record<PatternToken["type"], string> = {
   literal: "text-foreground",
-  escape: "text-sky-500 dark:text-sky-400",
-  charClassOpen: "text-emerald-500 dark:text-emerald-400",
-  charClassClose: "text-emerald-500 dark:text-emerald-400",
-  range: "text-emerald-500 dark:text-emerald-400",
+  escape: "text-sky-700 dark:text-sky-400",
+  charClassOpen: "text-emerald-700 dark:text-emerald-400",
+  charClassClose: "text-emerald-700 dark:text-emerald-400",
+  range: "text-emerald-700 dark:text-emerald-400",
   groupOpen: "text-violet-500 dark:text-violet-400",
   namedGroupOpen: "text-violet-500 dark:text-violet-400",
   nonCaptureGroupOpen: "text-violet-500 dark:text-violet-400",
@@ -46,8 +46,8 @@ const TOKEN_CLASS: Record<PatternToken["type"], string> = {
   lookaheadNegative: "text-fuchsia-500 dark:text-fuchsia-400",
   lookbehindPositive: "text-fuchsia-500 dark:text-fuchsia-400",
   lookbehindNegative: "text-fuchsia-500 dark:text-fuchsia-400",
-  alternation: "text-amber-500 dark:text-amber-400 font-bold",
-  quantifier: "text-amber-500 dark:text-amber-400",
+  alternation: "text-amber-700 dark:text-amber-400 font-bold",
+  quantifier: "text-amber-700 dark:text-amber-400",
   anchorStart: "text-rose-500 dark:text-rose-400",
   anchorEnd: "text-rose-500 dark:text-rose-400",
   wordBoundary: "text-rose-500 dark:text-rose-400",
@@ -128,19 +128,18 @@ export const PatternHighlightInput = forwardRef<
   }, []);
 
   return (
-    <div className={cn("relative min-w-0 flex-1", className)}>
+    <div className={cn("relative mx-[var(--pattern-gap,0.5rem)] min-w-0 flex-1", className)}>
       <div
         ref={overlayRef}
         aria-hidden="true"
         className={cn(
           "absolute inset-0 overflow-hidden whitespace-pre",
-          "rounded-md border border-transparent",
-          "px-3 py-2 font-mono text-sm leading-6",
+          "font-mono text-base leading-[44px]",
           "pointer-events-none select-none",
         )}
       >
         {tokens.length === 0 ? (
-          <span className="text-muted-foreground/50">{placeholder}</span>
+          <span className="text-muted-foreground">{placeholder}</span>
         ) : (
           tokens.map((token) => {
             const { label, detail } = tokenLabel(token);
@@ -173,13 +172,10 @@ export const PatternHighlightInput = forwardRef<
         autoCapitalize="off"
         spellCheck={false}
         className={cn(
-          "relative w-full bg-transparent caret-foreground text-transparent",
-          "rounded-md border border-input",
-          "px-3 py-2 font-mono text-sm leading-6 min-h-touch",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          "focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-          "placeholder:text-transparent",
-          invalid && "border-destructive focus-visible:ring-destructive",
+          "relative block min-h-touch w-full scroll-mt-24 bg-transparent",
+          "font-mono text-base leading-6 text-transparent caret-foreground",
+          "placeholder:text-transparent focus-visible:!outline-none",
+          invalid && "caret-destructive",
         )}
       />
     </div>

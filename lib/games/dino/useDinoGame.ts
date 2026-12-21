@@ -1,22 +1,50 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { advanceDinoGame, createDinoGame, jumpDino, pauseDinoGame, startDinoGame } from "./game";
+import { createDinoGame, jumpDino, pauseDinoGame, startDinoGame } from "./game";
+import { advance, recordJump, TICKS_PER_SECOND } from "./run";
 
 export { checkDinoCollision } from "./game";
 
-const STEP = 1000 / 60;
+const STEP = 1000 / TICKS_PER_SECOND;
 const MAX_STEPS = 5;
+const initial = { gameState: createDinoGame(), moves: "j", lastJump: 0, seed: 0 };
 
 export function useDinoGame() {
-  const [gameState, setGameState] = useState(() => createDinoGame());
-  const startGame = useCallback(() => setGameState(startDinoGame), []);
-  const jump = useCallback(() => setGameState(jumpDino), []);
-  const pause = useCallback(() => setGameState(pauseDinoGame), []);
-  const running = gameState.phase === "running";
+  const [run, setRun] = useState(initial);
+  const startGame = useCallback((seed: number) => {
+    setRun(({ gameState }) => ({
+      ...initial, seed, gameState: startDinoGame(createDinoGame(gameState.highScore)),
+    }));
+  }, []);
+  const resume = useCallback(() => {
+    setRun((r) => ({ ...r, gameState: startDinoGame(r.gameState) }));
+  }, []);
+  const jump = useCallback(() => {
+    setRun((r) => {
+      const gameState = jumpDino(r.gameState);
+      if (gameState === r.gameState) return r;
+      const moves = recordJump(r.moves, gameState.score - r.lastJump);
+      return { ...r, gameState, moves, lastJump: gameState.score };
+    });
+  }, []);
+  const pause = useCallback(() => {
+    setRun((r) => ({ ...r, gameState: pauseDinoGame(r.gameState) }));
+  }, []);
+  const step = useCallback((count: number) => {
+    setRun((r) => {
+      let gameState = r.gameState;
+      for (let n = 0; n < count; n++) gameState = advance(gameState, r.seed);
+      return { ...r, gameState };
+    });
+  }, []);
 
+  return { gameState: run.gameState, moves: run.moves, startGame, resume, jump, pause, step };
+}
+
+export function useDinoClock(active: boolean, step: (count: number) => void): void {
   useEffect(() => {
-    if (!running) return;
+    if (!active) return;
 
     let frame: number;
     let last: number | undefined;
@@ -24,27 +52,15 @@ export function useDinoGame() {
     const tick = (time: number) => {
       accumulated += Math.min(time - (last ?? time), MAX_STEPS * STEP);
       last = time;
-      while (accumulated >= STEP) {
-        const spacingRoll = Math.random();
-        const obstacleRoll = Math.random();
-        setGameState((state) => advanceDinoGame(state, spacingRoll, obstacleRoll));
-        accumulated -= STEP;
+      const count = Math.floor(accumulated / STEP);
+      if (count > 0) {
+        step(count);
+        accumulated -= count * STEP;
       }
       frame = requestAnimationFrame(tick);
     };
-    const onVisibility = () => {
-      if (document.hidden) pause();
-    };
 
     frame = requestAnimationFrame(tick);
-    window.addEventListener("blur", pause);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("blur", pause);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [running, pause]);
-
-  return { gameState, startGame, jump, pause };
+    return () => cancelAnimationFrame(frame);
+  }, [active, step]);
 }

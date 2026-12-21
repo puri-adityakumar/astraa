@@ -25,8 +25,8 @@ export function ViewPicker({ panel }: { panel: boolean }) {
         "relative inline-flex min-h-touch shrink-0 items-center gap-1.5 px-2",
         "rounded-md border bg-background text-sm font-medium text-foreground",
         "has-[:focus-visible]:outline has-[:focus-visible]:outline-2",
-        "has-[:focus-visible]:outline-ring lg:hidden",
-        panel && "font-mono",
+        "has-[:focus-visible]:outline-ring",
+        panel ? "font-mono lg:hidden" : "md:hidden",
       )}
     >
       <span aria-hidden>{VIEWS.find(({ id }) => id === view)?.label}</span>
@@ -54,8 +54,8 @@ export function ViewTabs({ panel }: { panel: boolean }) {
       role="tablist"
       aria-label="JSON Editor view"
       className={cn(
-        "hidden max-w-full flex-wrap items-center lg:flex",
-        panel ? "gap-1 font-mono" : "rounded-lg border bg-muted p-0.5",
+        "hidden max-w-full flex-wrap items-center",
+        panel ? "gap-1 font-mono lg:flex" : "rounded-lg border bg-muted p-0.5 md:flex",
       )}
     >
       {VIEWS.map(({ id, label, Icon }, index) => {

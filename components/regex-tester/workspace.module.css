@@ -1,0 +1,201 @@
+.workspace {
+  container-type: inline-size;
+  --inset: 0.75rem;
+  --editor-height: clamp(7rem, 17dvh, 10rem);
+}
+
+.pattern {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "label actions" "expression expression" "flags flags";
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem var(--inset) 0.75rem;
+}
+
+.label {
+  grid-area: label;
+}
+
+.expression {
+  grid-area: expression;
+}
+
+.actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.flags {
+  grid-area: flags;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.flags > div {
+  flex: 1;
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.editor {
+  min-height: var(--editor-height);
+}
+
+.results {
+  border-top-width: 1px;
+  --list-height: clamp(10rem, 29dvh, 15rem);
+}
+
+.editText,
+.flagMenu {
+  display: none;
+}
+
+@container (width < 22rem) {
+  .flags > span {
+    display: none;
+  }
+}
+
+@container (width < 19rem) {
+  .expression {
+    --pattern-gap: 1px;
+    padding-inline: 0.25rem;
+  }
+
+  .pattern {
+    padding-inline: 0.5rem;
+    gap: 0.25rem;
+  }
+
+  .actions {
+    gap: 0;
+  }
+
+  .actions button > span {
+    display: none;
+  }
+}
+
+@container (width < 18rem) {
+  .flags {
+    margin-inline: -0.5rem;
+  }
+}
+
+@container (19rem <= width < 35rem) {
+  .editText {
+    display: inline-flex;
+  }
+}
+
+@container (min-width: 35rem) {
+  .pattern {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "label actions" "expression flags";
+  }
+
+  .flags {
+    justify-self: end;
+  }
+
+  .flags > span {
+    display: none;
+  }
+
+  .panes,
+  .replace {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    --editor-height: clamp(12rem, 33dvh, 22rem);
+  }
+
+  .results {
+    border-top-width: 0;
+    border-left-width: 1px;
+    --list-height: var(--editor-height);
+  }
+}
+
+@container (min-width: 48rem) {
+  .pattern,
+  .panes {
+    --inset: 1.125rem;
+  }
+
+  .pattern {
+    column-gap: 1rem;
+  }
+
+  .flags > span {
+    display: inline;
+  }
+}
+
+@media (max-height: 600px) {
+  .workspace {
+    --editor-height: 6.875rem;
+  }
+
+  .pattern {
+    padding-block: 0.25rem;
+    row-gap: 0.25rem;
+  }
+
+  @container (width < 35rem) {
+    .pattern {
+      grid-template-areas: "label actions" "expression expression";
+    }
+
+    .flags,
+    .suffix {
+      display: none;
+    }
+
+    .flagMenu {
+      display: inline-flex;
+    }
+  }
+}
+
+@media (max-height: 480px) {
+  @container (min-width: 35rem) {
+    .pattern {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "expression actions";
+      padding-inline: 0.375rem;
+      column-gap: 0.25rem;
+    }
+
+    .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .flags,
+    .suffix {
+      display: none;
+    }
+
+    .flagMenu {
+      display: inline-flex;
+    }
+
+    .actions {
+      gap: 0;
+    }
+
+    .panes {
+      --editor-height: 7rem;
+    }
+  }
+}

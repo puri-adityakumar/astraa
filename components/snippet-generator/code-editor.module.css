@@ -1,19 +1,6 @@
-.editor {
-  font-size: var(--snippet-font-size);
-}
-
-@media (pointer: coarse) {
-  .editor {
-    font-size: max(16px, var(--snippet-font-size));
-  }
-}
-
-.mirror,
-.input {
-  position: absolute;
-  inset: 0;
+.text {
   margin: 0;
-  padding: 12px;
+  padding: 0;
   border: 0;
   font: inherit;
   font-variant-ligatures: none;
@@ -29,41 +16,20 @@
   overflow-wrap: break-word;
 }
 
-.viewport {
+.input {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  user-select: none;
-}
-
-.input {
   width: 100%;
   height: 100%;
-  overflow: auto;
+  overflow: hidden;
   resize: none;
+  outline: none;
   background: transparent;
   color: transparent;
   caret-color: var(--snippet-foreground);
 }
 
 .input::selection {
-  background: color-mix(in srgb, var(--snippet-foreground) 28%, transparent);
+  background: color-mix(in srgb, var(--snippet-foreground) 30%, transparent);
   color: transparent;
-}
-
-@media (forced-colors: active) {
-  .viewport {
-    display: none;
-  }
-
-  .input {
-    color: CanvasText;
-    caret-color: CanvasText;
-  }
-
-  .input::selection {
-    background: Highlight;
-    color: HighlightText;
-  }
 }

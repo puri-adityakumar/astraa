@@ -28,6 +28,7 @@ import { TERMINAL_SHORTCUTS } from "@/lib/terminal/shortcuts";
 import { getScheme, SCHEMES, themeName } from "@/lib/terminal/themes";
 import { isCommandOnly, type TerminalCommand, type ToolSlug } from "@/lib/terminal/types";
 import { cn } from "@/lib/utils";
+import { GITHUB_REPO_URL } from "@/lib/web/github";
 import { DitherSweep } from "./dither-sweep";
 import { switchToLegacyFlavour } from "./flavour-switch";
 import { useTerminalTheme } from "./terminal-theme";
@@ -60,9 +61,9 @@ const THEME_GROUPS: readonly { label: string; options: readonly TermTheme[] }[] 
 ];
 
 const SITE_LINKS = [
-  { href: "/explore", label: "Explore", icon: Compass },
-  { href: "/contribute", label: "Contribute", icon: Github },
-  { href: "/privacy", label: "Privacy", icon: Shield },
+  { href: "/explore", label: "Explore", icon: Compass, external: false },
+  { href: GITHUB_REPO_URL, label: "GitHub", icon: Github, external: true },
+  { href: "/privacy", label: "Privacy", icon: Shield, external: false },
 ] as const;
 
 const PANEL_TITLES: Record<TrayTab, string> = {
@@ -487,10 +488,11 @@ export function RightTray({
                 <section className="border-t border-term-surface2 pt-4">
                   <h3 className="mb-1.5 px-2.5 text-[11px] text-term-muted">Links</h3>
                   <ul className="space-y-0.5">
-                    {SITE_LINKS.map(({ href, label, icon: Icon }) => (
+                    {SITE_LINKS.map(({ href, label, icon: Icon, external }) => (
                       <li key={href}>
                         <Link
                           href={href}
+                          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                           onClick={() => onSelectTab(null)}
                           className={cn(
                             "group flex min-h-touch items-center justify-between gap-2",

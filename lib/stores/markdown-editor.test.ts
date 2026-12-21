@@ -129,6 +129,58 @@ describe("markdown-editor store (v3)", () => {
     expect(s.mode).toBe("view");
   });
 
+  it("createFile creates a unique untitled file in edit mode", () => {
+    const { createFile } = useMarkdownEditor.getState();
+    createFile();
+    let s = useMarkdownEditor.getState();
+    expect(s.files).toHaveLength(1);
+    expect(s.files[0]?.name).toBe("untitled.md");
+    expect(s.files[0]?.content).toBe("");
+    expect(s.currentId).toBe(s.files[0]?.id);
+    expect(s.mode).toBe("edit");
+    expect(s.draft).toBe("");
+
+    createFile();
+    s = useMarkdownEditor.getState();
+    expect(s.files).toHaveLength(2);
+    expect(s.files[0]?.name).toBe("untitled-2.md");
+    expect(s.currentId).toBe(s.files[0]?.id);
+    expect(s.mode).toBe("edit");
+  });
+
+  it("createFile respects custom name/content and max file cap", () => {
+    const { createFile } = useMarkdownEditor.getState();
+    for (let i = 0; i < 10; i += 1) {
+      createFile(`doc-${i}.md`, `# doc ${i}`);
+    }
+    const before = useMarkdownEditor.getState();
+    createFile("doc-10.md", "# doc 10");
+    const s = useMarkdownEditor.getState();
+    expect(s).toBe(before);
+    expect(s.files).toHaveLength(10);
+    expect(s.files[0]?.name).toBe("doc-9.md");
+    expect(s.draft).toBe("# doc 9");
+    expect(s.files.map((f) => f.name)).not.toContain("doc-10.md");
+    expect(s.files[9]?.content).toBe("# doc 0");
+  });
+
+  it("refuses a blank document without discarding any saved file or the active draft", () => {
+    const { createFile, setDraft, deleteFile } = useMarkdownEditor.getState();
+    for (let i = 0; i < 10; i += 1) createFile(`saved-${i}.md`, `saved ${i}`);
+    setDraft("unsaved work");
+    const before = useMarkdownEditor.getState();
+    createFile();
+    expect(useMarkdownEditor.getState()).toBe(before);
+    expect(before.draft).toBe("unsaved work");
+    expect(before.files.map((f) => f.content)).toEqual(
+      Array.from({ length: 10 }, (_, i) => `saved ${9 - i}`),
+    );
+    deleteFile(before.files[9]!.id);
+    createFile();
+    expect(useMarkdownEditor.getState().files[0]?.name).toBe("untitled.md");
+    expect(useMarkdownEditor.getState().files).toHaveLength(10);
+  });
+
   it("toggleSidebar flips flag", () => {
     expect(useMarkdownEditor.getState().sidebarOpen).toBe(false);
     useMarkdownEditor.getState().toggleSidebar();

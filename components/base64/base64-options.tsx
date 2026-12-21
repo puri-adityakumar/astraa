@@ -28,7 +28,7 @@ export function Base64OptionsRow({
     <div
       role="group"
       aria-label="Format options"
-      className="grid grid-cols-2 gap-x-3 sm:flex sm:flex-wrap"
+      className="flex flex-wrap items-center gap-x-4"
     >
       <label className={labelClass}>
         <input
@@ -37,17 +37,18 @@ export function Base64OptionsRow({
           checked={options.urlSafe}
           onChange={(e) => onChange({ ...options, urlSafe: e.target.checked })}
         />
-        <span>URL-safe (RFC 4648 §5)</span>
+        <span>URL-safe</span>
       </label>
       {mode === "encode" && (
         <label className={labelClass}>
           <input
             type="checkbox"
             className={checkboxClass}
+            aria-label="Wrap at 76 characters (MIME)"
             checked={options.wrap76}
             onChange={(e) => onChange({ ...options, wrap76: e.target.checked })}
           />
-          <span>Wrap at 76 chars (MIME)</span>
+          <span>Wrap at 76 chars</span>
         </label>
       )}
     </div>

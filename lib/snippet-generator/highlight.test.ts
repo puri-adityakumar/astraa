@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { STYLE_PRESETS } from "./defaults";
 import { isSupportedLanguage, isSupportedTheme, getDefaultLanguage } from "./highlight";
 
 describe("highlight helpers", () => {
@@ -52,5 +53,18 @@ describe("highlight()", () => {
     const result = await highlight("const y = 2;", "typescript", "dracula");
     expect(result.lines.length).toBeGreaterThan(0);
     expect(result.bg).toBeTruthy();
+  });
+
+  it("renders distinct palettes and syntax colors for all image styles", async () => {
+    const code = 'const title = "Blue hour";\nconst duration = 182;';
+    const results = await Promise.all(STYLE_PRESETS.map(({ settings }) =>
+      highlight(code, "typescript", settings.theme)));
+    expect(new Set(results.map(({ bg }) => bg)).size).toBe(STYLE_PRESETS.length);
+    for (const { fg, lines } of results) {
+      const colors = new Set(lines.flatMap((line) => line.map(({ color }) => color?.toLowerCase())));
+      expect(colors).toContain(fg.toLowerCase());
+      expect(colors.size).toBeGreaterThan(2);
+      expect(lines.map((line) => line.map(({ content }) => content).join("")).join("\n")).toBe(code);
+    }
   });
 });

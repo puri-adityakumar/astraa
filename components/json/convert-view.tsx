@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Copy, Download, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
 import { documentState, useJsonEditor } from "@/lib/stores/json-editor";
@@ -12,6 +12,7 @@ import { jsonToCsv, isCsvCompatible } from "@/lib/json/convert/csv";
 import { jsonToMarkdown } from "@/lib/json/convert/markdown";
 import { logError } from "@/lib/error-handler";
 import { copyToClipboard } from "@/lib/clipboard";
+import { ResultActions } from "./result-actions";
 import type { ConvertFormat } from "@/lib/json/types";
 
 const FORMATS: { id: ConvertFormat; label: string; ext: string }[] = [
@@ -20,7 +21,7 @@ const FORMATS: { id: ConvertFormat; label: string; ext: string }[] = [
   { id: "markdown", label: "Markdown", ext: "md" },
 ];
 
-export function ConvertView() {
+export function ConvertView({ panel }: { panel: boolean }) {
   const parsedValue = useJsonEditor((s) => s.parsedValue);
   const state = useJsonEditor(documentState);
   const convertFormat = useJsonEditor((s) => s.convertFormat);
@@ -94,7 +95,7 @@ export function ConvertView() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className={panel ? "space-y-3" : "space-y-2"}>
       <div className="inline-flex max-w-full flex-wrap rounded-md border bg-muted p-0.5">
         {FORMATS.map((f) => (
           <button
@@ -133,25 +134,23 @@ export function ConvertView() {
           placeholder={state === "empty" ? "Paste JSON in Text first." : "Preparing output…"}
           wrap="off"
           className={cn(
-            "w-full h-[50dvh] min-h-[220px] p-3 rounded-md border bg-muted/30",
-            "font-mono text-xs overflow-x-auto",
+            "w-full min-h-[220px] overflow-x-auto rounded-md border bg-muted/30",
+            "p-3 font-mono text-xs",
+            panel
+              ? "h-[50dvh]"
+              : "block h-[max(14rem,calc(var(--json-document-height)-7rem))]"
+                + " max-sm:whitespace-pre-wrap max-sm:break-words",
           )}
         />
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" onClick={onCopy} disabled={!output}>
-          <Copy className="h-4 w-4 mr-2" aria-hidden /> Copy
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onDownload}
-          disabled={!output}
-        >
-          <Download className="h-4 w-4 mr-2" aria-hidden /> Download
-        </Button>
-      </div>
+      <ResultActions
+        panel={panel}
+        label={formatLabel}
+        disabled={!output}
+        onCopy={onCopy}
+        onDownload={onDownload}
+      />
 
       {convertFormat === "yaml" && (
         <div className="space-y-2 pt-2 border-t">

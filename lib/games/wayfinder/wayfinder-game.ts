@@ -14,6 +14,7 @@ type Marker = Beacon | "S" | "E";
 
 type FieldMap = {
   name: string;
+  par: number;
   heading: Direction;
   rows: readonly string[];
 };
@@ -21,6 +22,7 @@ type FieldMap = {
 export const MAPS = [
   {
     name: "Cutbank",
+    par: 46,
     heading: "east",
     rows: [
       "S.E#...#..1",
@@ -34,6 +36,7 @@ export const MAPS = [
   },
   {
     name: "Stone Weir",
+    par: 63,
     heading: "west",
     rows: [
       "1...#....S#",
@@ -47,6 +50,7 @@ export const MAPS = [
   },
   {
     name: "High Traverse",
+    par: 34,
     heading: "east",
     rows: [
       "...#...#..E",

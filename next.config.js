@@ -1,6 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: { unoptimized: false },
+  async redirects() {
+    return [
+      { source: "/games/:path*", destination: "/arcade/:path*", permanent: true },
+    ];
+  },
   async headers() {
     const isProduction = process.env.NODE_ENV === "production";
     const contentSecurityPolicy = [

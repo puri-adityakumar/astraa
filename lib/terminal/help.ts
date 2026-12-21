@@ -9,8 +9,8 @@ export const BUILTIN_CATEGORY = "Built-ins";
 
 export function webOnlyHelp(topic: string): OutputBlock | undefined {
   const name = topic.trim().replace(/^\//, "").toLowerCase();
-  const label = name === "games"
-    ? "Games"
+  const label = name === "arcade" || name === "games"
+    ? "Arcade"
     : WEB_ONLY_TOOLS.find(
         (tool) => tool.slug === name || tool.aliases.some((alias) => alias === name),
       )?.label;
@@ -85,7 +85,7 @@ export function buildHelpOutput(commands: readonly TerminalCommand[]): OutputBlo
   });
   blocks.push(
     { type: "text", text: "Web only · switch with /legacy" },
-    { type: "list", items: ["Games", ...WEB_ONLY_TOOLS.map((tool) => tool.label)] },
+    { type: "list", items: ["Arcade", ...WEB_ONLY_TOOLS.map((tool) => tool.label)] },
     { type: "text", text: "Run /help <command> for usage, e.g. /help JSON. Try an example:" },
   );
   const examples = commands

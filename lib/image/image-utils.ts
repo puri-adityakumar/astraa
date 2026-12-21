@@ -96,6 +96,33 @@ export async function encodeImage(
   }
 }
 
+export const CLIPBOARD_IMAGE_FORMAT = "image/png" as const;
+
+export function isImageClipboardSupported(): boolean {
+  return (
+    typeof ClipboardItem !== "undefined" &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.clipboard?.write === "function"
+  );
+}
+
+/**
+ * Copies a resized image to the clipboard as PNG. Browsers only accept
+ * image/png reliably in ClipboardItem.write, and passing the Promise<Blob>
+ * directly keeps the write call inside the user gesture on Safari/WebKit.
+ */
+export async function copyImageToClipboard(
+  createBlob: () => Promise<Blob>,
+): Promise<void> {
+  if (!isImageClipboardSupported()) {
+    throw new Error("Clipboard image copy is not supported in this browser");
+  }
+  const item = new ClipboardItem({
+    [CLIPBOARD_IMAGE_FORMAT]: createBlob(),
+  });
+  await navigator.clipboard.write([item]);
+}
+
 export function downloadImage(blob: Blob, options: ImageOptions): void {
   const url = URL.createObjectURL(blob);
   try {

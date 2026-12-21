@@ -13,12 +13,16 @@ export interface HighlightOverlayProps {
 }
 
 const GROUP_COLORS = [
-  "bg-emerald-500/15",
-  "bg-amber-500/15",
-  "bg-violet-500/15",
-  "bg-sky-500/15",
-  "bg-rose-500/15",
+  "bg-emerald-500/25",
+  "bg-amber-500/25",
+  "bg-violet-500/25",
+  "bg-sky-500/25",
+  "bg-rose-500/25",
 ] as const;
+
+export function captureColor(index: number): string {
+  return GROUP_COLORS[index % GROUP_COLORS.length] ?? GROUP_COLORS[0];
+}
 
 type MatchPart =
   | { kind: "outside"; text: string }
@@ -106,7 +110,7 @@ export const HighlightOverlay = forwardRef<HTMLPreElement, HighlightOverlayProps
               key={`m-${matchId}`}
               data-match-id={matchId}
               className={cn(
-                "rounded-sm bg-primary/15 text-foreground",
+                "rounded-sm bg-primary/10 text-foreground",
                 "transition-shadow",
                 (isHovered || match.length === 0) && "ring-1 ring-primary",
               )}
@@ -117,13 +121,10 @@ export const HighlightOverlay = forwardRef<HTMLPreElement, HighlightOverlayProps
                     <span key={`p-${matchId}-${partIndex}`}>{part.text}</span>
                   );
                 }
-                const color =
-                  GROUP_COLORS[part.groupIndex % GROUP_COLORS.length] ??
-                  GROUP_COLORS[0];
                 return (
                   <span
                     key={`p-${matchId}-${partIndex}`}
-                    className={cn("rounded-sm text-foreground", color)}
+                    className={cn("rounded-sm text-foreground", captureColor(part.groupIndex))}
                   >
                     {part.text}
                   </span>

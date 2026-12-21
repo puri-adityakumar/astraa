@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="snake" viewBox="0 0 72 64">
+    <g transform="rotate(-6 36 32)">
+      <path d="M17 7.5l7 9-7 9-7-9Z" fill="#4163c9" transform="translate(0 4)"/>
+      <path d="M17 7.5l7 9-7 9-7-9Z" fill="#ffda4b"/>
+      <path d="M10 16.5h14"/>
+      <path d="M12 50H32V30h18" stroke-width="13.6"/>
+      <path d="M12 50H32V30h18" stroke="#4163c9" stroke-width="9.2"/>
+      <path d="M12 46H32V26h18" stroke-width="13.6"/>
+      <path d="M12 46H32V26h18" stroke="#87aaff" stroke-width="9.2"/>
+      <path d="M21 42v8m6.5-10h9m4.5-17.5v7" stroke-width="1.8"/>
+      <rect x="44" y="21" width="19" height="18" rx="6.5" fill="#4163c9"/>
+      <rect x="44" y="17" width="19" height="18" rx="6.5" fill="#ffda4b"/>
+      <circle cx="56.5" cy="23.5" r="1.9" fill="#152457" stroke="none"/>
+      <path d="M63 28h3.5m0 0 2-2m-2 2 2 2" stroke-width="1.8"/>
+    </g>
+  </symbol>
+  <symbol id="dino" viewBox="0 0 72 64">
+    <g transform="rotate(-4 36 32)">
+      <path d="M46 59 49 47l5-1 3-11 5-1 4 25Z" fill="#4163c9"/>
+      <path d="M46 55 49 43l5-1 3-11 5-1 4 25Z" fill="#ffda4b"/>
+      <path d="m51 43 3.5-.5 2.5-8.5 2.5 12-8 1.5Z" fill="#fff9d5" stroke-width="1.6"/>
+      <path d="M8 50q4-7 10-10" stroke-dasharray="2 4"/>
+      <path d="M5 32 17 22.5l8-3.5 1.5-13 2.5-1.5h14l2.5 2.5v6.5h-9v2.5h-3l-1.5 7v6.5l-5 5H18.5Z" fill="#4163c9" transform="translate(0 4)"/>
+      <path d="M5 32 17 22.5l8-3.5 1.5-13 2.5-1.5h14l2.5 2.5v6.5h-9v2.5h-3l-1.5 7v6.5l-5 5H18.5Z" fill="#87aaff"/>
+      <path d="m20 32 5-5h5v2.5l-3.5 3.5Z" fill="#f4f6ff" stroke-width="1.6"/>
+      <rect x="37" y="7.5" width="2.8" height="2.8" fill="#152457" stroke="none"/>
+      <path d="m32 23 4 2.5.5 3M21 34.5l-2 6h4m6-6 2.5 5.5h4"/>
+    </g>
+  </symbol>
+  <symbol id="pacman" viewBox="0 0 72 64">
+    <g transform="rotate(-8 36 32)">
+      <rect x="9" y="13" width="54" height="45" rx="4" fill="#172885"/>
+      <rect x="9" y="8" width="54" height="45" rx="4" fill="#97b3ff"/>
+      <path d="M17 16v12h9M37 16v6m10-6h8v10M17 45V37m11 8h9v-7m19 7h-9" stroke-width="3.4"/>
+      <path d="m36 20 9 10-9 10-9-10Z" fill="#4163c9" transform="translate(0 3)"/>
+      <path d="m36 20 9 10-9 10-9-10Z" fill="#ffda4b"/>
+      <circle cx="36" cy="30" r="2.4" fill="#fff9d5" stroke-width="1.6"/>
+    </g>
+  </symbol>
+  <symbol id="memory" viewBox="0 0 72 64">
+    <g transform="rotate(-13 22 34)">
+      <rect x="8" y="15" width="28" height="40" rx="3.5" fill="#172885"/>
+      <rect x="8" y="11" width="28" height="40" rx="3.5" fill="#87aaff"/>
+      <path d="M13 20v-4h4m10 0h4v4m0 22v4h-4m-10 0h-4v-4m6-11h6m-3-3v6" stroke-width="1.9"/>
+    </g>
+    <g transform="rotate(10 49 32)">
+      <rect x="35" y="13" width="28" height="40" rx="3.5" fill="#4163c9"/>
+      <rect x="35" y="9" width="28" height="40" rx="3.5" fill="#f4f6ff"/>
+      <path d="m49 18 2.6 8.4 8.4 2.6-8.4 2.6L49 40l-2.6-8.4-8.4-2.6 8.4-2.6Z" fill="#ffda4b"/>
+    </g>
+  </symbol>
+  <symbol id="sudoku" viewBox="0 0 72 64">
+    <g transform="rotate(-9 36 32)">
+      <rect x="14" y="13" width="45" height="45" rx="3" fill="#4163c9"/>
+      <rect x="14" y="8" width="45" height="45" rx="3" fill="#f4f6ff"/>
+      <rect x="29" y="23" width="15" height="15" fill="#ffda4b" stroke="none"/>
+      <path d="M29 8v45M44 8v45M14 23h45M14 38h45"/>
+      <path d="M18 12.5h7l-4.5 8.5m28-7.5 3-2v9M23 42l-4 6.5h8M25 44v6" stroke-width="2.4"/>
+    </g>
+  </symbol>
+  <symbol id="word-search" viewBox="0 0 72 64">
+    <g transform="rotate(7 36 32)">
+      <path d="M7 14h56v44H7Z" fill="#4163c9"/>
+      <rect x="7" y="9" width="56" height="44" rx="2" fill="#f4f6ff"/>
+      <rect x="11" y="24.5" width="48" height="13" rx="6.5" fill="#ffda4b"/>
+      <path d="M14 34.5 17 27l3 7.5m-5-2.5h4m8-4.5h-3a2 2 0 0 0 0 4h1a2 2 0 0 1 0 4h-3m9-8h6m-3 0v8m6 0v-8h3a2.2 2.2 0 0 1 0 4.4h-3m3 0 2.5 3.6m4.5 0 3-7.5 3 7.5m-5-2.5h4" stroke-width="1.9"/>
+      <path d="M15 17h.5m10 0h.5m10 0h.5m10 0h.5m10 0h.5M15 45h.5m10 0h.5m10 0h.5m10 0h.5m10 0h.5" stroke-width="3"/>
+    </g>
+  </symbol>
+</svg>

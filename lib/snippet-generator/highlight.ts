@@ -1,5 +1,6 @@
 import type { Highlighter } from "shiki";
 import { LANGUAGES, THEMES } from "./defaults";
+import { snippetTheme } from "./palettes";
 import type { HighlightResult } from "./types";
 
 let highlighterPromise: Promise<Highlighter> | null = null;
@@ -39,7 +40,11 @@ export async function highlight(
   const lang = isSupportedLanguage(language) ? language : getDefaultLanguage();
   const themeId = isSupportedTheme(theme) ? theme : "github-dark";
   const h = await getHighlighter();
-  if (!h.getLoadedThemes().includes(themeId)) await h.loadTheme(themeId as never);
+  if (!h.getLoadedThemes().includes(themeId)) {
+    const original = snippetTheme(themeId);
+    if (original) await h.loadTheme(original);
+    else await h.loadTheme(themeId as never);
+  }
   if (!h.getLoadedLanguages().includes(lang)) await h.loadLanguage(lang as never);
   const tokenized = h.codeToTokens(code, { lang: lang as never, theme: themeId });
   return {

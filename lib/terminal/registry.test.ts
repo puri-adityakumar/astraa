@@ -169,7 +169,7 @@ describe("Terminal and Web availability", () => {
     expect(result.output[index + 1]).toEqual({
       type: "list",
       items: [
-        "Games", "Image Resizer", "Code Snippet Generator", "Markdown Viewer",
+        "Arcade", "Image Resizer", "Code Snippet Generator", "Markdown Viewer",
         "Music (Lofi Focus Studio)",
       ],
     });
@@ -180,8 +180,8 @@ describe("Terminal and Web availability", () => {
   });
 
   it.each([
-    "games", "image", "img", "snippet", "snippets", "snippet-generator", "markdown", "md",
-    "music", "lofi",
+    "arcade", "games", "image", "img", "snippet", "snippets", "snippet-generator",
+    "markdown", "md", "music", "lofi",
   ])("gives Web guidance for %s without offering it in autocomplete", async (name) => {
     expect(resolveCommand(name)).toBeUndefined();
     expect(promptSuggestions(`/${name}`)).toEqual([]);
@@ -191,6 +191,16 @@ describe("Terminal and Web availability", () => {
       output: [{ type: "text", text: expect.stringContaining("Web only. Switch with /legacy.") }],
     });
     expect(await runInput(`/help /${name.toUpperCase()}`, "auto")).toEqual(reply);
+  });
+
+  it("keeps the old Games name as a Web-only alias for Arcade", async () => {
+    const reply = await runInput("/arcade", "auto");
+    expect(reply).toEqual({
+      type: "answer",
+      output: [{ type: "text", text: "Arcade · Web only. Switch with /legacy." }],
+    });
+    expect(await runInput("/games", "auto")).toEqual(reply);
+    expect(await runInput("/help games", "auto")).toEqual(reply);
   });
 
   it("keeps /help JSON case-insensitive with runnable inline and editor examples", async () => {

@@ -25,7 +25,7 @@
   <a href="https://astraa.notion.site/">
     <img src="https://img.shields.io/badge/Blog-Notion-000000?logo=notion&style=for-the-badge" alt="Blog" />
   </a>
-  <a href="https://x.com/astraadottech">
+  <a href="https://x.com/adityawaslost">
     <img src="https://img.shields.io/badge/Follow-000000?logo=x&style=for-the-badge" alt="Community" />
   </a>
 </p>
@@ -58,7 +58,7 @@ Open [http://localhost:3000](http://localhost:3000) to view the app.
 
 ## Terminal and Web
 
-The home page and tool pages open in **Terminal** by default. Type an expression or a slash
+The home page and supported tool pages open in **Terminal** by default. Type an expression or a slash
 command at the prompt. Quick results stay in the transcript; editors and other workspaces
 open when requested. **Web** offers graphical controls for the same tools. Most tool inputs
 stay in your browser, but features such as online rates and the Terminal Browser use the network.
@@ -76,42 +76,31 @@ stay in your browser, but features such as online rates and the Terminal Browser
 | `/password` | `/pw`, `/pass` | `/password --length 24` · `/pw --pin 6` | Generates a masked result, with explicit reveal and copy |
 | `/currency` | `/fx` | `/currency 100 USD to EUR` | Inline online fiat quote; use `/currency --open` for comparisons or crypto |
 | `/text` | `/lorem` | `/text 50 words` · `/text 3 paragraphs` | Generates lorem ipsum placeholder text locally |
-| `/image` | `/img` | `/image` | Opens the image resizer panel |
-| `/markdown` | `/md` | `/markdown` | Opens the markdown editor panel |
-| `/snippet` | `/snippets` | `/snippet` | Opens the code snippet generator panel |
 | `/sql` | — | `/sql format select id from samples` · `/sql --open` | Formats or checks a supported statement without executing it |
-| `/music` | `/lofi` | `/lofi status` · `/music timer start` · `/music --open` | Inline focus timer and status; choose Play in the workspace for local audio |
 | `/browser` | `/web` | `/browser` · `/browser example.com` | Opens a web page in the side browser panel; bare hosts get `https://` |
 | `/help` | — | `/help` · `/help calculator` | Lists every command with usage |
+| `/about` | `about` | `/about` | Shows the version, creator, license and GitHub repository |
+| `/tools` | — | `/tools` | Opens the Tools tray (also `Ctrl/Cmd+B`) |
 | `/clear` | — | `/clear` | Clears the screen (also `Ctrl+L`) |
 | `/theme` | — | `/theme dracula` | Lists or switches the colour scheme |
 | `/legacy` | — | `/legacy` | Switches to Web |
 
 Bare quick commands and invalid input give inline guidance without replacing an active editor.
-Use `--open` for the Units, Base64, Hash, Regex, JSON, Currency, Lorem, SQL and Lofi workspaces.
-Image, Markdown and Snippet open workspaces directly. Use `/help <command>` for examples.
+Use `--open` for the Units, Base64, Hash, Regex, JSON, Currency, Lorem and SQL workspaces.
+Use `/help <command>` for examples. Tab completes a command or flag; Enter runs it.
 
-The Games index, Explore, Web search and the Terminal **Games** rail or touch drawer
-open Snake, Dino Jump, Memory, Sudoku, Word Search and Wayfinder as Web routes.
-Browse with a keyboard or touch. Opening a game does not change your saved interface:
-use Back to return to the Terminal workspace or the Web card that opened it.
-Dino Jump plays locally; opening the optional external site is a separate action.
+### Web-only features
+
+Arcade, Image Resizer, Code Snippet Generator, Markdown Viewer and Music (Lofi Focus Studio)
+are available in Web. Their direct links work without changing your saved interface.
+Use `/legacy` to switch to Web, or open `/arcade` for Snake, Dino Jump, Memory, Sudoku,
+Word Search and Wayfinder. Old `/games` links redirect to the corresponding Arcade pages.
+See [the API guide](docs/API.md) for optional PostgreSQL rankings and replay verification.
 
 ### Responsive layout
 
-The terminal adapts to small screens: below 1024px the right panel collapses into a drawer (below 768px the left panel folds in too) and every tool
-panel lays out for a 375px viewport — controls stay reachable, the prompt never overlaps
-other content, and nested overlays (select menus, the regex reference sheet, the snippet
-customisation sheet, the markdown discard confirmation) each take one `Escape` press before
-the panel itself closes.
-
-### Snippet exports
-
-In the terminal, the snippet generator previews fitted to the panel and exports PNGs at the
-selected raster size (the chosen dimensions at 1× and 2×). For example, selecting 1200×675
-exports at 1200×675 for 1× and 2400×1350 for 2×, independent of the viewport width. The Web
-interface keeps its original export behaviour — dimensions derived from the on-screen preview —
-and its pages are otherwise unchanged.
+The right-hand tray provides Tools, Help and shortcuts, themes and the Web switch.
+On narrow screens it opens over the transcript. Press `Escape` to dismiss an open tray or panel.
 
 ### Colour schemes
 

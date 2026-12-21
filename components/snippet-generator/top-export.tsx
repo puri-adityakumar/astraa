@@ -1,74 +1,124 @@
 "use client";
 
-import { ChevronDown, Download, Copy } from "lucide-react";
+import { ChevronDown, Copy, Download, LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useExportActions } from "@/lib/snippet-generator/use-export-actions";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useExportActions } from "@/lib/snippet-generator/use-export-actions";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ExportSizeProvider } from "@/lib/snippet-generator/use-export-actions";
 
 type Props = {
   getNode: () => HTMLElement | null;
   getExportSize?: ExportSizeProvider | undefined;
+  getLayoutWidth?: (() => number) | undefined;
   compact?: boolean;
+  preparing?: boolean;
 };
 
-export function TopExport({ getNode, getExportSize, compact }: Props) {
+export function TopExport({ getNode, getExportSize, getLayoutWidth, compact, preparing = false }: Props) {
   const { pending, doDownload, doCopy, clipboardSupported } = useExportActions(
     getNode,
     getExportSize,
+    getLayoutWidth,
   );
-  const busy = pending !== null;
+  const busy = pending !== null || preparing;
+  const target = "min-h-touch min-w-touch";
 
   return (
-    <div className={cn("inline-flex rounded-md shadow-sm", compact && "font-mono")}>
-      <Button
-        onClick={() => doDownload(2)}
-        disabled={busy}
-        className={cn(
-          "rounded-r-none border-r border-primary-foreground/20",
-          compact && "gap-1.5 px-2.5 text-xs",
-        )}
-      >
-        <Download className="size-4" aria-hidden />
-        {pending === "2x" ? "Exporting…" : "Export PNG 2×"}
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            disabled={busy}
-            className="min-w-touch rounded-l-none px-2"
-            aria-label="More export options"
-          >
-            <ChevronDown className="h-4 w-4" aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuItem onSelect={() => doDownload(2)} disabled={busy}>
-            <Download className="h-4 w-4 mr-2" aria-hidden />
-            Download PNG 2×
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => doDownload(1)} disabled={busy}>
-            <Download className="h-4 w-4 mr-2" aria-hidden />
-            Download PNG 1×
-          </DropdownMenuItem>
-          {clipboardSupported && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={doCopy} disabled={busy}>
-                <Copy className="h-4 w-4 mr-2" aria-hidden />
-                Copy to clipboard
-              </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+    <div
+      role="group"
+      aria-label="Image export"
+      aria-busy={busy}
+      className={cn("inline-flex items-center gap-1", compact && "font-mono")}
+    >
+      {clipboardSupported && (
+        <Tooltip delayDuration={200}>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Copy PNG"
+              onClick={doCopy}
+              disabled={busy}
+              className={target}
+            >
+              {pending === "copy"
+                ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
+                : <Copy aria-hidden />}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Copy PNG</TooltipContent>
+        </Tooltip>
+      )}
+      <div className="inline-flex rounded-md shadow-sm">
+        <Tooltip delayDuration={200}>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              size="default"
+              aria-label="Download PNG 2×"
+              onClick={() => doDownload(2)}
+              disabled={busy}
+              className={cn(
+                target, "gap-1.5 rounded-r-none border-r border-primary-foreground/20 px-2.5",
+                compact && "text-xs",
+              )}
+            >
+              {pending === "2x"
+                ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
+                : <Download aria-hidden />}
+              <span className="hidden min-[375px]:inline
+                [@media(orientation:landscape)_and_(max-height:480px)]:hidden">PNG</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Download PNG 2×</TooltipContent>
+        </Tooltip>
+        <DropdownMenu>
+          <Tooltip delayDuration={200}>
+            <TooltipTrigger asChild>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  size="icon"
+                  disabled={busy}
+                  className={cn(target, "rounded-l-none")}
+                  aria-label="More export options"
+                >
+                  {pending === "1x"
+                    ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden />
+                    : <ChevronDown aria-hidden />}
+                </Button>
+              </DropdownMenuTrigger>
+            </TooltipTrigger>
+            <TooltipContent>Export sizes</TooltipContent>
+          </Tooltip>
+          <DropdownMenuContent align="end" className="min-w-44">
+            <DropdownMenuItem
+              onSelect={() => doDownload(2)}
+              disabled={busy}
+              className="min-h-touch"
+            >
+              <Download className="mr-2 size-4" aria-hidden />
+              Download PNG 2×
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => doDownload(1)}
+              disabled={busy}
+              className="min-h-touch"
+            >
+              <Download className="mr-2 size-4" aria-hidden />
+              Download PNG 1×
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   );
 }

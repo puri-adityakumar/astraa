@@ -9,7 +9,9 @@ import {
   type KeyboardEvent,
 } from "react";
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import styles from "./workspace.module.css";
+import { ToolWorkspaceHeading } from "@/components/ui/tool-workspace-heading";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import {
@@ -23,8 +25,6 @@ import type { PatternHighlightInputHandle } from "./pattern-highlight-input";
 import { TestStringArea, type TestStringAreaHandle } from "./test-string-area";
 import { MatchesPanel } from "./matches-panel";
 import { ReplacePanel } from "./replace-panel";
-import { ReferencePanel } from "./reference-panel";
-import { ReferenceSheet } from "./reference-sheet";
 import { StatusFooter } from "./status-footer";
 import { SnippetCardExport } from "./snippet-card-export";
 import { useRegexTester, type RegexTesterState } from "@/lib/stores/regex-tester";
@@ -164,14 +164,16 @@ export function RegexTesterClient({ variant = "page" }: RegexTesterClientProps) 
 
   const matches = pending || matchError ? EMPTY_MATCH_RESULT.results : matchResult.results;
 
-  const handleJumpToMatch = useCallback(
-    (matchId: number) => {
-      const match = matches[matchId];
-      if (!match) return;
-      testStringRef.current?.focusMatch(matchId, match.index, match.length);
-    },
-    [matches],
-  );
+  const [selection, setSelection] = useState({ matches, index: 0 });
+  const activeIndex = selection.matches === matches ? selection.index : 0;
+  const inspectMatch = (index: number) => setSelection({ matches, index });
+  const handleJumpToMatch = (id: number, preview: boolean) => {
+    const match = matches[id];
+    if (!match) return;
+    inspectMatch(id);
+    setHoveredMatchId(null);
+    testStringRef.current?.focusMatch(id, match.index, match.length, preview);
+  };
 
   const literal = compileResult.ok ? compileResult.regex.toString() : "";
 
@@ -211,6 +213,13 @@ export function RegexTesterClient({ variant = "page" }: RegexTesterClientProps) 
   const setReplaceOpen = useRegexTester((s) => s.setReplaceOpen);
   const replaceOpen = useRegexTester((s) => s.replaceOpen);
 
+  const handleEmailStarter = () => {
+    if (!EMAIL_STARTER) return;
+    setPattern(EMAIL_STARTER.pattern);
+    setFlags(EMAIL_STARTER.flags);
+    patternInputRef.current?.focus();
+  };
+
   const onKey = async (e: KeyboardEvent<HTMLDivElement>) => {
     if (!(e.target instanceof Node) || !e.currentTarget.contains(e.target)) return;
     if ((!e.metaKey && !e.ctrlKey) || e.altKey || e.nativeEvent.isComposing) return;
@@ -238,90 +247,86 @@ export function RegexTesterClient({ variant = "page" }: RegexTesterClientProps) 
   const itemVariants = reduceMotion ? {} : staggerItem;
   const headerVariants = reduceMotion ? {} : fadeInUp;
 
-  const inspector = (
-    <>
+  const workspace = (
+    <Card
+      data-regex-workspace
+      className={cn(styles.workspace, "min-w-0", compact && "rounded-md shadow-none")}
+    >
       <PatternRow
         ref={patternInputRef}
         error={patternError}
         literal={literal}
         onShare={handleShare}
+        onInsertAtCaret={handleInsertAtCaret}
         exportSlot={
-          <SnippetCardExport
-            pattern={pattern}
-            flags={flags}
-            matches={matches}
+          <SnippetCardExport pattern={pattern} flags={flags} matches={matches} menuItem />
+        }
+      />
+      <div className={styles.panes}>
+        <TestStringArea
+          ref={testStringRef}
+          matches={matches}
+          hoveredMatchId={hoveredMatchId ?? activeIndex}
+          onHoverMatch={setHoveredMatchId}
+          onInspect={inspectMatch}
+        />
+        <MatchesPanel
+          matches={matches}
+          activeIndex={activeIndex}
+          hoveredMatchId={hoveredMatchId}
+          onHoverMatch={setHoveredMatchId}
+          onJumpToMatch={handleJumpToMatch}
+          onBackToText={() => testStringRef.current?.focus()}
+          onTryExample={!pattern && EMAIL_STARTER ? handleEmailStarter : undefined}
+          capped={!pending && !matchError && matchResult.capped}
+          emptyMessage={
+            patternError ? "Check the pattern above."
+              : !pattern ? "No pattern yet."
+              : pending ? "Checking…"
+              : matchError || matchResult.timedOut ? "Matching did not complete."
+              : !testString ? "Enter some test text."
+              : "No matches in this text."
+          }
+        />
+      </div>
+      <ReplacePanel
+        status={
+          <StatusFooter
+            matchCount={matches.length}
+            elapsedMs={matchResult.elapsedMs}
+            bytes={testBytes}
+            cap={TEST_BYTE_CAP}
+            timedOut={matchResult.timedOut}
+            hardTimeout={matchResult.hardTimeout}
+            pending={pending && compileResult.ok}
+            error={matchError}
           />
         }
       />
-      <TestStringArea
-        ref={testStringRef}
-        matches={matches}
-        hoveredMatchId={hoveredMatchId}
-        onHoverMatch={setHoveredMatchId}
-        compact={compact}
-      />
-      <MatchesPanel
-        matches={matches}
-        hoveredMatchId={hoveredMatchId}
-        onHoverMatch={setHoveredMatchId}
-        onJumpToMatch={handleJumpToMatch}
-        compact={compact}
-        emptyMessage={
-          patternError ? "Fix the pattern to see matches."
-            : !pattern ? "Enter a pattern to start matching."
-            : pending ? "Checking the test string…"
-            : matchError || matchResult.timedOut ? "Matching did not complete."
-            : "The pattern did not match the test string."
-        }
-      />
-      <ReplacePanel />
-      <StatusFooter
-        matchCount={matches.length}
-        elapsedMs={matchResult.elapsedMs}
-        bytes={testBytes}
-        cap={TEST_BYTE_CAP}
-        timedOut={matchResult.timedOut}
-        hardTimeout={matchResult.hardTimeout}
-        pending={pending}
-        error={matchError}
-      />
-    </>
+    </Card>
   );
 
   const keyboardHelp = (
     <details className="text-xs text-muted-foreground">
-      <summary className="min-h-touch cursor-pointer py-3.5 font-medium">
+      <summary className="min-h-touch cursor-pointer py-3 font-medium">
         Keyboard shortcuts
       </summary>
       <p className="pb-2 leading-relaxed">
         Hold Ctrl or ⌘: Enter runs the pattern; K focuses the pattern; Shift+L focuses the test string;
-        / toggles Replace mode; Shift+C copies the literal; Shift+S copies the link.
-        In the match list, ↑/↓ selects a row and Enter jumps to it.
-        {compact && " Esc closes the inspector and returns to the prompt."}
+        / toggles Replace; Shift+C copies the literal; Shift+S copies the link.
+        In Matches, ↑/↓ selects a row and Enter selects it in the test string.
+        {compact && (
+          <> Esc returns to the prompt. For a quick match, run <code>/regex /\d+/g a1b22</code>.</>
+        )}
       </p>
     </details>
   );
 
   if (compact) {
     return (
-      <div onKeyDown={onKey} className="w-full min-w-0 space-y-4">
-        <div className="border-b border-border pb-2">
-          <p className="text-sm leading-relaxed">
-            <code className="text-primary">/regex</code> inspector
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Edit captures, flags, multiline text and replacements here. For a quick match,
-            run <code className="text-foreground">/regex /\d+/g a1b22</code> at the prompt.
-          </p>
-          {keyboardHelp}
-        </div>
-        {inspector}
-        <details className="border-t border-border">
-          <summary className="min-h-touch cursor-pointer py-3 text-sm font-medium">
-            Regex reference
-          </summary>
-          <ReferencePanel onInsertAtCaret={handleInsertAtCaret} />
-        </details>
+      <div onKeyDown={onKey} className="min-w-0">
+        {workspace}
+        {keyboardHelp}
       </div>
     );
   }
@@ -329,55 +334,21 @@ export function RegexTesterClient({ variant = "page" }: RegexTesterClientProps) 
   return (
     <motion.div
       onKeyDown={onKey}
-      className="container px-4 sm:px-6 max-w-2xl pt-24 pb-12 space-y-8"
+      className="mx-auto max-w-5xl pb-4 pt-[4.75rem] lg:pt-20
+        [@media(orientation:landscape)_and_(max-height:480px)]:pt-12"
       variants={containerVariants}
       initial="hidden"
       animate="show"
     >
-      <motion.div
-        className="space-y-4 text-center sm:text-left"
-        variants={headerVariants}
-      >
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-          Regex Tester
-        </h1>
-        <p className="text-muted-foreground text-base sm:text-lg">
-          Write a JavaScript pattern, test it against text, and inspect matches as you type.
-        </p>
-        <p className="text-xs text-muted-foreground/70">
-          All processing happens locally in your browser
-        </p>
+      <motion.div variants={headerVariants}
+        className="mb-4 [@media(max-height:600px)]:mb-2
+          [@media(max-height:600px)]:[&_header>p]:sr-only">
+        <ToolWorkspaceHeading title="Regex Tester">Test patterns and inspect matches.</ToolWorkspaceHeading>
       </motion.div>
-
       <motion.div variants={itemVariants}>
-        <Card className="space-y-5 p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 border-b pb-2">
-            {EMAIL_STARTER && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="min-h-touch text-xs sm:text-sm"
-                onClick={() => {
-                  setPattern(EMAIL_STARTER.pattern);
-                  setFlags(EMAIL_STARTER.flags);
-                  patternInputRef.current?.focus();
-                }}
-              >
-                Try email pattern
-              </Button>
-            )}
-            {keyboardHelp}
-          </div>
-          {inspector}
-        </Card>
+        {workspace}
+        {keyboardHelp}
       </motion.div>
-
-      <div className="hidden space-y-3 sm:block">
-        <h2 className="text-base font-semibold">Regex reference</h2>
-        <ReferencePanel onInsertAtCaret={handleInsertAtCaret} />
-      </div>
-      <ReferenceSheet onInsertAtCaret={handleInsertAtCaret} />
     </motion.div>
   );
 }

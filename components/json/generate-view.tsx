@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, Download, AlertCircle, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
 import { documentState, useJsonEditor } from "@/lib/stores/json-editor";
@@ -11,6 +10,7 @@ import { generateZod } from "@/lib/json/generate/zod";
 import { generateJsonSchema } from "@/lib/json/generate/json-schema";
 import { logError } from "@/lib/error-handler";
 import { copyToClipboard } from "@/lib/clipboard";
+import { ResultActions } from "./result-actions";
 import type { GenerateFormat } from "@/lib/json/types";
 
 const FORMATS: { id: GenerateFormat; label: string; ext: string }[] = [
@@ -19,7 +19,7 @@ const FORMATS: { id: GenerateFormat; label: string; ext: string }[] = [
   { id: "json-schema", label: "JSON Schema", ext: "json" },
 ];
 
-export function GenerateView() {
+export function GenerateView({ panel }: { panel: boolean }) {
   const text = useJsonEditor((s) => s.text);
   const parsedValue = useJsonEditor((s) => s.parsedValue);
   const state = useJsonEditor(documentState);
@@ -67,6 +67,9 @@ export function GenerateView() {
   }, [text, parsedValue, state, generateFormat]);
 
   const ext = FORMATS.find((f) => f.id === generateFormat)?.ext ?? "txt";
+  const resultHeight = panel
+    ? "h-[50dvh]"
+    : "h-[max(14rem,calc(var(--json-document-height)-7rem))]";
 
   const onCopy = async () => {
     const result = await copyToClipboard(output);
@@ -89,7 +92,7 @@ export function GenerateView() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className={panel ? "space-y-3" : "space-y-2"}>
       <div className="inline-flex max-w-full flex-wrap rounded-md border bg-muted p-0.5">
         {FORMATS.map((f) => (
           <button
@@ -122,8 +125,9 @@ export function GenerateView() {
       ) : pending ? (
         <div
           className={cn(
-            "flex items-center gap-2 h-[50dvh] min-h-[220px] p-3 rounded-md border",
+            "flex min-h-[220px] items-center gap-2 rounded-md border p-3",
             "bg-muted/30 text-sm text-muted-foreground",
+            resultHeight,
           )}
         >
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -138,30 +142,21 @@ export function GenerateView() {
           placeholder={state === "empty" ? "Paste JSON in Text first." : "Preparing output…"}
           wrap="off"
           className={cn(
-            "w-full h-[50dvh] min-h-[220px] p-3 rounded-md border bg-muted/30",
-            "font-mono text-xs overflow-x-auto",
+            "w-full min-h-[220px] overflow-x-auto rounded-md border bg-muted/30",
+            "p-3 font-mono text-xs",
+            resultHeight,
+            !panel && "block max-sm:whitespace-pre-wrap max-sm:break-words",
           )}
         />
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onCopy}
-          disabled={!output || pending}
-        >
-          <Copy className="h-4 w-4 mr-2" aria-hidden /> Copy
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onDownload}
-          disabled={!output || pending}
-        >
-          <Download className="h-4 w-4 mr-2" aria-hidden /> Download
-        </Button>
-      </div>
+      <ResultActions
+        panel={panel}
+        label={formatLabel}
+        disabled={!output || pending}
+        onCopy={onCopy}
+        onDownload={onDownload}
+      />
     </div>
   );
 }

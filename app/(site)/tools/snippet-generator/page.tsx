@@ -6,17 +6,5 @@ import { SnippetGeneratorClient } from "@/components/snippet-generator/snippet-g
 export const metadata: Metadata = snippetGeneratorMetadata;
 
 export default function SnippetGeneratorPage() {
-  const lastUpdated = new Date().toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
-
-  return (
-    <>
-      <SnippetGeneratorClient />
-      <p className="text-xs text-muted-foreground text-center mt-4">
-        Last updated: {lastUpdated}
-      </p>
-    </>
-  );
+  return <SnippetGeneratorClient />;
 }

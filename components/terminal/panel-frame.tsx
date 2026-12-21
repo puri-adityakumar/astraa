@@ -42,6 +42,8 @@ function hasOpenOverlay(): boolean {
  */
 export function PanelFrame({ title, panelKey, focusKey, onClose, children }: PanelFrameProps) {
   const frameRef = useRef<HTMLElement>(null);
+  const snippet = panelKey === "snippet-generator";
+  const regex = panelKey === "regex";
 
   useEffect(() => {
     frameRef.current?.focus();
@@ -60,18 +62,29 @@ export function PanelFrame({ title, panelKey, focusKey, onClose, children }: Pan
   }, [onClose]);
 
   return (
-    <div className={cn(TERM_COLUMN, "min-h-dvh pb-8")}>
+    <div className={cn(TERM_COLUMN, snippet
+      ? "min-h-[var(--snippet-transcript-height,0px)]" : "min-h-dvh pb-8")}>
       <section
         ref={frameRef}
         tabIndex={-1}
         data-term-panel={panelKey}
         aria-label={`${title} panel`}
-        className="pt-4 outline-none sm:pt-6"
+        className={cn(
+          "pt-4 outline-none sm:pt-6",
+          snippet && "[@media(max-height:499px)]:pt-1",
+          regex && "[@media(max-height:600px)]:pt-1",
+        )}
       >
         <header
-          className="mb-4 flex min-h-touch items-center gap-3 border-b border-term-surface2 pb-2"
+          className={cn(
+            "mb-4 flex min-h-touch items-center gap-3 border-b border-term-surface2 pb-2",
+            snippet && "[@media(max-height:499px)]:mb-1",
+            regex && "[@media(max-height:600px)]:mb-1",
+          )}
         >
-          <span aria-hidden="true" className="font-mono text-lg text-term-accent">✻</span>
+          {!snippet && !regex && (
+            <span aria-hidden="true" className="font-mono text-lg text-term-accent">✻</span>
+          )}
           <h2 className="min-w-0 break-words font-mono text-sm font-medium text-term-fg">
             {title}
           </h2>

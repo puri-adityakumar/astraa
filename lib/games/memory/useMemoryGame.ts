@@ -1,37 +1,55 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { flip, newRound, resolveTurn } from "./memory-game";
+import { useEffect, useState } from "react";
+import { MAX_MOVES } from "../leaderboard";
+import { flip, resolveTurn } from "./memory-game";
+import { deal, revealDelay } from "./run";
 import type { GameState } from "./types";
 
-export function useMemoryGame() {
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [gameState, setGameState] = useState<GameState | null>(null);
-  const pending = gameState?.flippedCards;
+type Round = {
+  id: number;
+  game: GameState;
+  replay: string;
+  paused: boolean;
+};
 
-  const flipCard = (id: number) => {
-    setGameState((prev) => prev ? flip(prev, id) : prev);
-  };
+export function useMemoryGame() {
+  const [round, setRound] = useState<Round | null>(null);
+  const game = round?.game;
+  const playing = !!round && !round.paused && !round.game.isGameOver;
+
+  function flipCard(id: number) {
+    setRound((prev) => {
+      if (!prev || prev.paused) return prev;
+      const next = flip(prev.game, id);
+      if (next === prev.game) return prev;
+      const replay = prev.replay.length <= MAX_MOVES
+        ? prev.replay + id.toString(16)
+        : prev.replay;
+      return { ...prev, game: next, replay };
+    });
+  }
 
   useEffect(() => {
-    if (!pending) return;
-    const [first, second] = pending;
-    if (!first || !second) return;
+    if (!playing || !game || game.flippedCards.length !== 2) return;
     const timeout = setTimeout(() => {
-      setGameState((prev) => prev ? resolveTurn(prev, pending) : prev);
-    }, first.value === second.value ? 500 : 1000);
-    timeoutRef.current = timeout;
-    return () => {
-      clearTimeout(timeout);
-      if (timeoutRef.current === timeout) timeoutRef.current = null;
-    };
-  }, [pending]);
+      setRound((prev) => prev?.game === game && !prev.paused
+        ? { ...prev, game: resolveTurn(game, game.flippedCards) }
+        : prev);
+    }, revealDelay(game.lastTurn));
+    return () => clearTimeout(timeout);
+  }, [playing, game]);
 
-  const resetGame = () => {
-    if (timeoutRef.current !== null) clearTimeout(timeoutRef.current);
-    timeoutRef.current = null;
-    setGameState(newRound());
+  function startGame(seed: number) {
+    const next = deal(seed);
+    setRound((prev) => ({ id: (prev?.id ?? 0) + 1, game: next, replay: "", paused: false }));
+  }
+
+  function setPaused(paused: boolean) {
+    setRound((prev) => prev ? { ...prev, paused } : prev);
+  }
+
+  return {
+    game, playing, replay: round?.replay ?? "", roundId: round?.id, flipCard, startGame, setPaused,
   };
-
-  return { gameState, flipCard, resetGame };
 }

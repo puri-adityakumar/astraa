@@ -5,8 +5,10 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useTheme } from "next-themes";
 import type { Pluggable } from "unified";
+
 import { markdownUrlTransform } from "@/lib/markdown/url-transform";
 import { cn } from "@/lib/utils";
+import { ScrollFadeArea } from "./scroll-container";
 
 const PRELOADED_LANGS = ["javascript", "typescript", "python", "bash", "json", "markdown"];
 
@@ -118,11 +120,11 @@ function CodeBlock({ className, children }: ComponentProps<"code">) {
   }
   if (html) {
     return (
-      <div className="rounded-md overflow-x-auto" dangerouslySetInnerHTML={{ __html: html }} />
+      <div className="overflow-x-auto rounded-md" dangerouslySetInnerHTML={{ __html: html }} />
     );
   }
   return (
-    <pre className="rounded-md bg-muted p-3 text-sm overflow-x-auto">
+    <pre className="overflow-x-auto rounded-md bg-muted p-3 text-sm">
       <code>{code}</code>
     </pre>
   );
@@ -158,44 +160,72 @@ export function Preview({ content, panel }: PreviewProps) {
       });
   }, [hasMath, mathPlugins]);
 
+  const rendered = content.trim() === "" ? (
+    <p className="text-muted-foreground">Nothing to preview yet. Switch to Edit to start writing.</p>
+  ) : (
+    <ReactMarkdown
+      urlTransform={markdownUrlTransform}
+      remarkPlugins={[
+        remarkGfm,
+        ...(hasMath && mathPlugins ? [mathPlugins.remark] : []),
+      ]}
+      rehypePlugins={hasMath && mathPlugins ? [mathPlugins.rehype] : []}
+      components={{
+        code: CodeBlock,
+        pre: ({ children }) => <>{children}</>,
+        table: ({ children }) => (
+          <div className="overflow-x-auto">
+            <table>{children}</table>
+          </div>
+        ),
+      }}
+    >
+      {debounced || content}
+    </ReactMarkdown>
+  );
+
+  const proseClasses = cn(
+    "prose max-w-none dark:prose-invert [overflow-wrap:anywhere] prose-img:max-w-full",
+    "[&_.task-list-item>input]:m-0 [&_.task-list-item>input]:inline-block",
+    "[&_.task-list-item>input]:size-4 [&_.task-list-item>input]:min-w-0",
+    "[&_.task-list-item>input]:min-h-0 [&_.task-list-item>input]:align-middle",
+  );
+
+  if (panel) {
+    return (
+      <div
+        className={cn(
+          "markdown-preview h-full overflow-auto overscroll-contain px-4 py-4 sm:px-5",
+          "prose-sm",
+          proseClasses,
+        )}
+        aria-label="Markdown preview"
+        role="region"
+        tabIndex={0}
+      >
+        {rendered}
+      </div>
+    );
+  }
+
   return (
-    <div
-      className={cn(
-        "markdown-preview h-full overflow-auto overscroll-contain",
-        "prose prose-sm max-w-none dark:prose-invert",
-        "[overflow-wrap:anywhere] prose-img:max-w-full",
-        "[&_.task-list-item>input]:m-0 [&_.task-list-item>input]:inline-block",
-        "[&_.task-list-item>input]:size-4 [&_.task-list-item>input]:min-w-0",
-        "[&_.task-list-item>input]:min-h-0 [&_.task-list-item>input]:align-middle",
-        panel ? "px-4 py-4 sm:px-5" : "px-4 py-5 sm:px-8 sm:py-7",
-      )}
+    <ScrollFadeArea
+      className="h-full"
+      viewportClassName="markdown-preview"
       aria-label="Markdown preview"
       role="region"
       tabIndex={0}
     >
-      {content.trim() === "" ? (
-        <p className="text-muted-foreground">Nothing to preview.</p>
-      ) : (
-        <ReactMarkdown
-          urlTransform={markdownUrlTransform}
-          remarkPlugins={[
-            remarkGfm,
-            ...(hasMath && mathPlugins ? [mathPlugins.remark] : []),
-          ]}
-          rehypePlugins={hasMath && mathPlugins ? [mathPlugins.rehype] : []}
-          components={{
-            code: CodeBlock,
-            pre: ({ children }) => <>{children}</>,
-            table: ({ children }) => (
-              <div className="overflow-x-auto">
-                <table>{children}</table>
-              </div>
-            ),
-          }}
+      <div className="mx-auto w-full max-w-3xl px-5 py-8 sm:px-10 sm:py-12">
+        <div
+          className={cn(
+            "prose-neutral sm:prose-base [&_.shiki]:border [&_.shiki]:border-border",
+            proseClasses,
+          )}
         >
-          {debounced || content}
-        </ReactMarkdown>
-      )}
-    </div>
+          {rendered}
+        </div>
+      </div>
+    </ScrollFadeArea>
   );
 }

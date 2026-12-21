@@ -4,6 +4,7 @@
  * UI executes (clear the scrollback, open trays, switch scheme, switch flavour).
  */
 import packageJson from "@/package.json";
+import { GITHUB_REPO_URL } from "@/lib/web/github";
 import { isTermTheme, TERM_THEMES, type TermTheme } from "./cookies";
 import {
   BUILTIN_CATEGORY,
@@ -87,7 +88,7 @@ const aboutCommand: TerminalCommand = {
             {
               key: "Source",
               value: "GitHub",
-              href: "https://github.com/puri-adityakumar/astraa",
+              href: GITHUB_REPO_URL,
             },
           ],
         },

@@ -1,41 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Eye, Star, Users } from "lucide-react";
 
+import { useSiteStats } from "@/hooks/use-site-stats";
 import { cn } from "@/lib/utils";
-
-interface Stats {
-  visitors: number;
-  stars: number;
-  contributors: number;
-}
-
-function formatNumber(num: number): string {
-  if (num >= 1000000) {
-    return (num / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
-  }
-  if (num >= 1000) {
-    return (num / 1000).toFixed(1).replace(/\.0$/, "") + "K";
-  }
-  return num.toString();
-}
+import { formatCount } from "@/lib/web/format-count";
 
 export function StatsBar() {
-  const [stats, setStats] = useState<Stats | null>(null);
-
-  useEffect(() => {
-    fetch("/api/stats")
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data.error) {
-          setStats(data);
-        }
-      })
-      .catch(() => {
-        // Silent fail
-      });
-  }, []);
+  const stats = useSiteStats();
 
   if (!stats) {
     return null;
@@ -57,7 +29,7 @@ export function StatsBar() {
       {items.map(({ label, value, icon: Icon }) => (
         <span key={label} className="flex items-center gap-1.5">
           <Icon className="h-4 w-4" aria-hidden="true" />
-          <span className="font-semibold text-foreground tabular-nums">{formatNumber(value)}</span>
+          <span className="font-semibold text-foreground tabular-nums">{formatCount(value)}</span>
           <span>{label}</span>
         </span>
       ))}

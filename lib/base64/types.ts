@@ -10,4 +10,5 @@ export type Base64Status =
   | { kind: "valid"; inputBytes: number; outputBytes: number }
   | { kind: "invalid"; reason: string }
   | { kind: "error"; message: string };
-export const MAX_FILE_BYTES = 25 * 1024 * 1024;
+export const MAX_FILE_MIB = 25;
+export const MAX_FILE_BYTES = MAX_FILE_MIB * 1024 * 1024;

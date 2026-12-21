@@ -1,104 +1,120 @@
 "use client";
 
 import { useRef } from "react";
-import { Copy, Download, Ellipsis, Upload } from "lucide-react";
+import { Copy, Download, Ellipsis } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { WebActionButton } from "./web-action-button";
 
-const WEB_ACTIONS = [
-  { command: "fmt", label: "Format", shortcut: "Ctrl/⌘ + S", key: "F1" },
-  { command: "min", label: "Minify", shortcut: "Ctrl/⌘ + M", key: "F2" },
-  { command: "sort", label: "Sort keys", shortcut: "Ctrl/⌘ + K" },
-  { command: "copy", label: "Copy", Icon: Copy },
-  { command: "download", label: "Download", Icon: Download },
-  { command: "upload", label: "Upload", Icon: Upload },
+const DOCUMENT_ACTIONS = [
+  {
+    command: "min",
+    label: "Minify",
+    shortcut: "Ctrl/⌘ + M",
+    keys: "Control+M Meta+M",
+    key: "F2",
+  },
+  { command: "sort", label: "Sort keys", shortcut: "Ctrl/⌘ + K", keys: "Control+K Meta+K" },
+  { command: "validate", label: "Validate", key: "F3" },
+  { command: "repair", label: "Repair" },
 ];
 
-export function Toolbar({ run }: { run: (command: string) => void }) {
-  return (
-    <div role="group" aria-label="JSON document actions" className="hidden flex-wrap gap-2 lg:flex">
-      {WEB_ACTIONS.map(({ command, label, Icon, shortcut, key }) => (
-        <Button
-          key={command}
-          type="button"
-          onClick={() => run(command)}
-          title={shortcut ? `${label} (${shortcut})` : `${label} JSON`}
-          variant={command === "fmt" ? "default" : "outline"}
-          className="min-h-touch gap-1.5 rounded-lg px-2 !text-sm xs:px-4 sm:!text-base"
-        >
-          {Icon && <Icon aria-hidden className="hidden xs:block" />}
-          {key && (
-            <kbd aria-hidden className="hidden rounded border px-1 text-xs lg:block">
-              {key}
-            </kbd>
-          )}
-          {label}
-        </Button>
-      ))}
-    </div>
-  );
-}
+const VIEW_ACTIONS = [
+  { command: "tree", label: "Show tree", key: "F4" },
+  { command: "gen ts", label: "Generate TypeScript", key: "F8" },
+  { command: "conv yaml", label: "Convert to YAML", key: "F9" },
+  { command: "conv md", label: "Convert to Markdown" },
+];
 
-export function CompactToolbar({
+export function Toolbar({
   run,
   openCommands,
   showPanes,
+  panesOpen,
   textView,
+  invalid,
+  desktop,
 }: {
   run: (command: string) => void;
   openCommands: (trigger: HTMLElement) => void;
   showPanes: boolean;
+  panesOpen: boolean;
   textView: boolean;
+  invalid: boolean;
+  desktop: boolean;
 }) {
   const more = useRef<HTMLButtonElement>(null);
   const openAfterMenu = useRef(false);
-  const actions = [
-    ...WEB_ACTIONS.filter(({ command }) => !textView || (command !== "fmt" && command !== "copy")),
-    { command: "validate", label: "Validate" },
-    { command: "repair", label: "Repair" },
-    ...(showPanes ? [{ command: "panes", label: "Toggle tree pane" }] : []),
-  ];
+  const formatShortcut = desktop ? "Ctrl/⌘ + S or F1" : "Ctrl/⌘ + S";
+  const suggestRepair = textView && invalid;
+  const upload = (
+    <span className="flex flex-col">
+      <span>Upload JSON</span>
+      <span className="text-xs text-muted-foreground">Or drop a .json file (up to 50 MB)</span>
+    </span>
+  );
+
   return (
-    <div role="group" aria-label="JSON document actions" className="ml-auto flex gap-1 lg:hidden">
+    <div role="group" aria-label="JSON document actions" className="ml-auto flex shrink-0 gap-1">
       {textView && (
-        <>
-          <Button type="button" className="min-h-touch px-2 xs:px-3" onClick={() => run("fmt")}>
-            Format
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            aria-label="Copy"
-            className="min-h-touch min-w-touch px-2 xs:px-3"
-            onClick={() => run("copy")}
-          >
-            <Copy aria-hidden className="min-[375px]:hidden" />
-            <span className="hidden min-[375px]:inline">Copy</span>
-          </Button>
-        </>
+          <Tooltip delayDuration={200}>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                aria-keyshortcuts={suggestRepair ? undefined
+                  : `Control+S Meta+S${desktop ? " F1" : ""}`}
+                className="min-h-touch px-3"
+                onClick={() => run(suggestRepair ? "repair" : "fmt")}
+              >
+                {suggestRepair ? "Repair" : "Format"}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent className="motion-reduce:animate-none">
+              {suggestRepair ? "Repair invalid JSON" : `Format JSON (${formatShortcut})`}
+            </TooltipContent>
+          </Tooltip>
+      )}
+      <WebActionButton icon={Copy} label="Copy JSON" onClick={() => run("copy")} />
+      {textView && (
+          <WebActionButton
+            icon={Download}
+            label="Download JSON"
+            className="hidden lg:inline-flex"
+            onClick={() => run("download")}
+          />
       )}
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            ref={more}
-            type="button"
-            variant="outline"
-            aria-label="More JSON actions"
-            className="min-h-touch min-w-touch gap-1 px-2"
-          >
-            <Ellipsis aria-hidden />
-            <span className="hidden min-[380px]:inline">More</span>
-          </Button>
-        </DropdownMenuTrigger>
+        <Tooltip delayDuration={200}>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>
+              <Button
+                ref={more}
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="More JSON actions"
+                className="min-h-touch min-w-touch"
+              >
+                <Ellipsis aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent className="motion-reduce:animate-none">More JSON actions</TooltipContent>
+        </Tooltip>
         <DropdownMenuContent
           align="end"
-          className="max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-44 overflow-y-auto motion-reduce:animate-none"
+          className={`
+            max-h-[var(--radix-dropdown-menu-content-available-height)]
+            min-w-60 overflow-y-auto motion-reduce:animate-none
+          `}
           onCloseAutoFocus={(event) => {
             if (!openAfterMenu.current) return;
             openAfterMenu.current = false;
@@ -108,18 +124,74 @@ export function CompactToolbar({
             openCommands(trigger);
           }}
         >
-          {actions.map(({ command, label }) => (
-            <DropdownMenuItem key={command} className="min-h-touch" onSelect={() => run(command)}>
-              {command === "copy" || command === "fmt" ? `${label} JSON` : label}
+          {(!textView || suggestRepair) && (
+            <DropdownMenuItem
+              className="min-h-touch"
+              aria-keyshortcuts={`Control+S Meta+S${desktop ? " F1" : ""}`}
+              onSelect={() => run("fmt")}
+            >
+              Format JSON
+              <kbd aria-hidden className="ml-auto pl-3 text-xs">{formatShortcut}</kbd>
+            </DropdownMenuItem>
+          )}
+          {DOCUMENT_ACTIONS.map(({ command, label, shortcut, keys, key }) => {
+            if (suggestRepair && command === "repair") return null;
+            const activeKeys = [keys, desktop ? key : undefined].filter(Boolean).join(" ");
+            const hint = [shortcut, desktop ? key : undefined].filter(Boolean).join(" · ");
+            return (
+              <DropdownMenuItem
+                key={command}
+                className="min-h-touch"
+                aria-keyshortcuts={activeKeys || undefined}
+                onSelect={() => run(command)}
+              >
+                {label}
+                {hint && <kbd aria-hidden className="ml-auto pl-3 text-xs">{hint}</kbd>}
+              </DropdownMenuItem>
+            );
+          })}
+          <DropdownMenuSeparator />
+          {(!textView || !desktop) && (
+            <DropdownMenuItem className="min-h-touch" onSelect={() => run("download")}>
+              Download JSON
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem className="min-h-touch" onSelect={() => run("upload")}>
+            {upload}
+          </DropdownMenuItem>
+          {(showPanes || desktop) && <DropdownMenuSeparator />}
+          {showPanes && (
+            <DropdownMenuCheckboxItem
+              className="min-h-touch"
+              checked={panesOpen}
+              aria-controls="json-tree-pane"
+              onSelect={() => run("panes")}
+            >
+              Show tree pane
+            </DropdownMenuCheckboxItem>
+          )}
+          {desktop && VIEW_ACTIONS.map(({ command, label, key }) => (
+            <DropdownMenuItem
+              key={command}
+              className="min-h-touch"
+              aria-keyshortcuts={key}
+              onSelect={() => run(command)}
+            >
+              {label}
+              {key && <kbd aria-hidden className="ml-auto pl-3 text-xs">{key}</kbd>}
             </DropdownMenuItem>
           ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            className="min-h-touch"
-            onSelect={() => { openAfterMenu.current = true; }}
-          >
-            Command line…
-          </DropdownMenuItem>
+          {!desktop && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="min-h-touch"
+                onSelect={() => { openAfterMenu.current = true; }}
+              >
+                Command line…
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

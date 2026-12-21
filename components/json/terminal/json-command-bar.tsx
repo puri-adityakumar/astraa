@@ -22,17 +22,6 @@ import { useJsonActions, useJsonShortcuts, isJsonToolTarget } from "./use-json-a
 import { useJsonTerminal } from "./json-terminal-context";
 import type { JsonTerminalFrameVariant } from "./json-terminal-frame";
 
-const DESKTOP_ACTIONS: readonly { label: string; command: string; key?: string }[] = [
-  { label: "Validate", command: "validate", key: "F3" },
-  { label: "Show Tree", command: "tree", key: "F4" },
-  { label: "Generate TypeScript", command: "gen ts", key: "F8" },
-  { label: "Convert to YAML", command: "conv yaml", key: "F9" },
-  { label: "Convert to Markdown", command: "conv md" },
-  { label: "Repair", command: "repair" },
-  { label: "Tree pane", command: "panes" },
-  { label: "Help", command: "help" },
-];
-
 const FKEY_COMMANDS: Readonly<Record<string, string>> = {
   F1: "fmt",
   F2: "min",
@@ -200,7 +189,7 @@ export function useJsonCommandLine({
 
   return {
     run, value, setValue, response, fileInput, onFileChange, onInputKeyDown, onSubmit,
-    dialogOpen, setDialogOpen, openDialog, restoreFocus, isLg, panesUnavailable,
+    dialogOpen, setDialogOpen, openDialog, restoreFocus, isMd, isLg, panesUnavailable,
     showHelp: () => setResponse({ kind: "help" }),
   };
 }
@@ -212,15 +201,13 @@ export function JsonCommandBar({
   variant: JsonTerminalFrameVariant;
   line: ReturnType<typeof useJsonCommandLine>;
 }) {
-  const { panesOpen, lastMessage } = useJsonTerminal();
+  const { lastMessage } = useJsonTerminal();
   const {
     run, value, setValue, response, fileInput, onFileChange, onInputKeyDown, onSubmit,
-    dialogOpen, setDialogOpen, restoreFocus, isLg, panesUnavailable, showHelp,
+    dialogOpen, setDialogOpen, restoreFocus, isLg, showHelp,
   } = line;
   const dialogInput = useRef<HTMLInputElement>(null);
   const panel = variant === "panel";
-  const desktopActions = DESKTOP_ACTIONS.filter(({ command }) =>
-    !panesUnavailable || command !== "panes");
   const input = {
     "data-testid": "json-command-input",
     "aria-label": "JSON command line",
@@ -246,49 +233,28 @@ export function JsonCommandBar({
           {response !== null && (
             <CommandResponse className="max-h-40" response={response} fkeys={isLg} />
           )}
-          <div
-            data-testid="json-command-chips"
-            role="group"
-            aria-label="Quick commands"
-            className="flex flex-wrap gap-1.5"
-          >
-            {desktopActions.map((chip) => (
-              <Button
-                key={chip.label}
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => run(chip.command)}
-                aria-keyshortcuts={isLg ? chip.key : undefined}
-                aria-expanded={chip.command === "panes" ? panesOpen : undefined}
-                aria-pressed={chip.command === "panes" ? panesOpen : undefined}
-                aria-controls={chip.command === "panes" ? "json-tree-pane" : undefined}
-                className={cn(
-                  "min-h-touch min-w-touch gap-1.5 px-2 text-sm",
-                  chip.command === "panes" && panesOpen &&
-                    "border-primary bg-primary/10 text-primary",
-                )}
-              >
-                {chip.key && (
-                  <kbd aria-hidden className="rounded border px-1 text-xs">{chip.key}</kbd>
-                )}
-                {chip.label}
-              </Button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2 font-mono text-xs">
-            <span aria-hidden className="text-muted-foreground">$</span>
+          <div className="flex items-center gap-2 rounded-md border bg-muted/30 px-2">
+            <span aria-hidden className="font-mono text-xs text-muted-foreground">$</span>
             <input
               {...input}
               onKeyDown={(event) => onInputKeyDown(event, true)}
               id="json-command-input"
-              placeholder="JSON command · ? for help"
+              placeholder="JSON command"
               className={cn(
-                "min-h-touch w-full min-w-0 rounded-sm bg-transparent px-1 text-xs",
+                "min-h-touch w-full min-w-0 rounded-sm bg-transparent px-1 font-mono text-xs",
                 "outline-none placeholder:text-muted-foreground focus-visible:ring-1",
                 "focus-visible:ring-ring",
               )}
             />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="min-h-touch px-2 text-muted-foreground"
+              onClick={() => run("help")}
+            >
+              Help
+            </Button>
           </div>
         </form>
       )}

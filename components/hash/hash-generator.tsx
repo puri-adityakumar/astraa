@@ -257,9 +257,6 @@ export function HashGeneratorClient({ variant = "page" }: HashGeneratorClientPro
         <p className="text-base text-muted-foreground sm:text-lg">
           Make a fingerprint of text or a file, then copy it to compare.
         </p>
-        <p className="text-xs text-muted-foreground">
-          All processing happens locally in your browser.
-        </p>
       </header>
       <Card className="space-y-4 p-4 sm:p-6">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
