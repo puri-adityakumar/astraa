@@ -2,271 +2,313 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
-import { ambientWave } from "@/lib/music/ambient";
+import { logError } from "@/lib/error-handler";
+import { BEAT_BPM, BEAT_TITLE } from "@/lib/music/lofi-beat";
+import { NOISE_KINDS } from "@/lib/music/noise";
 import { updateStudio } from "@/lib/music/studio-store";
 import { cn } from "@/lib/utils";
-import { studioControl, studioField, studioMuted } from "./studio-styles";
+import { BatteryScreen } from "./battery-screen";
+import { LOFI_GIRL, LofiGirlScreen } from "./lofi-girl-screen";
+import { StudioAudio } from "./studio-audio";
+import { studioControl, studioMuted } from "./studio-styles";
+import type { NoiseKind } from "@/lib/music/noise";
+import type { MusicSource, NoiseLevels } from "@/lib/music/session";
 import type { StudioVariant } from "./studio-styles";
 
-const BUFFER_TIMEOUT_MS = 12_000;
-const LOCAL_NAME = "Still Air";
+type Beat = "idle" | "starting" | "playing" | "paused";
 
-export interface StudioStream {
-  name: string;
-  url: string;
-}
+const SOURCES: readonly { value: MusicSource; label: string }[] = [
+  { value: "beat", label: "Studio beat" },
+  { value: "lofi-girl", label: "Lofi Girl" },
+];
+const NOISE_LABELS: Record<NoiseKind, string> = { white: "White", pink: "Pink", brown: "Brown" };
+const NOISE_DOTS: Record<StudioVariant, Record<NoiseKind, string>> = {
+  page: { white: "bg-white ring-1 ring-black/25", pink: "bg-pink-300", brown: "bg-amber-700" },
+  panel: { white: "bg-term-fg", pink: "bg-term-red", brown: "bg-term-yellow" },
+};
+const ALL_OFF: Record<NoiseKind, boolean> = { white: false, pink: false, brown: false };
 
-type Source = "local" | "remote";
-type Playback = "idle" | "loading" | "buffering" | "playing" | "paused" | "error";
-
-interface Attempt {
-  audio: HTMLAudioElement;
-  events: AbortController;
-  source: Source;
-  timeout: number | undefined;
-}
-
-function clearWatchdog(attempt: Attempt): void {
-  window.clearTimeout(attempt.timeout);
-  attempt.timeout = undefined;
+function listNames(names: string[]): string {
+  if (names.length < 2) return names.join("");
+  const lower = names.map((name, index) => (index === 0 ? name : name.toLowerCase()));
+  return `${lower.slice(0, -1).join(", ")} and ${lower[lower.length - 1]}`;
 }
 
 export function MusicPlayer({
-  variant, volume, muted, stream,
+  variant, volume, muted, source, noise,
 }: {
   variant: StudioVariant;
   volume: number;
   muted: boolean;
-  stream?: StudioStream;
+  source: MusicSource;
+  noise: NoiseLevels;
 }) {
-  const [source, setSource] = useState<Source>("local");
-  const [playback, setPlayback] = useState<Playback>("idle");
+  const [beat, setBeat] = useState<Beat>("idle");
+  const [noiseOn, setNoiseOn] = useState(ALL_OFF);
+  const [lofiLoaded, setLofiLoaded] = useState(false);
   const [error, setError] = useState("");
-  const [deviceVolume, setDeviceVolume] = useState(false);
-  const audioHost = useRef<HTMLDivElement>(null);
-  const playButton = useRef<HTMLButtonElement>(null);
-  const active = useRef<Attempt | null>(null);
-  const localUrl = useRef("");
-  const localPosition = useRef(0);
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
+  const engine = useRef<StudioAudio | null>(null);
+  const startToken = useRef(0);
   const panel = variant === "panel";
-  const remote = source === "remote" ? stream : undefined;
-  const name = remote?.name ?? LOCAL_NAME;
-
-  function release() {
-    const attempt = active.current;
-    active.current = null;
-    if (!attempt) return;
-    clearWatchdog(attempt);
-    attempt.events.abort();
-    attempt.audio.pause();
-    attempt.audio.removeAttribute("src");
-    attempt.audio.load();
-    attempt.audio.remove();
-  }
 
   useEffect(() => {
+    const token = startToken;
+    const audio = engine;
     const onLeave = () => {
-      if (!active.current) return;
-      release();
-      setPlayback("paused");
+      token.current += 1;
+      audio.current?.stopAll();
+      setBeat((current) => (current === "idle" ? current : "paused"));
+      setNoiseOn(ALL_OFF);
     };
     window.addEventListener("pagehide", onLeave);
     return () => {
       window.removeEventListener("pagehide", onLeave);
-      release();
-      if (localUrl.current) URL.revokeObjectURL(localUrl.current);
-      localUrl.current = "";
+      token.current += 1;
+      audio.current?.close();
+      audio.current = null;
     };
   }, []);
 
-  function applyLevels(attempt: Attempt, nextVolume: number, nextMuted: boolean) {
-    attempt.audio.muted = nextMuted;
-    attempt.audio.volume = nextVolume / 100;
-    setDeviceVolume(Math.abs(attempt.audio.volume - nextVolume / 100) > 0.001);
-  }
-
   useEffect(() => {
-    if (active.current) applyLevels(active.current, volume, muted);
+    engine.current?.setLevels(volume, muted);
   }, [volume, muted]);
 
-  function choose(next: Source) {
-    release();
-    localPosition.current = 0;
-    setSource(next);
-    setPlayback("idle");
-    setError("");
+  useEffect(() => {
+    for (const kind of NOISE_KINDS) engine.current?.setNoiseLevel(kind, noise[kind]);
+  }, [noise]);
+
+  function ensureEngine(): StudioAudio | null {
+    if (!engine.current) {
+      const created = StudioAudio.create();
+      if (!created) {
+        setError("This browser can’t play generated audio.");
+        return null;
+      }
+      engine.current = created;
+      setAnalyser(created.analyser);
+    }
+    const audio = engine.current;
+    audio.setLevels(volume, muted);
+    audio.resume().catch((cause: unknown) => {
+      logError(cause, { context: "music.resume" });
+      setError("Audio could not start. Try again.");
+    });
+    return audio;
   }
 
-  function play() {
-    release();
-    setPlayback("loading");
+  function playBeat() {
+    const audio = ensureEngine();
+    if (!audio) return;
     setError("");
-    const audio = document.createElement("audio");
-    const events = new AbortController();
-    const attempt: Attempt = { audio, events, source, timeout: undefined };
-    active.current = attempt;
-
-    function fail(message: string) {
-      if (active.current !== attempt) return;
-      release();
-      setError(message);
-      setPlayback("error");
-    }
-
-    function watch() {
-      if (attempt.timeout === undefined) {
-        attempt.timeout = window.setTimeout(() => fail(`${name} did not respond.`), BUFFER_TIMEOUT_MS);
+    setBeat("starting");
+    const token = ++startToken.current;
+    // The first play renders the loop (~0.1 s), so let "Starting" paint before that work.
+    requestAnimationFrame(() => window.setTimeout(() => {
+      if (token !== startToken.current || engine.current !== audio) return;
+      try {
+        audio.playBeat();
+        setBeat("playing");
+      } catch (cause) {
+        logError(cause, { context: "music.beat" });
+        setError(`${BEAT_TITLE} could not start.`);
+        setBeat("idle");
       }
-    }
-
-    function buffering() {
-      if (active.current !== attempt || audio.paused) return;
-      setPlayback((current) => current === "loading" ? "loading" : "buffering");
-      watch();
-    }
-
-    function on(event: string, listener: () => void) {
-      audio.addEventListener(event, listener, { signal: events.signal });
-    }
-
-    on("playing", () => {
-      if (active.current !== attempt || audio.paused) return;
-      clearWatchdog(attempt);
-      setPlayback("playing");
-    });
-    on("waiting", buffering);
-    on("stalled", () => { if (audio.readyState < 3) buffering(); });
-    on("error", () => fail(`${name} could not load.`));
-    on("ended", () => fail(`${name} stopped.`));
-    on("pause", () => {
-      if (active.current !== attempt || audio.ended || audio.error) return;
-      if (attempt.source === "local") localPosition.current = audio.currentTime;
-      release();
-      setPlayback("paused");
-    });
-    if (!remote && localPosition.current > 0) {
-      on("loadedmetadata", () => { audio.currentTime = localPosition.current; });
-    }
-
-    try {
-      applyLevels(attempt, volume, muted);
-      audio.preload = "none";
-      audio.loop = !remote;
-      if (!remote && !localUrl.current) {
-        localUrl.current = URL.createObjectURL(new Blob([ambientWave()], { type: "audio/wav" }));
-      }
-      audioHost.current?.append(audio);
-      audio.src = remote?.url ?? localUrl.current;
-      watch();
-      void audio.play().catch(() => fail(`${name} could not start.`));
-    } catch {
-      fail(`${name} could not start.`);
-    }
+    }, 0));
   }
 
-  function pause() {
-    if (active.current?.source === "local") {
-      localPosition.current = active.current.audio.currentTime;
+  function pauseBeat() {
+    startToken.current += 1;
+    engine.current?.pauseBeat();
+    setBeat("paused");
+  }
+
+  function toggleNoise(kind: NoiseKind) {
+    const on = !noiseOn[kind];
+    if (on) {
+      const audio = ensureEngine();
+      if (!audio) return;
+      try {
+        audio.setNoise(kind, true, noise[kind]);
+      } catch (cause) {
+        logError(cause, { context: "music.noise", kind });
+        setError(`${NOISE_LABELS[kind]} noise could not start.`);
+        return;
+      }
+      setError("");
+    } else {
+      engine.current?.setNoise(kind, false, noise[kind]);
     }
-    release();
-    setPlayback("paused");
+    setNoiseOn((current) => ({ ...current, [kind]: on }));
+  }
+
+  function choose(next: MusicSource) {
+    if (next === source) return;
+    if (beat === "playing" || beat === "starting") pauseBeat();
+    setLofiLoaded(false);
+    setError("");
+    updateStudio((current) => ({ ...current, source: next }));
   }
 
   function changeLevels(nextVolume: number, nextMuted: boolean) {
     updateStudio((current) => ({ ...current, volume: nextVolume, muted: nextMuted }));
   }
 
-  const pending = playback === "loading" || playback === "buffering";
-  const playing = playback === "playing";
-  const label = pending ? "Stop loading"
-    : playing ? "Pause audio"
-    : playback === "error" ? "Retry audio"
-    : remote ? "Play stream" : "Play local audio";
-  const status = {
-    idle: "Not playing",
-    loading: remote ? `Connecting to ${name}…` : `Starting ${name}…`,
-    buffering: `Buffering ${name}…`,
-    playing: `Playing ${name}`,
-    paused: "Audio paused",
-    error,
-  }[playback];
+  function changeNoise(kind: NoiseKind, level: number) {
+    updateStudio((current) => ({ ...current, noise: { ...current.noise, [kind]: level } }));
+  }
+
+  const playing = beat === "playing";
+  const pending = beat === "starting";
+  const onNoises = NOISE_KINDS.filter((kind) => noiseOn[kind]);
+  const audible = playing || onNoises.length > 0;
+  const beatSource = source === "beat";
+  const rule = panel ? "border-term-border" : "border-border";
+  const screenColors = panel ? "bg-term-bg text-term-accent" : "bg-[#05070d] text-[#6d8cff]";
+  const range = cn(
+    "h-11 min-w-16 flex-1 cursor-pointer focus-visible:outline-2",
+    panel
+      ? "accent-term-accent focus-visible:outline-term-accent"
+      : "accent-primary focus-visible:outline-primary",
+  );
+  const status = error || [
+    beatSource
+      ? {
+        idle: "Beat not playing",
+        starting: `Starting ${BEAT_TITLE}…`,
+        playing: `Playing ${BEAT_TITLE}`,
+        paused: "Beat paused",
+      }[beat]
+      : lofiLoaded ? "Lofi Girl is on screen" : "Lofi Girl not loaded",
+    ...(onNoises.length > 0
+      ? [`${listNames(onNoises.map((kind) => NOISE_LABELS[kind]))} noise on`]
+      : []),
+    ...(muted && audible ? ["Muted"] : []),
+  ].join(" · ");
 
   return (
-    <section aria-labelledby="lofi-audio" className="min-w-0 space-y-3">
-      <div className="flex items-center justify-between gap-3">
+    <section
+      aria-labelledby="lofi-audio"
+      className={cn("flex min-w-0 flex-col", panel ? "gap-3" : "gap-4")}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 id="lofi-audio" className={panel ? "text-sm font-medium" : "text-lg font-semibold"}>
           {panel ? "audio" : "Listening room"}
         </h2>
-        {!panel && (
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 96 22"
-            className="h-5 w-20 shrink-0 text-primary"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.25"
-          >
-            <path d="M0 11h11l6-5 6 10 7-14 7 18 6-9h8l7-7 7 13 7-10 5 4h19" />
-          </svg>
+        <div
+          role="group"
+          aria-label="Music source"
+          className={panel
+            ? "flex gap-2"
+            : "flex h-10 shrink-0 items-center gap-0.5 rounded-lg bg-muted p-1"}
+        >
+          {SOURCES.map(({ value, label }) => {
+            const selected = source === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => choose(value)}
+                className={panel ? studioControl(variant, selected) : cn(
+                  "relative flex h-8 min-w-11 items-center justify-center rounded-md px-3",
+                  "text-xs font-semibold transition-colors",
+                  "after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  selected
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className={cn(
+        "relative aspect-video min-h-[200px] w-full min-w-[200px] overflow-hidden",
+        panel
+          ? "max-w-[32rem] border border-term-border bg-term-bg"
+          : "rounded-xl bg-[#05070d] ring-1 ring-black/10 dark:ring-white/10",
+      )}>
+        {beatSource ? (
+          <>
+            <BatteryScreen analyser={analyser} active={audible} className={screenColors} />
+            <p
+              aria-hidden="true"
+              className={cn(
+                "pointer-events-none absolute bottom-2 left-3 font-mono text-[0.625rem] uppercase",
+                "tracking-[0.2em]",
+                panel ? "text-term-muted" : "text-white/55",
+              )}
+            >
+              Battery
+            </p>
+          </>
+        ) : (
+          <LofiGirlScreen
+            loaded={lofiLoaded}
+            onLoad={() => setLofiLoaded(true)}
+            variant={variant}
+            screenClass={screenColors}
+          />
         )}
       </div>
-      {stream ? (
-        <div className="grid gap-1.5">
-          <label htmlFor="lofi-source" className={cn("text-xs", studioMuted(variant))}>
-            Audio source
-          </label>
-          <select
-            id="lofi-source"
-            value={source}
-            onChange={(event) => choose(event.target.value === "remote" ? "remote" : "local")}
-            className={studioField(variant)}
+
+      <div className="min-w-0">
+        <p className={cn("truncate", panel ? "text-sm" : "font-semibold")}>
+          {beatSource ? BEAT_TITLE : LOFI_GIRL.title}
+        </p>
+        <p className={cn("text-xs", studioMuted(variant))}>
+          {beatSource
+            ? `Generated lofi beat · ${BEAT_BPM} BPM · made in your browser`
+            : (
+              <>
+                {LOFI_GIRL.channel} on YouTube. Use its player to pause or change its volume.{" "}
+                <a
+                  href={LOFI_GIRL.streams}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(
+                    "underline underline-offset-2",
+                    panel ? "text-term-accent" : "text-foreground hover:text-primary",
+                  )}
+                >
+                  Open on YouTube
+                </a>
+              </>
+            )}
+        </p>
+      </div>
+
+      <div className="flex items-center gap-2">
+        {beatSource && (
+          <button
+            type="button"
+            className={cn(studioControl(variant, true), !panel && "rounded-full px-4")}
+            onClick={playing || pending ? pauseBeat : playBeat}
           >
-            <option value="local">{LOCAL_NAME} (local)</option>
-            <option value="remote">{stream.name} (external stream)</option>
-          </select>
-        </div>
-      ) : (
-        <p className="text-sm font-medium">{LOCAL_NAME} · Ambient loop</p>
-      )}
-      <p className={cn("text-xs", studioMuted(variant))}>
-        {remote
-          ? `Play connects directly to ${new URL(remote.url).hostname} and shares your IP with it.`
-          : "Generated in your browser. No stream or download required."}
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          ref={playButton}
-          type="button"
-          className={studioControl(variant, true)}
-          onClick={playing || pending ? pause : play}
-        >
-          {!panel && (playing || pending
-            ? <Pause aria-hidden="true" className="size-4" />
-            : <Play aria-hidden="true" className="size-4" />)}
-          {label}
-        </button>
+            {!panel && (playing || pending
+              ? <Pause aria-hidden="true" className="size-4" />
+              : <Play aria-hidden="true" className="size-4" />)}
+            {playing || pending ? "Pause beat" : "Play beat"}
+          </button>
+        )}
         <button
           type="button"
-          aria-label={muted ? "Unmute audio" : "Mute audio"}
-          className={studioControl(variant)}
+          aria-label={muted ? "Unmute" : "Mute"}
+          className={cn(studioControl(variant), !panel && "rounded-full")}
           onClick={() => changeLevels(volume, !muted)}
         >
           {panel ? (muted ? "Unmute" : "Mute") : muted
             ? <VolumeX aria-hidden="true" className="size-4" />
             : <Volume2 aria-hidden="true" className="size-4" />}
         </button>
-        {remote && playback === "error" && (
-          <button
-            type="button"
-            className={studioControl(variant)}
-            onClick={() => { choose("local"); playButton.current?.focus(); }}
-          >
-            Use local audio
-          </button>
-        )}
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3">
-        <label htmlFor="lofi-volume" className="text-xs">Volume</label>
+        <label htmlFor="lofi-volume" className="sr-only">
+          {beatSource ? "Volume" : "Noise volume"}
+        </label>
         <input
           id="lofi-volume"
           type="range"
@@ -274,24 +316,69 @@ export function MusicPlayer({
           max={100}
           step={1}
           value={volume}
-          disabled={deviceVolume}
           onChange={(event) => changeLevels(event.target.valueAsNumber, muted)}
-          className={cn(
-            "h-11 min-w-16 flex-1 cursor-pointer focus-visible:outline-2",
-            panel
-              ? "accent-term-accent focus-visible:outline-term-accent"
-              : "accent-primary focus-visible:outline-primary",
-          )}
+          className={range}
         />
-        <span aria-hidden="true" className={cn("text-xs tabular-nums", studioMuted(variant))}>
-          {deviceVolume ? "Device controlled" : `${volume}%`}
+        <span
+          aria-hidden="true"
+          className={cn("w-9 shrink-0 text-right text-xs tabular-nums", studioMuted(variant))}
+        >
+          {volume}%
         </span>
       </div>
-      <p role="status" className={cn("text-xs", studioMuted(variant))}>
-        {status}{muted && playing ? " · Muted" : ""}
-      </p>
-      {deviceVolume && <p className="text-xs">Use your device’s volume controls.</p>}
-      <div ref={audioHost} hidden />
+
+      <div role="group" aria-labelledby="lofi-noise" className={cn("border-t pt-3", rule)}>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 pb-1">
+          <h3 id="lofi-noise" className={panel ? "text-sm" : "text-sm font-semibold"}>
+            {panel ? "noise" : "Noise"}
+          </h3>
+          <p className={cn("text-xs", studioMuted(variant))}>
+            Made in your browser. Mix it with any music.
+          </p>
+        </div>
+        {NOISE_KINDS.map((kind) => (
+          <div key={kind} className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-pressed={noiseOn[kind]}
+              aria-label={`${NOISE_LABELS[kind]} noise`}
+              onClick={() => toggleNoise(kind)}
+              className={cn(
+                studioControl(variant, noiseOn[kind]),
+                "w-24 shrink-0 justify-start",
+                !panel && "rounded-full text-sm font-semibold",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn("size-2 shrink-0 rounded-full", NOISE_DOTS[variant][kind])}
+              />
+              {NOISE_LABELS[kind]}
+            </button>
+            <label htmlFor={`lofi-noise-${kind}`} className="sr-only">
+              {NOISE_LABELS[kind]} noise level
+            </label>
+            <input
+              id={`lofi-noise-${kind}`}
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={noise[kind]}
+              onChange={(event) => changeNoise(kind, event.target.valueAsNumber)}
+              className={range}
+            />
+            <span
+              aria-hidden="true"
+              className={cn("w-9 shrink-0 text-right text-xs tabular-nums", studioMuted(variant))}
+            >
+              {noise[kind]}%
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <p role="status" className={cn("text-xs", studioMuted(variant))}>{status}</p>
     </section>
   );
 }

@@ -1,5 +1,43 @@
-import { describe, expect, it } from "vitest";
-import { sniffImageMime } from "./file";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { FileTooLargeError, readFileAsBytes, sniffImageMime } from "./file";
+import { MAX_FILE_BYTES } from "./types";
+
+describe("readFileAsBytes", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("reads the full file at the 25 MiB boundary", async () => {
+    const bytes = new Uint8Array(26_214_400);
+    bytes[bytes.length - 1] = 0xff;
+    const file = new File([bytes], "limit.bin");
+    vi.stubGlobal("FileReader", class {
+      result: ArrayBuffer | null = null;
+      onload: (() => void) | undefined;
+
+      readAsArrayBuffer(selected: File): void {
+        void selected.arrayBuffer().then((result) => {
+          this.result = result;
+          this.onload?.();
+        });
+      }
+    });
+
+    expect(file.size).toBe(MAX_FILE_BYTES);
+    const result = await readFileAsBytes(file);
+    expect(result).toHaveLength(26_214_400);
+    expect(result.at(-1)).toBe(0xff);
+  });
+
+  it("rejects one byte over the limit without creating a FileReader", async () => {
+    const file = new File([new Uint8Array(26_214_401)], "too-large.png", { type: "image/png" });
+    const createReader = vi.fn();
+    vi.stubGlobal("FileReader", createReader);
+
+    await expect(readFileAsBytes(file)).rejects.toBeInstanceOf(FileTooLargeError);
+    expect(createReader).not.toHaveBeenCalled();
+  });
+});
 
 describe("sniffImageMime", () => {
   it("identifies PNG magic bytes (89 50 4E 47 0D 0A 1A 0A)", () => {

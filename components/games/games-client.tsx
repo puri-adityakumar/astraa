@@ -28,11 +28,11 @@ export function GamesClient() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <h1 className="text-fluid-4xl font-bold">Games</h1>
+        <h1 className="text-fluid-4xl font-bold">Arcade</h1>
         <p className="text-muted-foreground max-w-2xl mx-auto text-fluid-base">
           {hasShippedGames
-            ? "Play arcade games and puzzles with keyboard or touch."
-            : "Our collection of browser games is in the works"}
+            ? "Play games and puzzles with keyboard or touch."
+            : "The Arcade is in the works."}
         </p>
         {hasShippedGames && (
           <div className="flex justify-center gap-4 text-sm text-muted-foreground">

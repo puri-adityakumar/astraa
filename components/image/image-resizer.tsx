@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ScanLine, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { logError } from "@/lib/error-handler";
 import {
+  CLIPBOARD_IMAGE_FORMAT,
+  copyImageToClipboard,
   downloadImage,
   editDimensions,
   encodeImage,
+  isImageClipboardSupported,
   MAX_IMAGE_EDGE,
   MAX_IMAGE_PIXELS,
   validateDimensions,
@@ -35,6 +38,7 @@ type UploadState =
   };
 
 const EMPTY_DIMENSIONS = { width: "", height: "" };
+const COPIED_RESET_MS = 2000;
 const EDGE_LIMIT = MAX_IMAGE_EDGE.toLocaleString("en-US");
 const PIXEL_LIMIT = MAX_IMAGE_PIXELS.toLocaleString("en-US");
 
@@ -49,14 +53,23 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
 
   const uploadUrl = useRef<string | null>(null);
   const outputRevision = useRef(0);
+  const copiedTimer = useRef<number | null>(null);
   const source = upload.status === "ready" ? upload : null;
   const { dimensions, invalidWidth, invalidHeight, tooManyPixels } = useMemo(
     () => validateDimensions(draft),
     [draft],
   );
 
+  function clearCopiedTimer(): void {
+    if (copiedTimer.current !== null) {
+      window.clearTimeout(copiedTimer.current);
+      copiedTimer.current = null;
+    }
+  }
+
   useEffect(() => () => {
     outputRevision.current += 1;
+    clearCopiedTimer();
     if (uploadUrl.current) URL.revokeObjectURL(uploadUrl.current);
     uploadUrl.current = null;
   }, []);
@@ -78,6 +91,7 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
 
   function invalidateOutput(): void {
     outputRevision.current += 1;
+    clearCopiedTimer();
     setEstimatedSize(null);
     setExportStatus("idle");
   }
@@ -125,8 +139,11 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
 
   async function handleDownload(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (!source || !dimensions || exportStatus === "encoding") return;
+    if (!source || !dimensions || exportStatus === "encoding" || exportStatus === "copying") {
+      return;
+    }
 
+    clearCopiedTimer();
     const revision = outputRevision.current;
     setExportStatus("encoding");
     try {
@@ -139,6 +156,39 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
       if (revision !== outputRevision.current) return;
       setExportStatus("error");
       logError(error, { context: "Image Resizer export" });
+    }
+  }
+
+  async function handleCopy(): Promise<void> {
+    if (!source || !dimensions || exportStatus === "encoding" || exportStatus === "copying") {
+      return;
+    }
+
+    clearCopiedTimer();
+    if (!isImageClipboardSupported()) {
+      setExportStatus("copy-unsupported");
+      return;
+    }
+
+    const revision = outputRevision.current;
+    setExportStatus("copying");
+    try {
+      await copyImageToClipboard(() =>
+        encodeImage(source.image, dimensions, { format: CLIPBOARD_IMAGE_FORMAT, quality: 100 }),
+      );
+      if (revision !== outputRevision.current) return;
+
+      setExportStatus("copied");
+      copiedTimer.current = window.setTimeout(() => {
+        copiedTimer.current = null;
+        if (revision === outputRevision.current) {
+          setExportStatus((current) => (current === "copied" ? "idle" : current));
+        }
+      }, COPIED_RESET_MS);
+    } catch (error) {
+      if (revision !== outputRevision.current) return;
+      setExportStatus("copy-error");
+      logError(error, { context: "Image Resizer clipboard copy" });
     }
   }
 
@@ -240,6 +290,7 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
         invalidateOutput();
         setOptions((current) => ({ ...current, ...changes }));
       }}
+      onCopy={() => void handleCopy()}
       onReset={() => {
         if (!source) return;
         invalidateOutput();
@@ -281,20 +332,11 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-4 pt-[4.75rem] sm:space-y-8 lg:pt-20">
       <header className="space-y-2">
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase
-          tracking-widest text-primary"
-        >
-          <ScanLine aria-hidden="true" className="size-4" />
-          Image tools
-        </p>
         <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
           Image Resizer
         </h1>
         <p className="text-base text-muted-foreground">
           Upload and resize your images with format options.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          All processing happens locally in your browser
         </p>
       </header>
       <Card className="min-w-0 border-border bg-card p-4 sm:p-6">

@@ -1,46 +1,49 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, Copy, RotateCcw } from "lucide-react";
-import { formatFiniteResult } from "@/lib/calculator/calculator-utils";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { formatFiniteResult, type AngleMode } from "@/lib/calculator/calculator-utils";
 import {
   editExpression,
+  getScientificKeys,
   initialKeypad,
   keypadShortcut,
+  MEMORY_KEYS,
   NUMERIC_KEYS,
   pressKey,
   preview,
-  SCIENTIFIC_KEYS,
 } from "@/lib/calculator/keypad";
-import { copyToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useToast } from "@/components/ui/use-toast";
 import { CalculatorButton, KEY_ACCENT } from "./calculator-button";
 import { CalculatorDisplay } from "./calculator-display";
 import styles from "./calculator-client.module.css";
 
 export type CalculatorVariant = "page" | "panel";
+type CalculatorMode = "normal" | "scientific";
 
 interface CalculatorClientProps {
   variant?: CalculatorVariant;
 }
 
-const EXAMPLE = "(2+3)*4";
-const PANEL_ACTION =
-  "text-muted-foreground hover:bg-[var(--term-low,hsl(var(--muted)))] " +
-  "hover:text-foreground focus-visible:ring-0";
+const ANGLE_MODES: readonly AngleMode[] = ["RAD", "DEG", "GRAD"];
+const CALCULATOR_MODES: readonly { value: CalculatorMode; label: string }[] = [
+  { value: "normal", label: "Normal" },
+  { value: "scientific", label: "Scientific" },
+];
 
 export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
   const compact = variant === "panel";
   const calculator = useRef<HTMLDivElement>(null);
   const [state, setState] = useState(initialKeypad);
-  const [scientificOpen, setScientificOpen] = useState(false);
-  const scientificId = useId();
-  const angleId = `${scientificId}-angle`;
+  const [calcMode, setCalcMode] = useState<CalculatorMode>("normal");
+  const scientific = calcMode === "scientific";
   const value = preview(state);
-  const { toast } = useToast();
+  const clearKey = state.expression || state.phase === "error" ? "C" : "AC";
+
+  const scientificKeys = useMemo(
+    () => getScientificKeys({ second: state.second, hyp: state.hyp }),
+    [state.second, state.hyp],
+  );
 
   const press = useCallback((key: string) => {
     setState((current) => pressKey(current, key));
@@ -48,16 +51,6 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
 
   function edit(expression: string) {
     setState((current) => editExpression(current, expression));
-  }
-
-  async function copy() {
-    if (value === null) return;
-    const result = await copyToClipboard(value);
-    toast(
-      result.success
-        ? { title: "Result copied" }
-        : { title: "Copy failed", description: result.error, variant: "destructive" },
-    );
   }
 
   useEffect(() => {
@@ -81,8 +74,10 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
         press("=");
       } else if (key === "Backspace") {
         press("⌫");
-      } else if (key === "C" || (!compact && key === "Escape")) {
-        press("C");
+      } else if (key === "c" || key === "C" || (!compact && key === "Escape")) {
+        setState((current) =>
+          pressKey(current, current.expression || current.phase === "error" ? "C" : "AC"),
+        );
       } else {
         return;
       }
@@ -92,9 +87,8 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [compact, press]);
 
-  const keyButton = (key: string) => (
-    <CalculatorButton key={key} value={key} onPress={press} compact={compact} />
-  );
+  const memoryValue = state.memory !== null ? formatFiniteResult(state.memory) : null;
+  const answerValue = formatFiniteResult(state.answer);
 
   const display = (
     <>
@@ -102,160 +96,256 @@ export function CalculatorClient({ variant = "page" }: CalculatorClientProps) {
         state={state}
         value={value}
         compact={compact}
+        scientific={scientific}
         onEdit={edit}
         onPress={press}
       />
       <div
         className={cn(
-          "items-center gap-2 border-b",
-          compact ? "flex py-1" : ["p-2", styles.toolbar],
+          "flex flex-wrap items-center gap-2 border-b",
+          compact ? "py-1.5" : "px-2 py-1.5",
         )}
       >
-        {!compact && (
-          <div className={styles.disclosure}>
-            <Button
-              type="button"
-              variant="ghost"
-              aria-expanded={scientificOpen}
-              aria-controls={`${angleId} ${scientificId}`}
-              onClick={() => setScientificOpen((open) => !open)}
-              className="h-11 gap-1.5 px-2 font-semibold aria-expanded:bg-muted"
-            >
-              <ChevronDown aria-hidden="true" className={cn(scientificOpen && "rotate-180")} />
-              Scientific
-            </Button>
-          </div>
-        )}
         <div
-          id={compact ? undefined : angleId}
           role="group"
-          aria-label="Angle unit"
-          className={cn(
-            "flex shrink-0",
-            compact
-              ? "gap-1"
-              : ["rounded-lg bg-muted p-1", styles.angle, !scientificOpen && styles.collapsed],
-          )}
+          aria-label="Calculator mode"
+          className={cn("flex shrink-0", compact ? "gap-1" : "rounded-lg bg-muted p-1")}
         >
-          {(["RAD", "DEG"] as const).map((mode) => (
+          {CALCULATOR_MODES.map((item) => (
             <button
-              key={mode}
+              key={item.value}
               type="button"
-              aria-pressed={state.angle === mode}
-              onClick={() => press(mode)}
+              aria-pressed={calcMode === item.value}
+              onClick={() => setCalcMode(item.value)}
               className={cn(
-                "rounded-md px-3 font-medium hover:underline",
-                compact ? "font-mono !text-sm" : "text-base sm:text-lg",
-                state.angle === mode && [
-                  compact ? "bg-muted" : "bg-background shadow-sm",
-                  KEY_ACCENT,
-                ],
+                "rounded-md px-3 py-1 font-semibold transition-colors",
+                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+                compact ? "font-mono !text-sm" : "text-sm",
+                calcMode === item.value
+                  ? [compact ? "bg-muted" : "bg-background shadow-sm", KEY_ACCENT]
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {mode}
+              {item.label}
             </button>
           ))}
         </div>
-        <span
+
+        {scientific && (
+          <div className="order-3 flex w-full shrink-0 items-center gap-1.5 md:order-2 md:w-auto">
+            <div
+              role="group"
+              aria-label="Angle unit"
+              className={cn("flex shrink-0", compact ? "gap-1" : "rounded-lg bg-muted p-1")}
+            >
+              {ANGLE_MODES.map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={state.angle === mode}
+                  onClick={() => press(mode)}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 font-semibold hover:underline md:px-3",
+                    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+                    compact ? "font-mono !text-sm" : "text-sm",
+                    state.angle === mode
+                      ? [compact ? "bg-muted" : "bg-background shadow-sm", KEY_ACCENT]
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-pressed={state.notation === "SCI"}
+              title="Toggle scientific notation"
+              onClick={() => press("F-E")}
+              className={cn(
+                "rounded-lg px-3 py-1 font-mono text-sm font-semibold transition-colors",
+                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+                state.notation === "SCI"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "bg-muted text-foreground hover:bg-muted/80 hover:underline",
+              )}
+            >
+              F-E
+            </button>
+          </div>
+        )}
+
+        <div className="order-2 ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5 md:order-3">
+          {memoryValue !== null && (
+            <button
+              type="button"
+              onClick={() => press("MR")}
+              aria-label={`Recall memory ${memoryValue}`}
+              title="Recall stored memory"
+              className={cn(
+                "min-w-0 break-all rounded-lg bg-primary/10 px-3 py-1 font-mono text-primary",
+                "transition-colors hover:bg-primary/20",
+                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+                compact ? "text-xs" : "text-xs font-semibold sm:text-sm",
+              )}
+            >
+              M = {memoryValue}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => press("Ans")}
+            aria-label={`Insert last answer ${answerValue ?? 0}`}
+            title="Insert last answer"
+            className={cn(
+              "min-w-0 break-all rounded-lg px-3 py-1 text-right font-mono transition-colors",
+              "hover:bg-muted focus-visible:outline focus-visible:outline-2",
+              "focus-visible:outline-primary",
+              compact
+                ? "text-sm text-muted-foreground"
+                : "text-sm font-semibold text-foreground",
+            )}
+          >
+            Ans = {answerValue}
+          </button>
+        </div>
+      </div>
+
+      {scientific && (
+        <div
+          role="group"
+          aria-label="Memory controls"
           className={cn(
-            "ml-auto min-w-0 break-all text-right",
-            compact
-              ? "pr-3 font-mono text-sm text-muted-foreground"
-              : ["text-base font-semibold sm:text-xl", styles.answer],
+            "grid grid-cols-5 gap-1 border-b",
+            compact ? "py-1" : "px-2 py-1",
           )}
         >
-          Ans = {formatFiniteResult(state.answer)}
-        </span>
-      </div>
+          {MEMORY_KEYS.map((item) => {
+            const disabled = (item.key === "MC" || item.key === "MR") && state.memory === null;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                disabled={disabled}
+                aria-label={item.ariaLabel}
+                title={item.title}
+                onClick={() => press(item.key)}
+                className={cn(
+                  "min-h-touch rounded-md px-2 font-mono text-xs font-semibold transition-colors",
+                  "sm:text-sm",
+                  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+                  disabled
+                    ? "cursor-not-allowed text-muted-foreground/40"
+                    : "text-foreground hover:bg-muted hover:text-primary",
+                )}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 
   const keypad = (
     <div
       ref={calculator}
-      className={cn("w-full max-w-3xl", !compact && ["mt-6 md:mt-8", styles.calculator])}
+      className={cn("w-full", !compact && ["mt-5", styles.calculator])}
     >
       <Card
-        className={compact
-          ? "rounded-none border-0 bg-transparent shadow-none"
-          : cn("overflow-hidden rounded-xl", styles.card)}
+        className={
+          compact
+            ? "rounded-none border-0 bg-transparent shadow-none"
+            : cn("overflow-hidden rounded-xl", scientific && styles.cardScientific)
+        }
       >
         {compact ? display : <div>{display}</div>}
-        <div className={cn("grid", compact ? "gap-3 pt-2 md:grid-cols-[1.2fr_1fr]" : styles.keypads)}>
-          <div
-            id={compact ? undefined : scientificId}
-            className={cn(
-              "grid content-start gap-1",
-              compact
-                ? "grid-cols-5 md:grid-cols-3"
-                : [
-                    "p-2",
-                    styles.scientific,
-                    !scientificOpen && styles.collapsed,
-                  ],
-            )}
-          >
-            {SCIENTIFIC_KEYS.map(keyButton)}
-          </div>
+        <div
+          className={cn(
+            "grid",
+            scientific
+              ? compact
+                ? "gap-3 pt-2 md:grid-cols-[5fr_4fr]"
+                : styles.keypadsScientific
+              : "grid-cols-1",
+          )}
+        >
+          {scientific && (
+            <div
+              className={cn(
+                "grid grid-cols-5 content-start gap-1",
+                !compact && ["p-2", styles.scientific],
+              )}
+            >
+              {scientificKeys.map((spec) => (
+                <CalculatorButton
+                  key={spec.id}
+                  value={spec.key}
+                  label={spec.label}
+                  ariaLabel={spec.ariaLabel}
+                  title={spec.title}
+                  active={spec.active}
+                  shifted={spec.shifted}
+                  isMode={spec.isMode}
+                  isScientific
+                  onPress={press}
+                  compact={compact}
+                />
+              ))}
+            </div>
+          )}
           <div className={cn("grid grid-cols-4 gap-1", !compact && ["p-2", styles.numeric])}>
-            {NUMERIC_KEYS.map(keyButton)}
+            {NUMERIC_KEYS.map((key) => {
+              if (key === "C") {
+                return (
+                  <CalculatorButton
+                    key="clear"
+                    value={clearKey}
+                    label={clearKey}
+                    ariaLabel={clearKey === "C" ? "Clear entry" : "All clear and reset"}
+                    title={clearKey === "C" ? "Clear entry" : "Reset calculator"}
+                    onPress={press}
+                    compact={compact}
+                  />
+                );
+              }
+              return (
+                <CalculatorButton
+                  key={key}
+                  value={key}
+                  onPress={press}
+                  compact={compact}
+                />
+              );
+            })}
           </div>
         </div>
       </Card>
-      <div
-        className={cn(
-          "flex flex-wrap items-center gap-2 [&_button]:!text-sm",
-          compact ? "mt-2" : ["mt-6", styles.actions],
-        )}
-      >
-        <Button
-          variant={compact ? "ghost" : "outline"}
-          className={cn("px-3", compact && ["font-mono", PANEL_ACTION])}
-          onClick={() => edit(EXAMPLE)}
-        >
-          {compact ? `Try /calc ${EXAMPLE}` : "Example"}
-        </Button>
-        <Button
-          variant={compact ? "ghost" : "outline"}
-          aria-label="Copy result"
-          className={cn("px-3", compact && ["ml-auto", PANEL_ACTION])}
-          onClick={copy}
-          disabled={value === null}
-        >
-          <Copy aria-hidden="true" />
-          {!compact && "Copy"}
-        </Button>
-        <Button
-          variant={compact ? "ghost" : "outline"}
-          aria-label="Reset calculator"
-          className={cn("px-3", compact && PANEL_ACTION)}
-          onClick={() => setState(initialKeypad)}
-        >
-          <RotateCcw aria-hidden="true" />
-          {!compact && "Reset"}
-        </Button>
-      </div>
     </div>
   );
 
   if (compact) return keypad;
 
   return (
-    <div className={cn("container max-w-5xl pb-12 pt-24 max-[359px]:pt-20", styles.page)}>
-      <div className={cn("grid gap-3 text-center sm:text-left md:gap-4", styles.intro)}>
+    <div
+      className={cn(
+        "mx-auto w-full pb-8 pt-20 sm:pt-20 lg:pt-16",
+        scientific ? "max-w-4xl" : "max-w-lg",
+        styles.page,
+      )}
+    >
+      <div className={cn("grid gap-1.5 text-center sm:text-left", styles.intro)}>
         <h1
           className={cn(
             "text-3xl font-bold tracking-tight text-foreground sm:text-4xl",
             "max-[359px]:text-[1.625rem]",
           )}
         >
-          Scientific Calculator
+          Calculator
         </h1>
-        <p className="max-w-2xl text-lg text-muted-foreground">
-          Type an expression or use the keypad. Press Enter or = to save the answer.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          All processing happens locally in your browser
+        <p className="text-base text-muted-foreground">
+          Switch between Normal and Scientific mode, or type an expression directly.
         </p>
       </div>
       {keypad}

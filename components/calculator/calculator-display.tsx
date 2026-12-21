@@ -8,6 +8,7 @@ interface CalculatorDisplayProps {
   state: KeypadState;
   value: string | null;
   compact: boolean;
+  scientific: boolean;
   onEdit: (text: string) => void;
   onPress: (key: string) => void;
 }
@@ -16,6 +17,7 @@ export function CalculatorDisplay({
   state,
   value,
   compact,
+  scientific,
   onEdit,
   onPress,
 }: CalculatorDisplayProps) {
@@ -39,15 +41,41 @@ export function CalculatorDisplay({
     }
   }, [complete, state]);
 
+  const indicators = [
+    scientific ? state.angle : null,
+    scientific && state.second ? "2ND" : null,
+    scientific && state.hyp ? "HYP" : null,
+    state.notation === "SCI" ? "SCI" : null,
+    state.memory !== null ? "M" : null,
+  ].filter((badge): badge is string => badge !== null);
+
   return (
     <div
       className={cn(
         "font-mono text-foreground",
         compact
           ? "flex flex-wrap items-center gap-x-4 rounded-md bg-muted px-3 py-2"
-          : "bg-muted/50 px-4 pb-3 pt-2",
+          : "bg-muted/50 px-4 pb-2.5 pt-2",
       )}
     >
+      {!compact && indicators.length > 0 && (
+        <div
+          aria-hidden="true"
+          className="mb-1 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground"
+        >
+          {indicators.map((badge) => (
+            <span
+              key={badge}
+              className={cn(
+                "rounded px-1.5 py-0.5",
+                badge === state.angle ? "bg-muted text-foreground/80" : "bg-primary/15 text-primary",
+              )}
+            >
+              {badge}
+            </span>
+          ))}
+        </div>
+      )}
       <textarea
         ref={input}
         aria-label="Expression"
@@ -69,12 +97,13 @@ export function CalculatorDisplay({
             onPress("=");
           } else if (!compact && event.key === "Escape") {
             event.preventDefault();
-            onPress("C");
+            onPress(state.expression || state.phase === "error" ? "C" : "AC");
           }
         }}
         className={cn(
-          "block max-h-32 resize-none break-all rounded-md bg-transparent px-1 py-3",
+          "block max-h-28 resize-none break-all rounded-md bg-transparent px-1 py-1.5",
           "text-base leading-5 placeholder:text-muted-foreground [field-sizing:content]",
+          "[scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
           compact ? "min-w-0 flex-[1_1_10rem]" : "w-full text-right sm:text-sm",
         )}

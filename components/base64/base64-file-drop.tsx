@@ -6,23 +6,22 @@ import {
   useState,
   type DragEvent,
 } from "react";
-import { FileText, Trash2, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { MAX_FILE_BYTES } from "@/lib/base64";
+import { AlertCircle, FileText, Upload } from "lucide-react";
+import { MAX_FILE_MIB } from "@/lib/base64";
 import { cn } from "@/lib/utils";
 
 export interface Base64FileDropProps {
   file: { name: string; bytes: Uint8Array } | null;
+  fileTooLarge: boolean;
   onFile: (file: File) => void;
-  onClear: () => void;
+  invalid: boolean;
   compact: boolean;
 }
 
-const MAX_MB = MAX_FILE_BYTES / 1024 / 1024;
-
-export function Base64FileDrop({ file, onFile, onClear, compact }: Base64FileDropProps) {
+export function Base64FileDrop({
+  file, fileTooLarge, onFile, invalid, compact,
+}: Base64FileDropProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const pickerRef = useRef<HTMLButtonElement>(null);
   const [active, setActive] = useState(false);
   const dragDepthRef = useRef(0);
 
@@ -62,9 +61,8 @@ export function Base64FileDrop({ file, onFile, onClear, compact }: Base64FileDro
   );
 
   return (
-    <div className="space-y-2">
+    <div>
       <button
-        ref={pickerRef}
         type="button"
         data-base64-source
         onClick={handleSelect}
@@ -72,8 +70,12 @@ export function Base64FileDrop({ file, onFile, onClear, compact }: Base64FileDro
         onDragLeave={handleDragLeave}
         onDragOver={handleDragOver}
         onDrop={handleDrop}
-        aria-label="Upload a file (tap or drag)"
-        aria-describedby="base64-file-help"
+        aria-label={file ? "Choose another file" : "Choose a file"}
+        aria-describedby={cn(
+          "base64-input-format base64-file-help",
+          fileTooLarge && "base64-file-error",
+          invalid && "base64-result-status",
+        )}
         className={cn(
           "flex w-full items-center justify-center gap-2 px-3 text-sm",
           "rounded-md border border-dashed transition-colors duration-100 ease-out",
@@ -81,7 +83,7 @@ export function Base64FileDrop({ file, onFile, onClear, compact }: Base64FileDro
           "focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           compact
             ? "min-h-20 flex-wrap py-2 text-left"
-            : "min-h-36 flex-col py-5 text-center sm:min-h-48",
+            : "min-h-32 flex-col py-4 text-center md:min-h-56 xl:min-h-64",
           active
             ? "border-primary bg-primary/5 text-primary"
             : compact
@@ -91,10 +93,19 @@ export function Base64FileDrop({ file, onFile, onClear, compact }: Base64FileDro
       >
         <Upload className="size-5 shrink-0" aria-hidden="true" />
         <span className={cn("font-[500]", compact ? "text-term-fg" : "text-foreground")}>
-          {active ? "Drop to load" : "Tap to upload or drag a file"}
+          {active ? "Drop to load" : file ? "Choose another file" : "Choose or drop a file"}
         </span>
-        <span id="base64-file-help" className="text-xs">
-          Max {MAX_MB.toFixed(0)} MB · processed locally
+        <span
+          id="base64-file-help"
+          className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs"
+        >
+          <span className={cn(
+            "rounded-full border px-2.5 py-1 font-semibold",
+            compact ? "border-term-surface2 text-term-fg" : "border-primary/30 text-primary",
+          )}>
+            {MAX_FILE_MIB} MiB max per file
+          </span>
+          <span>Stays on device</span>
         </span>
       </button>
       <input
@@ -107,35 +118,34 @@ export function Base64FileDrop({ file, onFile, onClear, compact }: Base64FileDro
           e.target.value = "";
         }}
       />
+      <div id="base64-file-error" role="alert" aria-atomic="true">
+        {fileTooLarge && (
+          <p className={cn(
+            "mt-2 flex items-start gap-2 rounded-md border px-3 py-2 text-sm font-medium",
+            "border-destructive/40 bg-destructive/10",
+            compact ? "text-term-fg" : "text-foreground",
+          )}>
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>File too large. Choose a file up to {MAX_FILE_MIB} MiB.</span>
+          </p>
+        )}
+      </div>
 
       {file && (
         <div className={cn(
-          "flex flex-wrap items-center justify-between gap-2 rounded-md px-3 text-sm",
+          "mt-2 flex min-w-0 items-center gap-2 rounded-md px-3 py-2 text-sm",
           compact ? "bg-term-surface2" : "border border-border bg-muted/30",
         )}>
-          <span className="flex items-center gap-2 min-w-0">
-            <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="truncate font-mono text-xs">{file.name}</span>
-            <span className={cn(
-              "shrink-0 text-xs",
-              compact ? "text-term-muted" : "text-muted-foreground",
-            )}>
-              {(file.bytes.length / 1024).toFixed(1)} KB
-            </span>
+          <FileText className="size-4 shrink-0" aria-hidden="true" />
+          <span className="truncate font-mono text-xs" title={file.name}>{file.name}</span>
+          <span className={cn(
+            "ml-auto shrink-0 text-xs",
+            compact ? "text-term-muted" : "text-muted-foreground",
+          )}>
+            {file.bytes.length < 1024
+              ? `${file.bytes.length} B`
+              : `${(file.bytes.length / 1024).toFixed(1)} KiB`}
           </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => {
-              onClear();
-              pickerRef.current?.focus();
-            }}
-            aria-label="Clear loaded file"
-            className="min-h-touch min-w-touch"
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-          </Button>
         </div>
       )}
     </div>

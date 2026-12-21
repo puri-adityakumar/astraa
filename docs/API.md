@@ -218,6 +218,42 @@ const text = generateLorem({
 
 Limits: 1–1000 words, 1–100 sentences, 1–20 paragraphs. The same generator backs the `/text` terminal command and the `/tools/text` page.
 
+## Arcade rankings (PostgreSQL)
+
+All six Web games work locally without a database. To enable public rankings use a
+dedicated PostgreSQL database per environment. Apply `db/arcade.sql` once with `psql`
+as the schema owner (the script is idempotent). Give the runtime role only SELECT,
+INSERT, UPDATE and DELETE on `arcade_scores` and `arcade_redemptions`. Configure these
+server-only variables in `.env.local` or your deployment secret store, then restart:
+
+- `ARCADE_DATABASE_URL`: a PostgreSQL connection URI. Use TLS and a pooled endpoint on
+  hosted deployments. The local driver allows four connections per instance.
+- `ARCADE_TICKET_SECRET`: an independent random secret, e.g. `openssl rand -hex 32`.
+  Keep it consistent across replicas. Rotating it invalidates outstanding tickets.
+
+`/api/games/{game}` accepts `snake`, `dino`, `wayfinder`, `memory`, `sudoku` and
+`word-search`. The `/arcade/pacman` page uses the `wayfinder` leaderboard.
+
+- GET: returns up to nine `{name, score}` entries descending, oldest first on ties.
+  Each instance caches a board for at most 15 seconds and clears it after a post.
+- POST the JSON string `"start"`: returns a signed, game-specific one-hour `{id, seed}`
+  without touching PostgreSQL. There are no per-move requests.
+- POST `{id, name, moves}`: replays the round on the server and returns `{accepted,
+  leaders}`. No client scores are trusted. Names are public, case-insensitive and not
+  reserved. Only improvements or qualifying newcomers are written. A tie at ninth
+  cannot displace the incumbent. A transaction lock per game serializes submissions.
+  An accepted ticket remains spent even when the corresponding score is displaced.
+  Expired receipt IDs are swept on accepted submissions. No move history is stored.
+
+Requests have a per-instance rate limit. Missing configuration returns 503; play can
+continue in practice mode. Existing Redis visitor statistics are independent of these
+games. Do not point non-production builds at the production scoreboard.
+
+For integration tests, set `ARCADE_TEST_DATABASE_URL` to a separate disposable
+PostgreSQL database with permission to create schemas. `npm test` then also runs
+the concurrent ranking tests against all six boards in an isolated temporary schema.
+Without that variable only the PostgreSQL integration cases are skipped.
+
 ## Redis (Upstash)
 
 Server-side data persistence using Upstash Redis.

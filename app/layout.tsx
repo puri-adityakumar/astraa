@@ -66,6 +66,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
+    creator: "@adityawaslost",
     title: "Astraa - Free Online Utility Tools",
     description: "Free browser tools, arcade games and puzzles.",
     images: ["/assets/astraa_banner.jpg"],
@@ -102,8 +103,7 @@ export default function RootLayout({
                 "logo": "https://www.astraa.tech/assets/astraa_icon_512.png",
                 "sameAs": [
                   "https://github.com/puri-adityakumar/astraa",
-                  "https://x.com/astraadottech",
-                  "https://t.me/astraadottech",
+                  "https://x.com/adityawaslost",
                 ],
               },
               {

@@ -36,6 +36,7 @@ export function ScreenshotSource({
   onChange: (dataUrl: string | null) => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const chooseButton = useRef<HTMLButtonElement>(null);
   const { toast } = useToast();
 
   const onSelectFile = async (file: File) => {
@@ -62,18 +63,32 @@ export function ScreenshotSource({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       <Button
         type="button"
         variant="outline"
-        onClick={() => {
-          if (dataUrl) onChange(null);
-          else fileInput.current?.click();
-        }}
+        ref={chooseButton}
+        className="min-h-touch max-[799px]:px-2"
+        aria-label={dataUrl ? "Replace screenshot" : "Choose screenshot"}
+        onClick={() => fileInput.current?.click()}
       >
-        {dataUrl ? "Replace image" : "Upload screenshot"}
+        <span className="hidden min-[800px]:inline">{dataUrl ? "Replace screenshot" : "Choose screenshot"}</span>
+        <span className="min-[800px]:hidden">{dataUrl ? "Replace" : "Upload"}</span>
       </Button>
-      <p className="text-xs text-muted-foreground">PNG / JPG / WebP, max 5 MB</p>
+      {dataUrl && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-touch max-[799px]:px-2"
+          onClick={() => {
+            onChange(null);
+            chooseButton.current?.focus();
+          }}
+        >
+          Remove
+        </Button>
+      )}
+      <p className="sr-only text-xs text-muted-foreground lg:not-sr-only">PNG / JPG / WebP, max 5 MB</p>
       <input
         ref={fileInput}
         type="file"

@@ -1,30 +1,24 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { ArrowRight, Check, Minus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowRight, Check, CloudSun, Hammer, Leaf, MoonStar, Mountain, RotateCcw, Shell,
+} from "lucide-react";
 
+import {
+  FULL_REWARD, MIN_REWARD, MISS_COST, attempt, beginRun, type Run,
+} from "@/lib/games/word-search/run";
 import {
   BOARD_SIZE,
   PUZZLES,
   moveCell,
-  selectWord,
   traceLine,
 } from "@/lib/games/word-search/word-search";
-import { cn } from "@/lib/utils";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Arcade } from "@/components/games/arcade";
+import { WordSearchLibrary } from "./word-search-library";
+import { WordSearchOwl } from "./word-search-owl";
 import styles from "./word-search.module.css";
-import type { FoundWord } from "@/lib/games/word-search/word-search";
-import type { FocusEvent, KeyboardEvent, PointerEvent } from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
 
 type BoardAction = "reset" | "next";
 
@@ -36,7 +30,11 @@ interface DragOrigin {
   moved: boolean;
 }
 
-const FIRST_PROMPT = "Choose the first letter of a word.";
+const THEMES = [Leaf, MoonStar, Shell, Mountain, Hammer, CloudSun];
+const MARKERS = ["#7ce6b2", "#ffa88a", "#c6acff", "#82d6ff", "#ffdb61"];
+const GUIDE = "Drag or tap both ends in any straight line, even backwards. "
+  + `Use arrows and Enter or Space. Each find earns ${FULL_REWARD}, `
+  + `minus ${MISS_COST} per miss (minimum ${MIN_REWARD}).`;
 
 function cellAt(grid: HTMLElement, target: EventTarget | null): number | null {
   if (!(target instanceof Element)) return null;
@@ -54,23 +52,78 @@ function trace(first: number, last: number) {
 }
 
 export function WordSearchClient() {
-  const [puzzleIndex, setPuzzleIndex] = useState(0);
-  const [found, setFound] = useState<readonly FoundWord[]>([]);
+  const [run, setRun] = useState(() => beginRun(0));
+  const [playing, setPlaying] = useState(false);
+  const next = useRef(0);
+  const puzzle = PUZZLES[run.board]!;
+  const complete = run.found.length === puzzle.words.length;
+
+  function play(index: number) {
+    setRun(beginRun(index));
+    setPlaying(true);
+  }
+
+  return (
+    <Arcade
+      game="word-search"
+      title="Word Search"
+      guide={GUIDE}
+      score={run.score}
+      moves={run.moves}
+      playing={playing && !complete}
+      finished={complete}
+      background={<WordSearchLibrary />}
+      onStart={() => play(complete ? (run.board + 1) % PUZZLES.length : next.current)}
+      onPause={() => setPlaying(false)}
+      onResume={() => setPlaying(true)}
+      onRestart={() => play(run.board)}
+      endTitle={run.score === FULL_REWARD * puzzle.words.length ? "Perfect puzzle!" :
+        "Puzzle complete!"}
+      result={`${puzzle.theme} · ${run.score} points`}
+      replay="Replay puzzle"
+      again="Next puzzle"
+    >
+      {({ active, start }) => (
+        <WordBoard
+          key={`${run.board}-${active}`}
+          run={run}
+          active={active}
+          onChange={setRun}
+          onBoard={(action) => {
+            next.current = action === "next" ? (run.board + 1) % PUZZLES.length : run.board;
+            void start();
+          }}
+        />
+      )}
+    </Arcade>
+  );
+}
+
+function WordBoard({ run, onChange, active, onBoard }: {
+  run: Run;
+  onChange: (run: Run) => void;
+  active: boolean;
+  onBoard: (action: BoardAction) => void;
+}) {
+  const { board, found } = run;
   const [start, setStart] = useState<number | null>(null);
   const [focusCell, setFocusCell] = useState(0);
   const [dragPreview, setDragPreview] = useState<{ first: number; last: number | null } | null>(
     null,
   );
-  const [feedback, setFeedback] = useState(FIRST_PROMPT);
-  const [pendingAction, setPendingAction] = useState<BoardAction | null>(null);
+  const [feedback, setFeedback] = useState("");
+  const [pendingAction, setPendingAction] = useState<BoardAction>("next");
+  const dialog = useRef<HTMLDialogElement>(null);
   const cells = useRef<(HTMLButtonElement | null)[]>([]);
   const drag = useRef<DragOrigin | null>(null);
   const suppressClick = useRef(false);
-  const actionTrigger = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (active) cells.current[0]?.focus({ preventScroll: true });
+  }, [active]);
 
-  const puzzle = PUZZLES[puzzleIndex] ?? PUZZLES[0];
+  const puzzle = PUZZLES[board]!;
+  const Theme = THEMES[board]!;
   const total = puzzle.words.length;
-  const complete = found.length === total;
   const wordsFound = new Set(found.map(({ word }) => word));
   const cellsFound = new Set(found.flatMap(({ cells }) => cells));
   const selectedFirst = dragPreview?.first ?? start;
@@ -78,42 +131,26 @@ export function WordSearchClient() {
   const preview = selectedFirst !== null && selectedLast !== null
     ? traceLine(selectedFirst, selectedLast)
     : null;
-  const puzzleNumber = String(puzzleIndex + 1).padStart(2, "0");
+  const puzzleNumber = String(board + 1).padStart(2, "0");
 
-  function cancelSelection(message = "Selection cleared. Choose a first letter.") {
+  function cancelSelection(message = "Selection cleared") {
     setStart(null);
     setFeedback(message);
   }
 
   function finishSelection(first: number, last: number) {
-    const result = selectWord(puzzle, found, first, last);
+    const result = attempt(run, first, last);
     setStart(null);
-    switch (result.kind) {
-      case "not-straight":
-        setFeedback("Not a straight line. Choose a new starting letter.");
-        break;
-      case "not-a-word":
-        setFeedback("Not on the list. Choose a new starting letter.");
-        break;
-      case "already-found":
-        setFeedback("You already found that word. Look for another.");
-        break;
-      case "found": {
-        const next = [...found, result.match];
-        setFound(next);
-        setFeedback(next.length === total
-          ? `${result.match.word} found. Puzzle complete!`
-          : `${result.match.word} found. ${total - next.length} left.`);
-      }
-    }
+    setFeedback(result.feedback);
+    onChange(result.run);
   }
 
   function choose(cell: number, fromPointer: boolean) {
-    if (complete || (fromPointer && suppressClick.current)) return;
+    if (!active || (fromPointer && suppressClick.current)) return;
     cells.current[cell]?.focus({ preventScroll: true });
     if (start === null) {
       setStart(cell);
-      setFeedback("Start marked. Choose the other end or select this letter again to cancel.");
+      setFeedback(`Pick the other end · ${run.reward}`);
     } else if (start === cell) {
       cancelSelection();
     } else {
@@ -122,15 +159,17 @@ export function WordSearchClient() {
   }
 
   function handleKeys(event: KeyboardEvent<HTMLButtonElement>, cell: number) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!active || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const destination = moveCell(cell, event.key);
     if (destination !== undefined) {
       event.preventDefault();
       if (destination !== cell) cells.current[destination]?.focus();
     } else if (event.key === "Escape" && (start !== null || drag.current?.moved)) {
       event.preventDefault();
+      event.stopPropagation();
       setDragPreview(null);
       drag.current = null;
+      suppressClick.current = true;
       cancelSelection();
     } else if (event.repeat && event.key === "Enter") {
       event.preventDefault();
@@ -138,9 +177,8 @@ export function WordSearchClient() {
   }
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (!active || !event.isPrimary || event.button !== 0) return;
     suppressClick.current = false;
-    if (complete || event.pointerType === "touch") return;
     const cell = cellAt(event.currentTarget, event.target);
     if (cell === null) return;
     drag.current = { id: event.pointerId, cell, x: event.clientX, y: event.clientY, moved: false };
@@ -154,21 +192,29 @@ export function WordSearchClient() {
       if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) < 8) return;
       origin.moved = true;
       suppressClick.current = true;
-      setFeedback("Drag in a straight line and release on the last letter.");
+      setFeedback("Trace a straight line");
     }
     const target = document.elementFromPoint(event.clientX, event.clientY);
-    setDragPreview({ first: origin.cell, last: cellAt(event.currentTarget, target) });
+    const last = cellAt(event.currentTarget, target);
+    if (last !== dragPreview?.last) setDragPreview({ first: origin.cell, last });
   }
 
   function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
     const origin = drag.current;
     if (!origin || origin.id !== event.pointerId) return;
     drag.current = null;
-    if (!origin.moved) return;
+    if (!origin.moved) {
+      if (event.pointerType === "touch") {
+        suppressClick.current = true;
+        choose(origin.cell, false);
+      }
+      return;
+    }
     setDragPreview(null);
-    const last = cellAt(event.currentTarget, document.elementFromPoint(event.clientX, event.clientY));
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    const last = cellAt(event.currentTarget, target);
     if (last === null) {
-      cancelSelection("Selection cleared. Finish your drag inside the grid.");
+      cancelSelection("Stay inside the grid");
     } else if (last === origin.cell) {
       cancelSelection();
     } else {
@@ -184,59 +230,30 @@ export function WordSearchClient() {
     setDragPreview(null);
   }
 
-  function startBoard(action: BoardAction) {
-    const next = action === "next" ? (puzzleIndex + 1) % PUZZLES.length : puzzleIndex;
-    setPuzzleIndex(next);
-    setFound([]);
-    setStart(null);
-    setDragPreview(null);
-    setFocusCell(0);
-    setFeedback(action === "reset" ? `Board reset. ${FIRST_PROMPT}`
-      : `${PUZZLES[next]?.theme}. ${FIRST_PROMPT}`);
-  }
-
-  function requestBoard(action: BoardAction, trigger: HTMLButtonElement) {
-    if (found.length > 0 && !complete) {
-      actionTrigger.current = trigger;
+  function requestBoard(action: BoardAction) {
+    if (!active) return;
+    if (found.length > 0) {
       setPendingAction(action);
-      return;
+      dialog.current?.showModal();
+    } else {
+      onBoard(action);
     }
-    startBoard(action);
-    cells.current[0]?.focus();
-  }
-
-  function restoreFocus(event: Event) {
-    event.preventDefault();
-    (actionTrigger.current ?? cells.current[0])?.focus();
-    actionTrigger.current = null;
-  }
-
-  function leaveGrid(event: FocusEvent<HTMLDivElement>) {
-    if (!event.currentTarget.contains(event.relatedTarget) && start !== null) cancelSelection();
   }
 
   return (
-    <section aria-labelledby="word-search-title" className={styles.layout}>
-      <header className={styles.heading}>
-        <h1 id="word-search-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          Word Search
-        </h1>
-        <span className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground">
-          ASTRAA ARCADE
-        </span>
-      </header>
-
+    <div className={styles.layout}>
       <div className={styles.sheet}>
-        <div className={styles.score}>
-          <span className={styles.puzzleNumber}>Puzzle {puzzleNumber}</span>
-          <span>{found.length}/{total} {complete ? "· Complete" : "found"}</span>
-        </div>
+        <i /><i /><i /><i />
         <div
           aria-label="Letter grid"
-          aria-describedby="word-search-rules word-search-input"
+          aria-describedby="arcade-guide word-search-input"
           className={styles.grid}
           role="grid"
-          onBlur={leaveGrid}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget) && start !== null) {
+              cancelSelection();
+            }
+          }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -249,9 +266,13 @@ export function WordSearchClient() {
             aria-hidden="true"
             fill="none"
           >
-            {found.map(({ word, cells: path }) => (
-              <line key={word} className={styles.foundTrace} {...trace(path[0]!, path.at(-1)!)} />
-            ))}
+            {found.map(({ word, cells: path }) => {
+              const index = puzzle.words.findIndex((target) => target === word);
+              return (
+                <line key={word} stroke={MARKERS[index]} className={styles.foundTrace}
+                  {...trace(path[0]!, path.at(-1)!)} />
+              );
+            })}
             {preview && selectedFirst !== null && selectedLast !== null && (
               <line className={styles.previewTrace} {...trace(selectedFirst, selectedLast)} />
             )}
@@ -268,7 +289,7 @@ export function WordSearchClient() {
                       type="button"
                       aria-label={`${letter}${marked ? ", part of a found word" : ""}`
                         + (isStart ? ", start of selection" : "")}
-                      aria-disabled={complete || undefined}
+                      aria-disabled={!active || undefined}
                       className={styles.cell}
                       data-cell={cell}
                       data-found={marked || undefined}
@@ -290,83 +311,60 @@ export function WordSearchClient() {
       </div>
 
       <div className={styles.notes}>
+        <WordSearchOwl key={found.length} watching={selectedFirst !== null ? selectedLast : null} />
         <header className={styles.wordHeader}>
-          <span className={styles.caption}>Words to find</span>
-          <h2>{puzzle.theme}</h2>
+          <span className={styles.caption}>Puzzle {puzzleNumber}</span>
+          <h2><Theme aria-hidden />{puzzle.theme}</h2>
+          <span>{found.length}/{total} found</span>
         </header>
         <ul className={styles.words} aria-label="Target words">
-          {puzzle.words.map((word) => {
+          {puzzle.words.map((word, i) => {
             const marked = wordsFound.has(word);
             return (
               <li key={word} data-found={marked || undefined}>
-                {marked ? <Check aria-hidden="true" size={13} strokeWidth={2.5} />
-                  : <Minus aria-hidden="true" size={13} />}
+                <b style={{ backgroundColor: MARKERS[i] }}>
+                  {marked && <Check aria-hidden size="85%" strokeWidth={4} />}
+                </b>
                 <span>{word}</span>
                 <span className="sr-only">, {marked ? "found" : "not found"}</span>
               </li>
             );
           })}
         </ul>
-        <p className={styles.feedback} role="status">
-          {feedback}
+        <p id="word-search-input" className="sr-only">
+          Press Escape or select the same letter again to clear your selection.
         </p>
         <div className={styles.actions}>
-          {!complete && (
-            <Button
-              variant="outline"
-              disabled={found.length === 0}
-              onClick={(event) => requestBoard("reset", event.currentTarget)}
-            >
-              Reset
-            </Button>
-          )}
-          <Button
-            className={cn(complete && "col-span-full")}
-            onClick={(event) => requestBoard("next", event.currentTarget)}
-          >
-            {complete ? "Play again" : "New puzzle"}
-            <ArrowRight aria-hidden="true" size={16} />
-          </Button>
-        </div>
-        <div className={styles.rules}>
-          <p id="word-search-rules">
-            Find each word in a straight line: horizontally, vertically or diagonally, either way.
+          <p className={styles.feedback} role="status">
+            {found.length === total ? "All words found!" : feedback || "Find all five words"}
           </p>
-          <p id="word-search-input">
-            Tap both ends or drag with a mouse. <strong>Keyboard:</strong> arrows move;
-            Enter or Space marks each end; Esc clears.
-          </p>
+          <button type="button" aria-label="Reset" title="Reset this puzzle"
+            disabled={!found.length && run.reward === FULL_REWARD}
+            onClick={() => requestBoard("reset")}>
+            <RotateCcw aria-hidden size={18} />
+          </button>
+          <button type="button" aria-label="New puzzle" title="New puzzle"
+            onClick={() => requestBoard("next")}>
+            <span>New puzzle</span><ArrowRight aria-hidden size={18} />
+          </button>
         </div>
       </div>
 
-      <AlertDialog open={pendingAction !== null} onOpenChange={(open) => {
-        if (!open) setPendingAction(null);
-      }}>
-        <AlertDialogContent
-          className={styles.confirmation}
-          onCloseAutoFocus={restoreFocus}
-        >
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {pendingAction === "reset" ? "Reset this board?" : "Start a new puzzle?"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Your found words on this board will be cleared.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="min-h-touch">Keep playing</AlertDialogCancel>
-            <AlertDialogAction className="min-h-touch" onClick={() => {
-              if (pendingAction) {
-                startBoard(pendingAction);
-                actionTrigger.current = null;
-              }
-            }}>
-              {pendingAction === "reset" ? "Reset board" : "New puzzle"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </section>
+      <dialog ref={dialog} className={styles.confirmation} aria-labelledby="word-confirm">
+        <h2 id="word-confirm">
+          {pendingAction === "reset" ? "Reset this board?" : "Start a new puzzle?"}
+        </h2>
+        <p>Your found words on this board will be cleared.</p>
+        <div>
+          <button type="button" onClick={() => dialog.current?.close()}>Keep playing</button>
+          <button type="button" onClick={() => {
+            dialog.current?.close();
+            onBoard(pendingAction);
+          }}>
+            {pendingAction === "reset" ? "Reset board" : "New puzzle"}
+          </button>
+        </div>
+      </dialog>
+    </div>
   );
 }

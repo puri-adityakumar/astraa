@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
+import { useReducedMotion } from "@/lib/animations/hooks";
 import { cn } from "@/lib/utils";
 import { unitCategories } from "@/lib/unit-conversions";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,31 @@ interface UnitConverterClientProps {
 const WEB_CATEGORY_FOCUS_INSET =
   "max-md:landscape:[@media(min-height:24rem)]:focus-visible:scroll-mt-24";
 
+const SCROLL_EDGE_TOLERANCE_PX = 2;
+
+function getScrollEdges(el: HTMLElement): { up: boolean; down: boolean } {
+  const maxScroll = el.scrollHeight - el.clientHeight;
+  if (maxScroll <= SCROLL_EDGE_TOLERANCE_PX) return { up: false, down: false };
+  return {
+    up: el.scrollTop > SCROLL_EDGE_TOLERANCE_PX,
+    down: el.scrollTop < maxScroll - SCROLL_EDGE_TOLERANCE_PX,
+  };
+}
+
+function getScrollMask({ up, down }: { up: boolean; down: boolean }): string | undefined {
+  if (up && down) {
+    return "linear-gradient(to bottom, transparent 0%, black 2.25rem,"
+      + " black calc(100% - 2.25rem), transparent 100%)";
+  }
+  if (down) {
+    return "linear-gradient(to bottom, black calc(100% - 2.25rem), transparent 100%)";
+  }
+  if (up) {
+    return "linear-gradient(to bottom, transparent 0%, black 2.25rem, black 100%)";
+  }
+  return undefined;
+}
+
 function initialSelection(category?: UnitCategory) {
   const [from, to] = category?.units ?? [];
   return category && from && to ? { category, from, to } : null;
@@ -27,10 +53,29 @@ function initialSelection(category?: UnitCategory) {
 export function UnitConverterClient({ variant = "page" }: UnitConverterClientProps) {
   const [selection, setSelection] = useState(() => initialSelection(unitCategories[0]));
   const [expanded, setExpanded] = useState(false);
+  const [scrollEdges, setScrollEdges] = useState({ up: false, down: false });
   const toggle = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const restoreFocus = useRef(false);
   const id = useId();
   const compact = variant === "panel";
+  const reducedMotion = useReducedMotion();
+
+  const syncScrollEdges = useCallback(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const next = getScrollEdges(nav);
+    setScrollEdges((prev) => (prev.up === next.up && prev.down === next.down ? prev : next));
+  }, []);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    syncScrollEdges();
+    const observer = new ResizeObserver(syncScrollEdges);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [compact, expanded, syncScrollEdges]);
 
   useLayoutEffect(() => {
     const button = toggle.current;
@@ -75,14 +120,23 @@ export function UnitConverterClient({ variant = "page" }: UnitConverterClientPro
     setExpanded(false);
   }
 
+  const scrollMask = getScrollMask(scrollEdges);
+  const isScrollable = scrollEdges.up || scrollEdges.down;
+  const indicatorClass = cn(
+    "pointer-events-none flex h-5 items-center justify-center transition-opacity",
+    compact ? "text-term-muted" : "text-muted-foreground",
+  );
+
   const categories = (
     <div
       className="min-w-0"
       data-units-categories={compact ? (expanded ? "open" : "closed") : undefined}
     >
       {!compact && (
-        <h2 className="mb-3 hidden text-xs font-semibold uppercase tracking-wider
-          text-muted-foreground md:block">
+        <h2 className={cn(
+          "hidden text-xs font-semibold uppercase tracking-wider text-muted-foreground md:block",
+          isScrollable ? "mb-0.5" : "mb-3",
+        )}>
           Categories
         </h2>
       )}
@@ -115,40 +169,73 @@ export function UnitConverterClient({ variant = "page" }: UnitConverterClientPro
         </span>
         <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0", expanded && "rotate-180")} />
       </Button>
-      <nav
-        id={`${id}-categories`}
-        aria-label="Conversion categories"
+      <div
         className={cn(
-          "gap-1 overscroll-contain",
-          expanded ? "mt-1 grid max-h-[min(38dvh,12rem)] overflow-y-auto" : "hidden",
-          compact
-            ? "grid-cols-2 border-b border-term-surface2 pb-1 sm:grid-cols-3"
-            : "grid-cols-2 md:mt-0 md:grid md:max-h-[min(56dvh,35rem)] md:grid-cols-1"
-              + " md:overflow-y-auto md:pr-1",
+          "relative",
+          !expanded && (compact ? "hidden" : "hidden md:block"),
+          compact && "border-b border-term-surface2",
         )}
       >
-        {unitCategories.map((option) => (
-          <Button
-            key={option.name}
-            type="button"
-            variant="ghost"
-            aria-pressed={category.name === option.name}
-            onClick={() => selectCategory(option)}
-            className={cn(
-              "h-auto min-h-touch min-w-0 justify-start whitespace-normal px-3 text-left"
-                + " focus-visible:ring-inset focus-visible:ring-offset-0",
-              compact
-                ? "text-xs text-term-muted hover:bg-term-surface hover:text-term-fg"
-                  + " aria-pressed:bg-term-surface aria-pressed:text-term-accent"
-                : "text-sm text-muted-foreground aria-pressed:bg-primary/10"
-                  + " aria-pressed:text-primary",
-              !compact && WEB_CATEGORY_FOCUS_INSET,
-            )}
-          >
-            {option.name}
-          </Button>
-        ))}
-      </nav>
+        {isScrollable && (
+          <div aria-hidden="true" className={cn(indicatorClass, !scrollEdges.up && "opacity-0")}>
+            <ChevronUp
+              className={cn(
+                "size-4",
+                !reducedMotion && scrollEdges.up && "animate-scroll-hint-up",
+              )}
+            />
+          </div>
+        )}
+        <nav
+          ref={navRef}
+          id={`${id}-categories`}
+          aria-label="Conversion categories"
+          onScroll={syncScrollEdges}
+          style={scrollMask ? { maskImage: scrollMask, WebkitMaskImage: scrollMask } : undefined}
+          className={cn(
+            "grid scroll-py-6 gap-1 overscroll-contain",
+            "[scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
+            expanded && "max-h-[min(38dvh,12rem)] overflow-y-auto",
+            !isScrollable && expanded && "mt-1",
+            compact
+              ? "grid-cols-2 pb-1 sm:grid-cols-3"
+              : "grid-cols-2 md:mt-0 md:max-h-[min(56dvh,35rem)] md:grid-cols-1"
+                + " md:overflow-y-auto",
+          )}
+        >
+          {unitCategories.map((option) => (
+            <Button
+              key={option.name}
+              type="button"
+              variant="ghost"
+              aria-pressed={category.name === option.name}
+              onClick={() => selectCategory(option)}
+              className={cn(
+                "h-auto min-h-touch min-w-0 justify-start whitespace-normal px-3 text-left"
+                  + " focus-visible:ring-inset focus-visible:ring-offset-0",
+                compact
+                  ? "text-xs text-term-muted hover:bg-term-surface hover:text-term-fg"
+                    + " aria-pressed:bg-term-surface aria-pressed:text-term-accent"
+                  : "text-sm text-muted-foreground aria-pressed:bg-primary/10"
+                    + " aria-pressed:text-primary",
+                !compact && WEB_CATEGORY_FOCUS_INSET,
+              )}
+            >
+              {option.name}
+            </Button>
+          ))}
+        </nav>
+        {isScrollable && (
+          <div aria-hidden="true" className={cn(indicatorClass, !scrollEdges.down && "opacity-0")}>
+            <ChevronDown
+              className={cn(
+                "size-4",
+                !reducedMotion && scrollEdges.down && "animate-scroll-hint-down",
+              )}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 
@@ -176,7 +263,6 @@ export function UnitConverterClient({ variant = "page" }: UnitConverterClientPro
         <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">
           Convert measurements across length, temperature, time and more.
         </p>
-        <p className="text-xs text-muted-foreground">All processing happens locally in your browser</p>
       </header>
       <div className="grid items-start gap-3 md:grid-cols-[12rem_minmax(0,1fr)] md:gap-8">
         {categories}

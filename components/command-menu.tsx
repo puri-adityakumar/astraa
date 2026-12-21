@@ -52,13 +52,10 @@ export function SearchButton({
       <Search aria-hidden="true" />
       <span className={floating ? "hidden text-sm sm:inline" : "text-xs"}>Search...</span>
       <kbd
-        className={cn(
-          "ml-auto hidden h-5 items-center rounded border bg-muted px-1.5",
-          "font-mono text-[10px] sm:flex",
-        )}
+        className={cn("ml-auto hidden font-sans sm:inline", floating ? "text-sm" : "text-xs")}
         aria-hidden="true"
       >
-        {modifier} K
+        {modifier === "⌘" ? "⌘K" : `${modifier} K`}
       </kbd>
     </Button>
   );
@@ -73,7 +70,7 @@ export function CommandMenu({ launcher, onClose }: CommandMenuProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const { categories } = useTools();
-  const groups = [...categories, { name: "Games", items: games }];
+  const groups = [...categories, { name: "Arcade", items: games }];
 
   const select = (item: Tool) => {
     if (item.comingSoon) return;
@@ -99,7 +96,7 @@ export function CommandMenu({ launcher, onClose }: CommandMenuProps) {
       <CommandInput
         className="min-w-0 text-base"
         aria-label="Search tools and games"
-        placeholder="Search tools and games..."
+        placeholder="Search tools and the Arcade..."
         value={query}
         onValueChange={setQuery}
       />
@@ -115,6 +112,7 @@ export function CommandMenu({ launcher, onClose }: CommandMenuProps) {
               <CommandItem
                 key={item.path}
                 value={`${item.name} ${item.description}`}
+                keywords={items === games ? ["Arcade", "games"] : []}
                 onSelect={() => select(item)}
                 disabled={Boolean(item.comingSoon)}
                 className={cn(

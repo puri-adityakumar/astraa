@@ -21,14 +21,7 @@ export function Base64Choice<T extends string>({
 }: Base64ChoiceProps<T>) {
   return (
     <fieldset className="min-w-0">
-      <legend
-        className={cn(
-          "mb-1.5 text-xs font-[500]",
-          compact ? "text-term-muted" : "text-muted-foreground",
-        )}
-      >
-        {label}
-      </legend>
+      <legend className="sr-only">{label}</legend>
       <div
         className={cn(
           "grid grid-cols-2 rounded-md border",

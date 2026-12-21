@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
-  Clipboard, Eye, EyeOff, Hash, LockKeyhole, RotateCw, Shuffle, WholeWord,
+  Clipboard, Eye, EyeOff, Hash, RotateCw, Shuffle, WholeWord,
 } from "lucide-react";
 
 import { copyToClipboard } from "@/lib/clipboard";
@@ -390,10 +390,6 @@ export function PasswordGeneratorClient({ variant = "page" }: { variant?: "page"
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Password Generator</h1>
         <p className="text-sm text-muted-foreground sm:text-base">
           Make a random password, a memorable passphrase, or a PIN.
-        </p>
-        <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <LockKeyhole aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
-          All generation happens locally in your browser.
         </p>
       </header>
       {controls}

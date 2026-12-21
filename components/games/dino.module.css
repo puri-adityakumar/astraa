@@ -1,0 +1,96 @@
+.field {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: none !important;
+  cursor: pointer;
+}
+
+.trail {
+  position: absolute;
+  bottom: 24%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100cqw, 218cqh);
+  height: min(39cqw, 76cqh);
+  pointer-events: none;
+}
+
+.scene {
+  width: 100%;
+  mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+}
+
+.jump,
+.globe,
+.dialog button,
+.dialog a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  padding-inline: 14px;
+  background: #131938eb;
+  color: #e4ebff;
+  border: 1px solid #b3c6ff42;
+  border-radius: 14px;
+  box-shadow: inset 0 1px #ffffff10, 0 3px #070a21;
+}
+
+.jump {
+  position: absolute;
+  left: 50%;
+  top: 89%;
+  transform: translate(-50%, -50%);
+  padding-inline: 24px;
+  color: #fff2c0;
+  background: #381c34;
+  border-color: #ffcc828a;
+  box-shadow: inset 0 2px #ffd67529, 0 4px #170f1d;
+}
+
+.field:active .jump {
+  transform: translate(-50%, calc(-50% + 3px));
+  box-shadow: 0 1px #170f1d;
+}
+
+.globe {
+  width: 44px;
+  padding: 0;
+}
+
+.globe:hover, .dialog button:hover { background: #273266; }
+
+.dialog {
+  margin: auto;
+  width: min(480px, 95vw);
+  padding: clamp(16px, 4vw, 26px);
+  border-radius: 22px;
+  border: 1px solid #fff4;
+  color: #f5f7ff;
+  background: #101633;
+  text-align: left;
+}
+
+.dialog::backdrop { background: #060820ba; }
+.dialog h2 { font-weight: 700; font-size: 20px; }
+.dialog p { color: #d1d7ef; font-size: 14px; margin-block: 14px; }
+.dialog a { background: #ffda51; color: #101633; }
+.dialog a:hover { background: #ffe778; }
+
+@container (orientation: portrait) {
+  .trail { width: 108cqw; height: 46cqw; bottom: 21%; }
+  .jump { top: 90%; }
+}
+
+@container (max-height: 425px) {
+  .jump { left: 76%; }
+}
+
+@container (max-height: 370px) and (max-width: 510px) {
+  .trail { bottom: 16%; }
+  .jump { top: 12%; left: 43%; }
+}

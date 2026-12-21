@@ -68,6 +68,16 @@ describe("local workspace storage", () => {
     }, 0).tasks).toHaveLength(TASK_LIMIT);
   });
 
+  it("restores the music source and clamps noise levels, ignoring junk", () => {
+    expect(restoreSession({ source: "lofi-girl" }, 0).source).toBe("lofi-girl");
+    expect(restoreSession({ source: "spotify" }, 0).source).toBe("beat");
+    expect(restoreSession({ noise: { white: 140, pink: -5, brown: "loud" } }, 0).noise)
+      .toEqual({ white: 100, pink: 0, brown: INITIAL_SESSION.noise.brown });
+    expect(restoreSession({ noise: [1, 2, 3] }, 0).noise).toEqual(INITIAL_SESSION.noise);
+    expect(restoreSession({ noise: { white: 12.6, rain: 90 } }, 0).noise)
+      .toEqual({ ...INITIAL_SESSION.noise, white: 13 });
+  });
+
   it("rejects blank and overlong tasks without truncating the limit", () => {
     expect(taskText("\t\n ")).toBeNull();
     expect(taskText("x".repeat(TASK_LENGTH + 1))).toBeNull();

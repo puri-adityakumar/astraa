@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { ImageDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import {
   Tooltip,
   TooltipContent,
@@ -16,6 +17,7 @@ export interface SnippetCardExportProps {
   pattern: string;
   flags: string;
   matches: MatchResult[];
+  menuItem?: boolean;
 }
 
 const CARD_WIDTH = 800;
@@ -189,6 +191,7 @@ export function SnippetCardExport({
   pattern,
   flags,
   matches,
+  menuItem = false,
 }: SnippetCardExportProps) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -227,6 +230,19 @@ export function SnippetCardExport({
       setBusy(false);
     }
   }, [pattern, flags, matches, toast]);
+
+  if (menuItem) {
+    return (
+      <DropdownMenuItem
+        onSelect={handleExport}
+        disabled={busy || pattern.length === 0}
+        className="min-h-touch gap-2"
+      >
+        <ImageDown className="size-4" aria-hidden="true" />
+        Export pattern as PNG
+      </DropdownMenuItem>
+    );
+  }
 
   return (
     <Tooltip delayDuration={150}>

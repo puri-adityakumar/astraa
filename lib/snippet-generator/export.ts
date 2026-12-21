@@ -13,15 +13,14 @@ export function buildExportFilename(filename: string, timestamp: number): string
 }
 
 /**
- * With `size` omitted (legacy), the raster follows the node's measured
- * display bounds times the scale. With an explicit `size` (terminal), the
- * node renders at that exact size and the canvas multiplier produces the
- * requested raster, so the output never depends on the display viewport.
+ * Frame fitting is display-only. Web keeps its unbounded width-based PNG;
+ * Terminal keeps its selected resolution and original composition scale.
  */
 export async function exportSnippet(
   node: HTMLElement,
   scale: ExportScale,
   size?: ExportSize | undefined,
+  layoutWidth?: number | undefined,
 ): Promise<Blob> {
   await document.fonts.ready;
   const mod = await import("dom-to-image-more");
@@ -30,25 +29,81 @@ export async function exportSnippet(
     cacheBust: true,
     quality: 1,
   };
-  const composition = node.querySelector<HTMLElement>("[data-snippet-composition]");
-  if (composition) {
+  const visibleComposition = node.querySelector<HTMLElement>("[data-snippet-composition]");
+  if (visibleComposition) {
     const { aspect, padding, font: { size: fontSize } } = useSnippetGenerator.getState();
-    if (!fitCodeCanvas(node, composition, aspect, padding, fontSize)) {
-      throw new SnippetCodeFitError("Snippet code cannot fit legibly");
+    const host = document.createElement("div");
+    Object.assign(host.style, { position: "fixed", width: "0", height: "0", overflow: "hidden" });
+    host.inert = true;
+    const target = node.cloneNode(true) as HTMLElement;
+    target.querySelector("[data-snippet-editor]")?.removeAttribute("id");
+    if (layoutWidth) {
+      target.style.width = `${layoutWidth}px`;
+      target.style.height = "";
+      target.style.aspectRatio = `${aspect.w} / ${aspect.h}`;
+    }
+    host.append(target);
+    node.parentElement?.append(host);
+    try {
+      const composition = target.querySelector<HTMLElement>("[data-snippet-composition]")!;
+      fitCodeCanvas(target, composition, aspect, padding, fontSize);
+      await new Promise<void>((resolve) => {
+        const fallback = window.setTimeout(resolve, 80);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          window.clearTimeout(fallback);
+          resolve();
+        }));
+      });
+      if (!fitCodeCanvas(target, composition, aspect, padding, fontSize)) {
+        throw new SnippetCodeFitError("Snippet code cannot fit legibly");
+      }
+      const { width, height } = target.getBoundingClientRect();
+      const options = {
+        ...base,
+        width,
+        height,
+        copyDefaultStyles: false,
+        filter: (child: Node) =>
+          !(child instanceof HTMLElement && child.hasAttribute("data-snippet-editor")),
+      };
+      if (!size) {
+        const blob = await toBlob(target, { ...options, scale });
+        if (!blob) throw new Error("Export failed: empty blob");
+        return blob;
+      }
+      const toCanvas = mod.default.toCanvas ?? mod.toCanvas;
+      const targetWidth = size.width * scale;
+      const targetHeight = size.height * scale;
+      const rendered = await toCanvas(target, { ...options, scale: targetWidth / width });
+      let raster = rendered;
+      if (rendered.width !== targetWidth || rendered.height !== targetHeight) {
+        raster = document.createElement("canvas");
+        raster.width = targetWidth;
+        raster.height = targetHeight;
+        const context = raster.getContext("2d");
+        if (!context) throw new Error("Export failed: canvas not available");
+        context.drawImage(rendered, 0, 0, targetWidth, targetHeight);
+      }
+      const blob = await new Promise<Blob | null>((resolve) => raster.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("Export failed: empty blob");
+      return blob;
+    } finally {
+      host.remove();
     }
   }
   let blob: Blob | null;
-  if (size || composition) {
-    const { width, height } = size ?? node.getBoundingClientRect();
+  if (size) {
+    const { width, height } = size;
     blob = await toBlob(node, {
       ...base,
       width,
       height,
       scale,
-      ...(composition ? { copyDefaultStyles: false } : {}),
     });
   } else {
-    const { width, height } = node.getBoundingClientRect();
+    const computed = getComputedStyle(node);
+    const width = parseFloat(computed.width);
+    const height = parseFloat(computed.height);
     blob = await toBlob(node, {
       ...base,
       width: width * scale,

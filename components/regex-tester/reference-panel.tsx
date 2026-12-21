@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Sparkles, Wand2 } from "lucide-react";
+import { Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -23,6 +23,7 @@ import { CodeEmitPanel } from "./code-emit-panel";
 
 export interface ReferencePanelProps {
   onInsertAtCaret: (text: string) => void;
+  onLoadStarter: () => void;
 }
 
 const CATEGORY_LABELS: Record<CheatsheetToken["category"], string> = {
@@ -43,7 +44,7 @@ const CATEGORY_ORDER: CheatsheetToken["category"][] = [
   "escapes",
 ];
 
-export function ReferencePanel({ onInsertAtCaret }: ReferencePanelProps) {
+export function ReferencePanel({ onInsertAtCaret, onLoadStarter }: ReferencePanelProps) {
   const pattern = useRegexTester((s) => s.pattern);
   const setPattern = useRegexTester((s) => s.setPattern);
   const setFlags = useRegexTester((s) => s.setFlags);
@@ -96,7 +97,9 @@ export function ReferencePanel({ onInsertAtCaret }: ReferencePanelProps) {
       }
       className="w-full"
     >
-      <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
+      <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1
+        [&>button]:min-w-max [&>button]:px-2 [&>button]:!text-sm
+        max-[420px]:[&>button]:basis-[28%]">
         <TabsTrigger className="min-h-touch flex-1" value="starters">Starters</TabsTrigger>
         <TabsTrigger className="min-h-touch flex-1" value="cheatsheet">Cheatsheet</TabsTrigger>
         <TabsTrigger className="min-h-touch flex-1" value="explain">Explain</TabsTrigger>
@@ -117,8 +120,9 @@ export function ReferencePanel({ onInsertAtCaret }: ReferencePanelProps) {
                 "whitespace-normal break-words",
               )}
               onClick={() => {
-                setPattern(s.pattern);
-                setFlags(s.flags);
+                  setPattern(s.pattern);
+                  setFlags(s.flags);
+                  onLoadStarter();
               }}
               title={s.description}
             >
@@ -126,10 +130,6 @@ export function ReferencePanel({ onInsertAtCaret }: ReferencePanelProps) {
             </Button>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground inline-flex items-center gap-1">
-          <Sparkles className="h-3 w-3" aria-hidden="true" />
-          Click a starter to load its pattern and flags.
-        </p>
         <div className="pt-2 border-t border-border">
           <Button
             type="button"
@@ -137,7 +137,7 @@ export function ReferencePanel({ onInsertAtCaret }: ReferencePanelProps) {
             size="sm"
             onClick={handleGenerateExample}
             disabled={pattern.length === 0}
-            className="min-h-touch"
+            className="h-auto min-h-touch whitespace-normal text-left !text-sm"
           >
             <Wand2 className="h-4 w-4 mr-2" aria-hidden="true" />
             Generate example from current pattern

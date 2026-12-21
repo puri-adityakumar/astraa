@@ -85,7 +85,9 @@ describe("privacy policy disclosure contract (issue #221)", () => {
   });
 
   it("discloses local Lofi persistence and the explicit Dino handoff", () => {
-    expect(policy).toMatch(/Still Air audio is generated in your browser only after you\s+choose Play/);
+    expect(policy).toMatch(/white, pink and brown noise are generated\s+in your browser only after/);
+    expect(policy).toMatch(/only\s+choosing \*\*Load from YouTube\*\* embeds YouTube’s player/);
+    expect(policy).toMatch(/Nothing is requested from YouTube\s+before that/);
     expect(policy).toMatch(/localStorage \(`astraa-lofi-studio-v1`\)/);
     expect(policy).toMatch(/Only choosing \*\*Open external site\*\* opens `chromedino\.com`/);
     expect(policy).toMatch(/without sending the Astraa page as a referrer/);

@@ -239,7 +239,6 @@
   --border: 225 23.81% 83.53%;
   --input: 223.78 15.1% 51.96%;
   --ring: var(--primary);
-  --web-dot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle fill='%23344998' opacity='.145' cx='10' cy='10' r='.82'/%3E%3C/svg%3E");
 }
 
 :root.dark:has([data-flavour="legacy"]) {
@@ -255,21 +254,11 @@
   --accent: 47.14 21.21% 12.94%;
   --border: 0 0% 23.53%;
   --input: 0 0% 38.43%;
-  --web-dot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle fill='white' opacity='.11' cx='10' cy='10' r='.72'/%3E%3C/svg%3E");
 }
 
 body:has([data-flavour="legacy"]) {
   overflow-x: clip;
   background: hsl(var(--background));
-}
-
-[data-flavour="legacy"]::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: var(--web-dot);
 }
 
 [data-flavour="legacy"] ::selection {
@@ -283,6 +272,12 @@ body:has([data-flavour="legacy"]) {
 
 [data-flavour="legacy"] p.text-muted-foreground\/70 {
   color: hsl(var(--muted-foreground));
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  [data-flavour="legacy"]:has([data-tool-workspace-heading]) {
+    --floating-nav-top: max(0.5rem, env(safe-area-inset-top));
+  }
 }
 
 .web-hero .pencil {

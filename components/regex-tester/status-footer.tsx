@@ -1,7 +1,6 @@
 "use client";
 
 import { AlertTriangle, ShieldAlert } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 export interface StatusFooterProps {
   matchCount: number;
@@ -32,26 +31,15 @@ export function StatusFooter({
     <div
       role="status"
       aria-live="polite"
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-2",
-        "pt-3 border-t border-border",
-        "text-xs text-muted-foreground tabular-nums",
-      )}
+      className="flex flex-wrap items-center justify-end gap-x-2 text-xs tabular-nums
+        text-muted-foreground"
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <span>
+      <div className="flex flex-wrap items-center justify-end gap-x-2">
+        <span className="sr-only">
           {matchCount} match{matchCount === 1 ? "" : "es"}
         </span>
-        <span aria-hidden="true" className="text-muted-foreground/40">
-          ·
-        </span>
-        <span>{elapsedMs.toFixed(1)} ms</span>
-        <span aria-hidden="true" className="text-muted-foreground/40">
-          ·
-        </span>
-        <span>
-          {formatKb(bytes)} KB / {formatKb(cap)} KB cap
-        </span>
+        <span title="Match time">{elapsedMs.toFixed(1)} ms</span>
+        <span>{formatKb(bytes)} / {cap / 1024} KB</span>
       </div>
       <div className="flex items-center gap-2">
         {pending ? (

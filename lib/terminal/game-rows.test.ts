@@ -9,16 +9,16 @@ describe("terminal game rows", () => {
 
   it("keeps names, routes and order while normalizing availability", () => {
     const entries = [
-      { name: "Soon", path: "/games/soon", comingSoon: true },
-      { name: "Live", path: "/games/live", comingSoon: false },
-      { name: "Default", path: "/games/default" },
+      { name: "Soon", path: "/arcade/soon", comingSoon: true },
+      { name: "Live", path: "/arcade/live", comingSoon: false },
+      { name: "Default", path: "/arcade/default" },
     ];
     const original = structuredClone(entries);
 
     expect(gameRows(entries)).toEqual([
-      { name: "Soon", path: "/games/soon", comingSoon: true },
-      { name: "Live", path: "/games/live", comingSoon: false },
-      { name: "Default", path: "/games/default", comingSoon: false },
+      { name: "Soon", path: "/arcade/soon", comingSoon: true },
+      { name: "Live", path: "/arcade/live", comingSoon: false },
+      { name: "Default", path: "/arcade/default", comingSoon: false },
     ]);
     expect(entries).toEqual(original);
   });
@@ -33,8 +33,8 @@ describe("terminal game rows", () => {
     );
     expect(gameRows(games).filter((game) => !game.comingSoon).map((game) => game.path))
       .toEqual([
-        "/games/snake", "/games/dino", "/games/pacman", "/games/memory", "/games/sudoku",
-        "/games/word-search",
+        "/arcade/snake", "/arcade/dino", "/arcade/pacman", "/arcade/memory", "/arcade/sudoku",
+        "/arcade/word-search",
       ]);
   });
 });

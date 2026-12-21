@@ -5,11 +5,18 @@ import {
   FONTS,
   LANGUAGES,
   DEFAULT_STATE,
+  STYLE_PRESETS,
 } from "./defaults";
 
 describe("defaults", () => {
-  it("ships exactly 13 background presets", () => {
-    expect(BG_PRESETS).toHaveLength(13);
+  it("keeps all 13 original backdrops and provides one new backdrop per style", () => {
+    const ids = BG_PRESETS.map(({ id }) => id);
+    expect(ids).toHaveLength(17);
+    expect(ids).toEqual(expect.arrayContaining([
+      "muted", "violet", "sunset", "ocean", "forest", "rose", "midnight",
+      "mesh-aurora", "mesh-candy", "mesh-arctic", "solid-zinc", "solid-paper", "solid-brand",
+      ...STYLE_PRESETS.map(({ settings }) => settings.background.id),
+    ]));
   });
 
   it("every preset has id, name, and non-empty css", () => {
@@ -25,8 +32,14 @@ describe("defaults", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("ships 9 syntax themes", () => {
-    expect(THEMES).toHaveLength(9);
+  it("keeps all 9 original syntax themes and provides a new palette per style", () => {
+    const ids = THEMES.map(({ id }) => id);
+    expect(ids).toHaveLength(13);
+    expect(ids).toEqual(expect.arrayContaining([
+      "github-dark", "github-light", "dracula", "one-dark-pro", "nord", "tokyo-night",
+      "catppuccin-mocha", "monokai", "solarized-dark",
+      ...STYLE_PRESETS.map(({ settings }) => settings.theme),
+    ]));
   });
 
   it("ships 4 fonts", () => {

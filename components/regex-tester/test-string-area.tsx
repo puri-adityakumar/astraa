@@ -13,6 +13,7 @@ import {
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/components/ui/use-toast";
 import { useRegexTester } from "@/lib/stores/regex-tester";
 import type { MatchResult } from "@/lib/regex-tester/types";
@@ -20,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { CopyButton } from "./copy-button";
 import { HighlightOverlay } from "./highlight-overlay";
 import { FileDropZone } from "./file-drop-zone";
+import styles from "./workspace.module.css";
 
 export const MAX_TEST_BYTES = 100 * 1024;
 
@@ -27,12 +29,12 @@ export interface TestStringAreaProps {
   matches: MatchResult[];
   hoveredMatchId: number | null;
   onHoverMatch: (id: number | null) => void;
-  compact?: boolean;
+  onInspect: (id: number) => void;
 }
 
 export interface TestStringAreaHandle {
   focus: () => void;
-  focusMatch: (id: number, index: number, length: number) => void;
+  focusMatch: (id: number, index: number, length: number, preview: boolean) => void;
 }
 
 function byteLength(value: string): number {
@@ -62,30 +64,37 @@ export const TestStringArea = forwardRef<
   TestStringAreaHandle,
   TestStringAreaProps
 >(function TestStringArea(
-  { matches, hoveredMatchId, onHoverMatch, compact = false },
+  { matches, hoveredMatchId, onHoverMatch, onInspect },
   ref,
 ) {
   const testString = useRegexTester((s) => s.testString);
   const setTestString = useRegexTester((s) => s.setTestString);
   const { toast } = useToast();
 
+  const workspaceRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const overlayRef = useRef<HTMLPreElement>(null);
+
+  const focusText = useCallback(() => {
+    textareaRef.current?.focus({ preventScroll: true });
+    workspaceRef.current?.scrollIntoView({ block: "nearest" });
+  }, []);
 
   useImperativeHandle(
     ref,
     () => ({
-      focus: () => textareaRef.current?.focus(),
-      focusMatch: (id, index, length) => {
+      focus: focusText,
+      focusMatch: (id, index, length, preview) => {
         const ta = textareaRef.current;
         const overlay = overlayRef.current;
         if (!ta) return;
-        ta.focus();
+        if (!preview) focusText();
         const offsetInTextarea = (offset: number) =>
           testString === ta.value
             ? offset
             : testString.slice(0, offset).replace(/\r\n?/g, "\n").length;
-        ta.setSelectionRange(offsetInTextarea(index), offsetInTextarea(index + length));
+        if (!preview)
+          ta.setSelectionRange(offsetInTextarea(index), offsetInTextarea(index + length));
         if (!overlay) return;
         const mark = overlay.querySelector(`[data-match-id="${id}"]`);
         const firstLine = mark?.getClientRects()[0];
@@ -95,7 +104,7 @@ export const TestStringArea = forwardRef<
         overlay.scrollTop = ta.scrollTop;
       },
     }),
-    [testString],
+    [focusText, testString],
   );
 
   const handleChange = useCallback(
@@ -124,8 +133,7 @@ export const TestStringArea = forwardRef<
       const target = e.currentTarget;
       const start = target.selectionStart ?? testString.length;
       const end = target.selectionEnd ?? testString.length;
-      const next =
-        testString.slice(0, start) + pasted + testString.slice(end);
+      const next = testString.slice(0, start) + pasted + testString.slice(end);
 
       if (byteLength(next) > MAX_TEST_BYTES) {
         e.preventDefault();
@@ -133,8 +141,7 @@ export const TestStringArea = forwardRef<
         setTestString(clipped);
         toast({
           title: "Paste clipped",
-          description:
-            "Pasted content exceeds the 100 KB limit and was trimmed.",
+          description: "Pasted content exceeds the 100 KB limit and was trimmed.",
           variant: "destructive",
         });
       }
@@ -152,8 +159,8 @@ export const TestStringArea = forwardRef<
   const handleClear = useCallback(() => {
     setTestString("");
     onHoverMatch(null);
-    textareaRef.current?.focus();
-  }, [setTestString, onHoverMatch]);
+    focusText();
+  }, [setTestString, onHoverMatch, focusText]);
 
   useEffect(() => {
     // Keep overlay scroll aligned when textarea content shrinks below scroll offset.
@@ -165,50 +172,62 @@ export const TestStringArea = forwardRef<
     }
   }, [testString]);
 
-  const bytes = byteLength(testString);
+  const clearButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={handleClear}
+      disabled={testString.length === 0}
+      aria-label="Clear test string"
+      className="min-h-touch min-w-touch shrink-0 text-muted-foreground hover:text-destructive"
+    >
+      <Trash2 className="h-4 w-4" aria-hidden="true" />
+    </Button>
+  );
+
+  const toolbar = (
+    <div className="flex min-w-0 items-center justify-between gap-1 pl-[var(--inset)]">
+      <label htmlFor="regex-test-string" className="text-sm font-semibold text-foreground">
+        Test string
+      </label>
+      <div role="group" aria-label="Test string actions" className="flex items-center">
+        <CopyButton
+          text={testString}
+          label="test string"
+          tooltip
+          className="border-0 bg-transparent text-muted-foreground"
+        />
+        <Tooltip delayDuration={150}>
+          <TooltipTrigger asChild>
+            {testString.length === 0 ? (
+              <span className="inline-flex">{clearButton}</span>
+            ) : (
+              clearButton
+            )}
+          </TooltipTrigger>
+          <TooltipContent>Clear test string</TooltipContent>
+        </Tooltip>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <label
-          htmlFor="regex-test-string"
-          className="text-sm font-medium text-foreground"
-        >
-          Test string
-        </label>
-        <div className="flex items-center gap-2">
-          <CopyButton text={testString} label="test string" size="icon" />
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={handleClear}
-            disabled={testString.length === 0}
-            aria-label="Clear test string"
-            className="shrink-0 min-h-touch min-w-touch"
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
-
+    <div ref={workspaceRef} className="min-w-0 scroll-mt-24">
       <FileDropZone
+        toolbar={toolbar}
         onText={(text) => {
           setTestString(clipToByteLimit(text, MAX_TEST_BYTES));
           onHoverMatch(null);
-          textareaRef.current?.focus();
+          focusText();
         }}
-        status={
-          <p className="text-xs text-muted-foreground">
-            {(bytes / 1024).toFixed(1)} KB / 100 KB
-          </p>
-        }
       >
         <HighlightOverlay
           ref={overlayRef}
           text={testString}
           matches={matches}
           hoveredMatchId={hoveredMatchId}
+          className="rounded-none px-[var(--inset)]"
         />
         <Textarea
           id="regex-test-string"
@@ -217,15 +236,30 @@ export const TestStringArea = forwardRef<
           onChange={handleChange}
           onPaste={handlePaste}
           onScroll={handleScroll}
+          onSelect={({ currentTarget }) => {
+            let start = currentTarget.selectionStart;
+            if (currentTarget.value !== testString) {
+              for (let i = 0; i < start; i++) {
+                if (testString[i] === "\r" && testString[i + 1] === "\n") start++;
+              }
+            }
+            const id = matches.findIndex(
+              ({ index, length }) =>
+                start >= index && (start < index + length || (length === 0 && start === index)),
+            );
+            if (id >= 0) onInspect(id);
+          }}
           placeholder="Paste or type the text you want to test against."
           aria-label="Test string"
           spellCheck={false}
           autoCorrect="off"
           autoCapitalize="off"
           className={cn(
-            "relative block resize-y bg-transparent text-transparent caret-foreground",
+            styles.editor,
+            "relative block scroll-mt-24 resize-y rounded-none border-transparent",
+            "bg-transparent px-[var(--inset)] text-transparent caret-foreground",
+            "focus-visible:ring-inset focus-visible:ring-offset-0",
             "font-mono text-sm leading-relaxed [scrollbar-gutter:stable]",
-            compact ? "min-h-32" : "min-h-40",
           )}
         />
       </FileDropZone>

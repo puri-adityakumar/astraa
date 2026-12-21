@@ -1,35 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check } from "lucide-react";
+import {
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLast, Eraser, Flower2,
+  RotateCcw, Undo2, ZoomIn, ZoomOut,
+} from "lucide-react";
 
+import { encodeEdit, scoreRound } from "@/lib/games/sudoku/run";
 import {
-  BOX_SIZE,
-  DIGITS,
-  PUZZLES,
-  SIZE,
-  boxOf,
-  columnOf,
-  editCell,
-  findConflicts,
-  isSolved,
-  navigationTarget,
-  rowOf,
-  startRound,
-  undoEdit,
+  BOX_SIZE, DIGITS, PUZZLES, SIZE, boxOf, columnOf, editCell, findConflicts,
+  isSolved, navigationTarget, rowOf, startRound, undoEdit,
 } from "@/lib/games/sudoku/sudoku-game";
-import { cn } from "@/lib/utils";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Arcade } from "@/components/games/arcade";
+import { SakuraLake } from "./sakura-lake";
 import styles from "./sudoku.module.css";
-import type { KeyboardEvent, MouseEvent } from "react";
+import type { KeyboardEvent } from "react";
 
 const STEPS = [
   ["Left", ArrowLeft],
@@ -38,354 +23,314 @@ const STEPS = [
   ["Right", ArrowRight],
 ] as const;
 
-type RoundAction = "restart" | "next";
+const GUIDE = "Use 1–9 once per row, column and box. Tap or use arrows and digits. "
+  + "Zoom for larger cells. Fewer corrections earn more points. No timer.";
 
-function twoDigits(number: number): string {
-  return String(number).padStart(2, "0");
-}
+type Action = "restart" | "next";
 
 export function SudokuClient() {
   const [round, setRound] = useState(startRound);
-  const [active, setActive] = useState(() => round.clues.indexOf(0));
+  const [selected, setSelected] = useState(() => round.clues.indexOf(0));
+  const [playing, setPlaying] = useState(false);
   const [zoom, setZoom] = useState(false);
   const [feedback, setFeedback] = useState("");
-  const [pending, setPending] = useState<RoundAction | null>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
-  const replayRef = useRef<HTMLButtonElement>(null);
-  const openerRef = useRef<HTMLButtonElement>(null);
+  const [pending, setPending] = useState<Action>("restart");
+  const [moves, setMoves] = useState("0");
+  const [entries, setEntries] = useState(0);
+  const grid = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const advance = useRef(false);
   const focusAfterChange = useRef(false);
 
   const conflicts = findConflicts(round.cells);
-  const empty = round.cells.filter((cell) => cell === 0).length;
-  const solved = empty === 0 && isSolved(round.cells, round.clues);
-  const hasProgress = round.cells.some((cell, index) => cell !== round.clues[index]);
-  const box = boxOf(active);
-  const row = rowOf(active);
-  const column = columnOf(active);
+  const empty = round.cells.filter((cell) => !cell).length;
+  const solved = !empty && isSolved(round.cells, round.clues);
+  const score = scoreRound(round, entries, conflicts);
+  const box = boxOf(selected);
+  const row = rowOf(selected);
+  const column = columnOf(selected);
   const visibleSize = zoom ? BOX_SIZE : SIZE;
   const startRow = zoom ? row - row % BOX_SIZE : 0;
   const startColumn = zoom ? column - column % BOX_SIZE : 0;
-  const value = round.cells[active];
-  const clue = Boolean(round.clues[active]);
+  const value = round.cells[selected];
+  const clue = Boolean(round.clues[selected]);
   const cellState = clue ? `${value} · Clue` : value ? `${value} · Entered` : "Empty";
-  const cellSummary = feedback || (conflicts.has(active) ? `${value} · Duplicate` : cellState);
-
-  useEffect(() => {
-    if (solved) replayRef.current?.focus();
-  }, [solved]);
+  const summary = feedback || (conflicts.has(selected) ? `${value} · Duplicate` : cellState);
 
   useEffect(() => {
     if (focusAfterChange.current) {
       focusAfterChange.current = false;
-      gridRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+      grid.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true });
     }
-  }, [active, round]);
+  }, [playing, selected, round]);
 
-  function selectCell(index: number, moveFocus: boolean) {
-    setActive(index);
+  function resume() {
+    focusAfterChange.current = true;
+    setPlaying(true);
+  }
+
+  function begin(next: boolean) {
+    const puzzle = startRound((round.puzzleIndex + Number(next)) % PUZZLES.length);
+    advance.current = false;
+    setRound(puzzle);
+    setMoves(String(puzzle.puzzleIndex));
+    setEntries(0);
+    setSelected(puzzle.clues.indexOf(0));
     setFeedback("");
-    if (!moveFocus) return;
-    const cell = gridRef.current?.querySelector<HTMLElement>(`[data-index="${index}"]`);
-    if (cell) {
-      cell.focus();
-    } else {
-      focusAfterChange.current = true;
+    resume();
+  }
+
+  function select(index: number, focus = false) {
+    setSelected(index);
+    setFeedback("");
+    focusAfterChange.current = focus && selected !== index;
+    if (focus && selected === index) {
+      grid.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true });
     }
   }
 
   function enterDigit(digit: number) {
-    if (solved) return;
     if (clue) {
-      setFeedback("Clues are fixed.");
+      setFeedback("Fixed clue");
       return;
     }
-    setRound((current) => editCell(current, active, digit));
+    const next = editCell(round, selected, digit);
+    if (next === round) return;
+    setRound(next);
+    setMoves(moves + encodeEdit(selected, digit));
+    if (digit) setEntries(entries + 1);
     setFeedback("");
   }
 
-  function undo(moveFocus: boolean) {
+  function undo(focus = false) {
     const change = round.history.at(-1);
-    if (!change || solved) return;
+    if (!change) return;
     setRound(undoEdit(round));
-    selectCell(change.index, moveFocus);
-    setFeedback("Edit undone.");
+    setMoves(moves + "-");
+    select(change.index, focus);
+    setFeedback("Undone");
   }
 
-  function onGridKey(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.altKey || event.shiftKey) return;
+  function onKey(event: KeyboardEvent) {
+    if (event.altKey || event.shiftKey || dialog.current?.open) return;
     const modified = event.ctrlKey || event.metaKey;
-    if (modified && event.key.toLowerCase() === "z" && !solved) {
+    if (modified && event.key.toLowerCase() === "z") {
       event.preventDefault();
       undo(true);
       return;
     }
     if (modified && event.key !== "Home" && event.key !== "End") return;
-    const destination = navigationTarget(active, event.key, modified);
+    const destination = navigationTarget(selected, event.key, modified);
     if (destination !== undefined) {
       event.preventDefault();
-      selectCell(destination, true);
+      select(destination, true);
     } else if (/^[1-9]$/.test(event.key) || event.key === "Backspace" || event.key === "Delete") {
       event.preventDefault();
       enterDigit(Number(event.key) || 0);
     }
   }
 
-  function begin(action: RoundAction) {
-    const nextIndex = action === "next"
-      ? (round.puzzleIndex + 1) % PUZZLES.length
-      : round.puzzleIndex;
-    const next = startRound(nextIndex);
-    focusAfterChange.current = true;
-    setRound(next);
-    setActive(next.clues.indexOf(0));
-    setFeedback(action === "next" ? "Fresh puzzle." : "Puzzle restarted.");
-  }
-
-  function requestRound(action: RoundAction, event: MouseEvent<HTMLButtonElement>) {
-    if (hasProgress && !solved) {
-      openerRef.current = event.currentTarget;
+  function requestRound(action: Action, start: () => Promise<void>) {
+    if (round.history.length) {
       setPending(action);
+      dialog.current?.showModal();
     } else {
-      begin(action);
+      advance.current = action === "next";
+      void start();
     }
   }
 
   return (
-    <section
-      className={cn(styles.arcade, zoom && styles.zoomed, "mx-auto max-w-2xl")}
-      aria-labelledby="sudoku-title"
+    <Arcade
+      game="sudoku"
+      title="Sudoku"
+      background={<SakuraLake />}
+      score={score}
+      playing={playing && !solved}
+      finished={solved}
+      moves={moves}
+      guide={GUIDE}
+      onStart={() => begin(solved || advance.current)}
+      onRestart={() => begin(false)}
+      onPause={() => {
+        dialog.current?.close();
+        setPlaying(false);
+      }}
+      onResume={resume}
+      endTitle="Puzzle solved"
+      result={`${score} points${score === 1000 ? " · Perfect accuracy" : ""}`}
+      again="Next puzzle"
+      replay="Replay puzzle"
     >
-      <header className={styles.heading}>
-        <h1 id="sudoku-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          Sudoku
-        </h1>
-        <span className={styles.label}>ASTRAA ARCADE</span>
-      </header>
-
-      <div className={styles.sheet}>
-        <div className={styles.strip}>
-          <span>
-            PUZZLE <b>{twoDigits(round.puzzleIndex + 1)}</b> / {twoDigits(PUZZLES.length)}
-          </span>
-          <span className={styles.progress}>
-            {solved ? <><Check aria-hidden="true" /> Solved</> : `${empty} open`}
-          </span>
-        </div>
-        {zoom && (
-          <div className={styles.zoomBar}>
-            <p className={styles.label}>Box {box + 1} / 9</p>
-            <div className={styles.steps} role="group" aria-label="Step between cells">
-              {STEPS.map(([direction, Icon]) => {
-                const destination = navigationTarget(active, `Arrow${direction}`) ?? active;
+      {({ active, start }) => (
+        <div className={styles.game} data-zoom={zoom} onKeyDown={active ? onKey : undefined}>
+          <div className={styles.sheet}>
+            <div
+              ref={grid}
+              className={styles.grid}
+              role="grid"
+              aria-label={zoom ? `Sudoku, zoomed box ${box + 1} of 9` : "Sudoku board"}
+              aria-describedby="sudoku-rules"
+              aria-rowcount={SIZE}
+              aria-colcount={SIZE}
+              aria-readonly={solved}
+            >
+              {Array.from({ length: visibleSize }, (_, offsetRow) => {
+                const r = startRow + offsetRow;
                 return (
-                  <Button
-                    key={direction}
-                    type="button"
-                    variant="outline"
-                    className={styles.control}
-                    aria-label={`Move ${direction.toLowerCase()}`}
-                    aria-disabled={destination === active}
-                    onClick={() => {
-                      if (destination !== active) selectCell(destination, false);
-                    }}
-                  >
-                    <Icon aria-hidden="true" />
-                  </Button>
+                  <div key={r} className={styles.row} role="row" aria-rowindex={r + 1}>
+                    {Array.from({ length: visibleSize }, (_, offsetColumn) => {
+                      const c = startColumn + offsetColumn;
+                      const index = r * SIZE + c;
+                      const digit = round.cells[index];
+                      const fixed = Boolean(round.clues[index]);
+                      const invalid = conflicts.has(index);
+                      const current = index === selected;
+                      return (
+                        <div
+                          key={c}
+                          role="gridcell"
+                          aria-colindex={c + 1}
+                          aria-readonly={fixed || solved}
+                          aria-selected={current}
+                          aria-invalid={invalid || undefined}
+                          aria-label={`Row ${r + 1}, column ${c + 1}, ${digit || "empty"}`
+                            + (fixed ? ", clue" : "") + (invalid ? ", duplicate" : "")}
+                          tabIndex={current ? 0 : -1}
+                          data-index={index}
+                          data-clue={fixed || undefined}
+                          data-context={r === row || c === column || undefined}
+                          data-match={!!digit && digit === value || undefined}
+                          className={styles.cell}
+                          onFocus={() => { if (!current) select(index); }}
+                          onClick={(event) => {
+                            select(index);
+                            event.currentTarget.focus({ preventScroll: true });
+                          }}
+                        >
+                          <span key={digit} aria-hidden="true">{digit || ""}</span>
+                          {invalid && <span className={styles.marker} aria-hidden="true">!</span>}
+                        </div>
+                      );
+                    })}
+                  </div>
                 );
               })}
             </div>
           </div>
-        )}
-        <div
-          ref={gridRef}
-          className={cn(styles.grid, zoom && styles.zoomGrid)}
-          role="grid"
-          aria-label={zoom ? `Sudoku, zoomed box ${box + 1} of 9` : "Sudoku board"}
-          aria-describedby="sudoku-rules"
-          aria-rowcount={SIZE}
-          aria-colcount={SIZE}
-          aria-readonly={solved}
-          onKeyDown={onGridKey}
-        >
-          {Array.from({ length: visibleSize }, (_, offsetRow) => {
-            const r = startRow + offsetRow;
-            return (
-              <div key={r} className={styles.row} role="row" aria-rowindex={r + 1}>
-                {Array.from({ length: visibleSize }, (_, offsetColumn) => {
-                  const c = startColumn + offsetColumn;
-                  const index = r * SIZE + c;
-                  const digit = round.cells[index];
-                  const fixed = Boolean(round.clues[index]);
-                  const invalid = conflicts.has(index);
-                  const selected = index === active;
-                  return (
-                    <div
-                      key={c}
-                      role="gridcell"
-                      aria-colindex={c + 1}
-                      aria-readonly={fixed || solved}
-                      aria-selected={selected}
-                      aria-invalid={invalid || undefined}
-                      aria-label={`Row ${r + 1}, column ${c + 1}, ${digit || "empty"}`
-                        + (fixed ? ", clue" : "") + (invalid ? ", duplicate" : "")}
-                      tabIndex={selected ? 0 : -1}
-                      data-index={index}
-                      data-clue={fixed || undefined}
-                      data-context={r === row || c === column || undefined}
-                      data-conflict={invalid || undefined}
-                      className={styles.cell}
-                      onFocus={() => {
-                        if (!selected) selectCell(index, false);
-                      }}
-                      onClick={(event) => {
-                        selectCell(index, false);
-                        event.currentTarget.focus({ preventScroll: true });
-                      }}
-                    >
-                      <span aria-hidden="true">{digit || ""}</span>
-                      {invalid && <span className={styles.marker} aria-hidden="true">!</span>}
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
-      </div>
 
-      <div className={styles.desk}>
-        <div className={styles.selection} role="status" aria-atomic="true">
-          {solved ? (
-            <strong>Puzzle solved.</strong>
-          ) : (
-            <div>
-              <span className={styles.label} title={`Row ${row + 1}, column ${column + 1}`}>
-                <span className="sr-only">{`Row ${row + 1}, column ${column + 1}. `}</span>
-                <span aria-hidden="true">R{row + 1} / C{column + 1}</span>
-              </span>
-              <strong>{cellSummary}</strong>
+          {zoom && (
+            <div className={styles.steps} role="group" aria-label="Step between cells">
+              <span>Box {box + 1} / 9</span>
+              {STEPS.map(([direction, Icon]) => {
+                const target = navigationTarget(selected, `Arrow${direction}`) ?? selected;
+                return (
+                  <button
+                    key={direction}
+                    aria-label={`Move ${direction.toLowerCase()}`}
+                    aria-disabled={target === selected}
+                    onClick={() => select(target)}
+                  >
+                    <Icon aria-hidden="true" />
+                  </button>
+                );
+              })}
             </div>
           )}
-          {conflicts.size > 0 && (
-            <span className={styles.warning}>{conflicts.size} flagged</span>
-          )}
-        </div>
 
-        {solved ? (
-          <Button
-            ref={replayRef}
-            className={cn(styles.control, styles.replay)}
-            type="button"
-            onClick={() => begin("next")}
-          >
-            Play again
-          </Button>
-        ) : (
-          <div className={styles.pad} role="group" aria-label="Sudoku digit pad">
-            {DIGITS.map((digit) => (
-              <Button
-                key={digit}
-                type="button"
-                variant="outline"
-                className={cn(styles.control, styles.digit)}
-                aria-label={`Enter ${digit}`}
-                onClick={() => enterDigit(digit)}
-              >
-                {digit}
-              </Button>
-            ))}
-            <Button
-              type="button"
-              variant="outline"
-              className={styles.control}
+          <div className={styles.desk}>
+            <div className={styles.strip}>
+              <Flower2 aria-hidden="true" />
+              <span>
+                Puzzle {round.puzzleIndex + 1} / {PUZZLES.length}
+                {zoom && <span className={styles.smallBox}> · Box {box + 1}</span>}
+              </span>
+              <strong>{empty} open</strong>
+            </div>
+            <div className={styles.selection} role="status" aria-atomic="true">
+              <span aria-label={`Row ${row + 1}, column ${column + 1}`}>
+                R{row + 1} · C{column + 1}
+              </span>
+              <span>{summary}</span>
+              {conflicts.size > 0 && <b>{conflicts.size} flagged</b>}
+            </div>
+            <div className={styles.pad} role="group" aria-label="Sudoku digit pad">
+              {DIGITS.map((digit) => (
+                <button
+                  key={digit}
+                  className={styles.digit}
+                  aria-label={`Enter ${digit}`}
+                  onClick={() => enterDigit(digit)}
+                >
+                  {digit}
+                </button>
+              ))}
+            </div>
+            <button
+              className={styles.erase}
               aria-label="Erase digit"
+              title="Erase digit (Delete)"
               onClick={() => enterDigit(0)}
             >
-              Erase
-            </Button>
+              <Eraser aria-hidden="true" /><span>Erase</span>
+            </button>
+            <div className={styles.actions} role="group" aria-label="Puzzle actions">
+              <button
+                aria-label="Undo"
+                aria-disabled={!round.history.length}
+                title="Undo (Ctrl+Z or Command+Z)"
+                onClick={() => undo()}
+              >
+                <Undo2 aria-hidden="true" /><span>Undo</span>
+              </button>
+              <button
+                aria-label={zoom ? "Show full grid" : "Zoom into selected box"}
+                title={zoom ? "Show full grid" : "Zoom into selected box"}
+                onClick={() => {
+                  setZoom(!zoom);
+                  setFeedback("");
+                }}
+              >
+                {zoom ? <ZoomOut aria-hidden="true" /> : <ZoomIn aria-hidden="true" />}
+                <span>{zoom ? "Full grid" : "Zoom"}</span>
+              </button>
+              <button
+                aria-label="Restart"
+                title="Restart"
+                onClick={() => requestRound("restart", start)}
+              >
+                <RotateCcw aria-hidden="true" /><span>Restart</span>
+              </button>
+              <button
+                aria-label="Next puzzle"
+                title="Next puzzle"
+                onClick={() => requestRound("next", start)}
+              >
+                <ChevronLast aria-hidden="true" /><span>Next</span>
+              </button>
+            </div>
+            <p id="sudoku-rules" className={styles.rules}>
+              Bold clues stay fixed. <b>!</b> marks repeats. Use arrows, digits and Delete.
+            </p>
           </div>
-        )}
-
-        <div className={styles.actions} role="group" aria-label="Puzzle actions">
-          {!solved && (
-            <Button
-              type="button"
-              variant="ghost"
-              className={styles.control}
-              aria-disabled={round.history.length === 0}
-              title="Undo (Ctrl+Z or Command+Z on the board)"
-              onClick={() => undo(false)}
-            >
-              Undo
-            </Button>
-          )}
-          <Button
-            type="button"
-            variant="ghost"
-            className={styles.control}
-            aria-label={zoom ? "Show full grid" : "Zoom into selected box"}
-            onClick={() => {
-              setZoom(!zoom);
-              setFeedback("");
-            }}
-          >
-            {zoom ? "Full grid" : "Zoom"}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            className={styles.control}
-            onClick={(event) => requestRound("restart", event)}
-          >
-            Restart
-          </Button>
-          {!solved && (
-            <Button
-              type="button"
-              variant="ghost"
-              className={styles.control}
-              aria-label="Next puzzle"
-              onClick={(event) => requestRound("next", event)}
-            >
-              Next
-            </Button>
-          )}
+          <dialog className={styles.dialog} ref={dialog} aria-labelledby="sudoku-question">
+            <h2 id="sudoku-question">
+              {pending === "next" ? "Move to the next puzzle?" : "Restart this puzzle?"}
+            </h2>
+            <p>Your entries and undo history for this puzzle will be cleared.</p>
+            <div>
+              <button onClick={() => dialog.current?.close()}>Keep playing</button>
+              <button onClick={() => {
+                dialog.current?.close();
+                advance.current = pending === "next";
+                void start();
+              }}>
+                {pending === "next" ? "Next puzzle" : "Restart puzzle"}
+              </button>
+            </div>
+          </dialog>
         </div>
-        <p id="sudoku-rules" className={styles.rules}>
-          Use 1–9 once in each row, column and box. Bold clues stay fixed;{" "}
-          <b>!</b> marks repeats. Tap or use arrows, digits and Delete. Zoom for larger cells.
-        </p>
-      </div>
-
-      <AlertDialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
-        <AlertDialogContent
-          className={styles.dialog}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            openerRef.current?.focus();
-          }}
-        >
-          <AlertDialogTitle>
-            {pending === "next" ? "Move to the next puzzle?" : "Restart this puzzle?"}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            Your entries and undo history for this puzzle will be cleared.
-          </AlertDialogDescription>
-          <div className={styles.confirmActions}>
-            <AlertDialogCancel className={styles.control}>Keep playing</AlertDialogCancel>
-            <AlertDialogAction
-              className={styles.control}
-              onClick={() => {
-                if (!pending) return;
-                openerRef.current = null;
-                begin(pending);
-              }}
-            >
-              {pending === "next" ? "Next puzzle" : "Restart puzzle"}
-            </AlertDialogAction>
-          </div>
-        </AlertDialogContent>
-      </AlertDialog>
-    </section>
+      )}
+    </Arcade>
   );
 }

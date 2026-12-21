@@ -30,7 +30,7 @@ Server component pages render client components:
 - `components/[tool]/[tool]-client.tsx` → `"use client"` directive, contains UI logic
 - `lib/[tool]/` → pure logic, utilities, types (no React)
 
-This same pattern applies to games (`app/games/[game]/page.tsx` → `components/[game]/`), with game logic hooks in `lib/games/[game]/`.
+This same pattern applies to games (`app/(site)/arcade/[game]/page.tsx` → `components/games/`), with game logic in `lib/games/[game]/`.
 
 ### Tool & Game Registry
 
@@ -38,7 +38,7 @@ Tools are registered in `lib/tools.ts` as `ToolCategory` objects with items cont
 
 ### Terminal Flavour
 
-The site has two flavours: a terminal-style interface (the default for `/` and `/tools/*`) and the classic UI ("Legacy"); `/explore`, `/contribute`, `/privacy` and `/games` are always legacy. `proxy.ts` at the repo root (Node runtime — replaces the deleted `middleware.ts`) routes on the `astraa_flavour` cookie: with the cookie absent or not `legacy`, `/`, `/tools` and registered `/tools/<slug>` slugs are rewritten to the terminal routes while the address bar keeps the public URL; `legacy` serves `app/(site)/`. It also 308-redirects direct `/terminal*` hits to the public URL and runs the visitor counter.
+The site has two flavours: a terminal-style interface (the default for `/` and `/tools/*`) and the classic UI ("Legacy"); `/explore`, `/changelog`, `/privacy`, `/arcade` and `/contribute` are always legacy. `proxy.ts` at the repo root (Node runtime — replaces the deleted `middleware.ts`) routes on the `astraa_flavour` cookie: with the cookie absent or not `legacy`, `/`, `/tools` and registered `/tools/<slug>` slugs are rewritten to the terminal routes while the address bar keeps the public URL; `legacy` serves `app/(site)/`. It also 308-redirects direct `/terminal*` hits to the public URL and runs the visitor counter.
 
 - `app/(site)/` holds the legacy pages; `app/terminal/` the terminal shell and `[tool]` panel route (never visible in the URL). Both flavours share metadata from `lib/site-metadata.ts`, so titles/descriptions/canonicals are identical.
 - `lib/terminal/` is the pure, unit-tested command layer: `registry.ts` (command list, resolution, autocomplete, `runInput`), `parse.ts`, `commands/<name>.ts` (one file per command), `themes.ts`/`theme-css.ts` (six colour schemes + auto), `cookies.ts` (`astraa_flavour`, `astraa_term_theme`). Panels mount existing tool clients with `variant="panel"`; command history stays in memory.
@@ -184,19 +184,7 @@ export const metadata: Metadata = {
 }
 
 export default function MyToolPage() {
-  const lastUpdated = new Date().toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
-
-  return (
-    <>
-      <MyToolClient />
-      <p className="text-xs text-muted-foreground text-center mt-4">
-        Last updated: {lastUpdated}
-      </p>
-    </>
-  );
+  return <MyToolClient />;
 }
 ```
 
@@ -290,7 +278,7 @@ Before turning a design/spec into an implementation plan, walk through these che
 ### Design uniformity
 - Layout matches other tools — centered card (`max-w-2xl mx-auto`) is the default; any divergence is justified in the spec
 - Reuses `components/ui/*` primitives (Button, Card, AlertDialog, Tooltip, Toast) before introducing new ones
-- Includes heading + tagline + "All processing happens locally in your browser" line where applicable
+- Includes heading + concise tagline
 - Animations use `lib/animations/variants.ts` and `useReducedMotion()`
 - Dark/light follows `next-themes` and HSL semantic tokens (`background`, `foreground`, `primary`, `muted`, `border`)
 

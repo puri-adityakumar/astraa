@@ -82,9 +82,11 @@ export function TextView({ panel }: { panel: boolean }) {
     <div
       ref={containerRef}
       className={cn(
-        "min-h-[200px] overflow-auto rounded-md border",
-        "max-lg:[&>.cm-editor]:h-full lg:h-[60dvh] lg:min-h-[240px]",
-        panel ? "h-[calc(100dvh-20.75rem)]" : "h-[calc(100dvh-19rem)]",
+        "overflow-auto rounded-md border",
+        panel
+          ? "h-[calc(100dvh-20.75rem)] min-h-[200px] max-lg:[&>.cm-editor]:h-full"
+            + " lg:h-[60dvh] lg:min-h-[240px]"
+          : "h-[var(--json-document-height)] [&>.cm-editor]:h-full [&_.cm-content]:py-2",
       )}
     />
   );
