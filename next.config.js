@@ -3,8 +3,6 @@ const nextConfig = {
   images: { unoptimized: false },
   async redirects() {
     return [
-      // The contribute page now lives as a section on the Web home page.
-      { source: "/contribute", destination: "/#contribute", permanent: true },
       { source: "/games/:path*", destination: "/arcade/:path*", permanent: true },
     ];
   },

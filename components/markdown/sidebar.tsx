@@ -13,11 +13,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { useMarkdownEditor } from "@/lib/stores/markdown-editor";
+import { MAX_FILES, useMarkdownEditor } from "@/lib/stores/markdown-editor";
 import { IconTip } from "./icon-tip";
 import { ScrollFadeArea } from "./scroll-container";
-
-const MAX_FILES = 10;
 
 type SidebarProps = {
   onSelect: (id: string) => void;
@@ -369,7 +367,7 @@ export function Sidebar({
               Recent
             </h2>
             <span className="text-xs tabular-nums text-muted-foreground/70">
-              {files.length}/10
+              {files.length}/{MAX_FILES}
             </span>
           </div>
           <FileList onSelect={onSelect} onDelete={onDelete} />
@@ -391,7 +389,7 @@ export function Sidebar({
           >
             <SheetHeader className="border-b px-4 py-3 pr-14">
               <SheetTitle className="text-sm">
-                Recent files ({files.length}/10)
+                Recent files ({files.length}/{MAX_FILES})
               </SheetTitle>
             </SheetHeader>
             <div className="p-2">

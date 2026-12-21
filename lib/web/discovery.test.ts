@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { unstable_getResponseFromNextConfig } from "next/experimental/testing/server";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -12,8 +13,23 @@ import { SearchButton } from "@/components/command-menu";
 import { ExploreClient } from "@/components/explore/explore-client";
 import { ToolsClient } from "@/components/tools/tools-client";
 import { Footer } from "@/components/footer";
+import ContributePage from "@/app/(site)/contribute/page";
+import { terminalRewritePath } from "@/lib/terminal/flavour";
+import nextConfig from "../../next.config.js";
 
 describe("Web discovery", () => {
+  it("serves the contribution content without bouncing through the Terminal home", async () => {
+    const response = await unstable_getResponseFromNextConfig({
+      nextConfig,
+      url: "https://www.astraa.tech/contribute",
+    });
+    expect(response.headers.get("location")).toBeNull();
+    expect(terminalRewritePath("/contribute")).toBeNull();
+    const html = renderToStaticMarkup(createElement(ContributePage));
+    expect(html).toContain('id="contribute"');
+    expect(html).toContain("Getting Started");
+  });
+
   it.each([ExploreClient, ToolsClient])(
     "gives the %s route scroll target clearance for the floating bar",
     (Directory) => {

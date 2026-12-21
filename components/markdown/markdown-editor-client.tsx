@@ -22,7 +22,7 @@ import { ScrollFadeArea, forwardWheel } from "./scroll-container";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useMarkdownEditor } from "@/lib/stores/markdown-editor";
+import { MAX_FILES, useMarkdownEditor } from "@/lib/stores/markdown-editor";
 import { useToolSettings } from "@/lib/stores/tool-settings";
 import { acceptMarkdownFile } from "@/lib/markdown/file-accept";
 import { processImageDrop } from "@/lib/markdown/image-utils";
@@ -116,6 +116,20 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
     else toast(message);
   }, [dialog, toast]);
 
+  const atFileLimit = useCallback((uploadName?: string) => {
+    const saved = useMarkdownEditor.getState().files;
+    if (saved.length < MAX_FILES) return false;
+    if (uploadName && saved.some((f) => f.name.toLowerCase() === uploadName.toLowerCase())) {
+      return false;
+    }
+    notify({
+      title: `File limit reached (${MAX_FILES}/${MAX_FILES})`,
+      description: "Export a file you want to keep, then delete one to make room.",
+      variant: "destructive",
+    });
+    return true;
+  }, [notify]);
+
   const ingestFile = useCallback(
     async (raw: File) => {
       const result = await acceptMarkdownFile(raw);
@@ -123,10 +137,11 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
         notify({ title: "Couldn't load file", description: result.reason, variant: "destructive" });
         return;
       }
+      if (atFileLimit(result.name)) return;
       uploadFile(result.name, result.text);
       notify({ title: `Loaded ${result.name}` });
     },
-    [notify, uploadFile],
+    [atFileLimit, notify, uploadFile],
   );
 
   const dialogReturnFocusRef = useRef<HTMLElement | null>(null);
@@ -144,19 +159,21 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
 
   const tryIngest = useCallback(
     (raw: File) => {
-      if (dirty) {
+      if (atFileLimit(raw.name)) return;
+      if (dirty || files.some((f) => f.name.toLowerCase() === raw.name.toLowerCase())) {
         armReturnFocus();
         setPendingReplace({ file: raw });
         return;
       }
       void ingestFile(raw);
     },
-    [dirty, ingestFile, armReturnFocus],
+    [atFileLimit, dirty, files, ingestFile, armReturnFocus],
   );
 
   const onPickFile = useCallback(() => filePickerRef.current?.click(), []);
 
   const onNewFile = useCallback(() => {
+    if (atFileLimit()) return;
     if (dirty) {
       armReturnFocus();
       setPending({ kind: "new" });
@@ -164,7 +181,7 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
     }
     setFocusEditorOnMount(true);
     createFile();
-  }, [dirty, createFile, armReturnFocus]);
+  }, [atFileLimit, dirty, createFile, armReturnFocus]);
 
   useEffect(() => {
     const onDragOver = (e: DragEvent) => {
@@ -304,12 +321,12 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
       setMode("view");
     } else if (pending.kind === "delete") {
       deleteFile(pending.id);
-    } else if (pending.kind === "new") {
+    } else if (pending.kind === "new" && !atFileLimit()) {
       setFocusEditorOnMount(true);
       createFile();
     }
     setPending(null);
-  }, [pending, selectFile, setMode, deleteFile, createFile]);
+  }, [pending, selectFile, setMode, deleteFile, createFile, atFileLimit]);
 
   const confirmReplace = useCallback(() => {
     if (pendingReplace) {
@@ -346,7 +363,7 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
     save();
     focusModeButton();
   };
-  const onExportMd = () => file && exportAsMarkdown(file.name, file.content);
+  const onExportMd = () => file && exportAsMarkdown(file.name, activeText);
   const onExportHtml = () => {
     if (file && mode === "view") exportAsHtml(file.name, previewNode());
   };
@@ -412,7 +429,7 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
                     Recent
                   </h2>
                   <span className="text-xs tabular-nums text-muted-foreground/70">
-                    {files.length}/10
+                    {files.length}/{MAX_FILES}
                   </span>
                 </div>
                 <ul className="space-y-1">
@@ -492,7 +509,7 @@ export function MarkdownEditorClient({ variant = "page" }: MarkdownEditorClientP
                       Recent
                     </h2>
                     <span className="text-xs tabular-nums text-muted-foreground/70">
-                      {files.length}/10
+                      {files.length}/{MAX_FILES}
                     </span>
                   </div>
                   <ScrollFadeArea className="max-h-60">

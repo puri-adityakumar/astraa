@@ -44,7 +44,8 @@ describe.skipIf(!url)("PostgreSQL arcade rankings", () => {
     const before = await sql`SELECT count(*) FROM arcade_redemptions`;
     expect((await postScore(sql, game, { name: "TIE", score: 7 }, receipt()))?.accepted)
       .toBe(false);
-    expect((await postScore(sql, game, { name: "P13", score: 14 }, receipt()))?.accepted)
+    const collision = receipt();
+    expect((await postScore(sql, game, { name: "P13", score: 14 }, collision))?.accepted)
       .toBe(false);
     expect(await sql`SELECT count(*) FROM arcade_redemptions`).toEqual(before);
     const same = receipt();
@@ -52,6 +53,15 @@ describe.skipIf(!url)("PostgreSQL arcade rankings", () => {
       postScore(sql, game, { name: "P5", score }, same)));
     expect(results.filter((result) => result?.accepted)).toHaveLength(1);
     expect((await getLeaders(sql, game))[0]?.name).toBe("P5");
+    expect(await sql`SELECT name FROM arcade_scores WHERE game = ${game}`).toHaveLength(9);
+
+    const retry = await postScore(sql, game, { name: "SECOND", score: 14 }, collision);
+    expect(retry?.accepted).toBe(true);
+    expect(retry?.leaders).toContainEqual({ name: "P13", score: 15 });
+    expect(retry?.leaders).toContainEqual({ name: "SECOND", score: 14 });
+    expect(await postScore(sql, game, { name: "THIRD", score: 14 }, collision)).toBeNull();
+    expect(await sql`SELECT run_id FROM arcade_redemptions WHERE run_id = ${collision.uuid}`)
+      .toHaveLength(1);
     expect(await sql`SELECT name FROM arcade_scores WHERE game = ${game}`).toHaveLength(9);
   });
 });

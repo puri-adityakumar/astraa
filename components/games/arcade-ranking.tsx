@@ -149,6 +149,7 @@ export function PostScore({ ticket, moves, ranking, score }: {
   const [status, setStatus] = useState("");
   const [sending, setSending] = useState(false);
   const [posted, setPosted] = useState(false);
+  const nickname = useRef<HTMLInputElement>(null);
   if (!ticket?.id || !moves || moves.length > MAX_MOVES) {
     return <p>Practice run · not eligible for ranking</p>;
   }
@@ -171,10 +172,17 @@ export function PostScore({ ticket, moves, ranking, score }: {
           ranking.game, { name, id: ticket.id, moves },
         );
         ranking.update(leaders);
-        const index = leaders.findIndex((item) => item.name === name);
-        setStatus(accepted ? `${name} ranks #${index + 1}` :
-          index === -1 ? "Outside the top 9 this time." : "That nickname has an equal or better score.");
-        setPosted(true);
+        if (accepted) {
+          const index = leaders.findIndex((item) => item.name === name);
+          setStatus(`${name} ranks #${index + 1}`);
+          setPosted(true);
+        } else if (qualifies(leaders, score)) {
+          setStatus("That name has an equal or better score. Try another nickname.");
+          nickname.current?.select();
+        } else {
+          setStatus("Outside the top 9 this time.");
+          setPosted(true);
+        }
       } catch {
         setStatus("Couldn’t post. Runs expire after one hour.");
       } finally {
@@ -183,7 +191,7 @@ export function PostScore({ ticket, moves, ranking, score }: {
     }}>
       {!posted && (
         <div className="flex gap-2">
-          <input name="name" maxLength={12} placeholder="Nickname" required
+          <input ref={nickname} name="name" maxLength={12} placeholder="Nickname" required
             aria-label="Public nickname" autoComplete="off" spellCheck={false} />
           <button className={styles.secondary} disabled={sending}>
             {sending ? "Posting…" : "Post score"}

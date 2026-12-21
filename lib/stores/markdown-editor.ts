@@ -29,7 +29,7 @@ export type MarkdownEditorState = {
   toggleSidebar: () => void;
 };
 
-const MAX_FILES = 10;
+export const MAX_FILES = 10;
 
 const newId = (): string =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -83,8 +83,9 @@ export const useMarkdownEditor = create<MarkdownEditorState>()(
       },
 
       createFile: (name, content = "") => {
-        const now = Date.now();
         const { files } = get();
+        if (files.length >= MAX_FILES) return;
+        const now = Date.now();
         const existingLower = new Set(files.map((f) => f.name.toLowerCase()));
         let resolvedName = name?.trim() || "untitled.md";
         if (!name) {
@@ -101,8 +102,7 @@ export const useMarkdownEditor = create<MarkdownEditorState>()(
           uploadedAt: now,
           updatedAt: now,
         };
-        const next = [entry, ...files].slice(0, MAX_FILES);
-        set({ files: next, currentId: entry.id, mode: "edit", draft: content });
+        set({ files: [entry, ...files], currentId: entry.id, mode: "edit", draft: content });
       },
 
       selectFile: (id) => {
