@@ -70,7 +70,7 @@ export function CommandMenu({ launcher, onClose }: CommandMenuProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const { categories } = useTools();
-  const groups = [...categories, { name: "Games", items: games }];
+  const groups = [...categories, { name: "Arcade", items: games }];
 
   const select = (item: Tool) => {
     if (item.comingSoon) return;
@@ -96,7 +96,7 @@ export function CommandMenu({ launcher, onClose }: CommandMenuProps) {
       <CommandInput
         className="min-w-0 text-base"
         aria-label="Search tools and games"
-        placeholder="Search tools and games..."
+        placeholder="Search tools and the Arcade..."
         value={query}
         onValueChange={setQuery}
       />
@@ -112,6 +112,7 @@ export function CommandMenu({ launcher, onClose }: CommandMenuProps) {
               <CommandItem
                 key={item.path}
                 value={`${item.name} ${item.description}`}
+                keywords={items === games ? ["Arcade", "games"] : []}
                 onSelect={() => select(item)}
                 disabled={Boolean(item.comingSoon)}
                 className={cn(

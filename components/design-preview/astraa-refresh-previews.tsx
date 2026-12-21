@@ -53,7 +53,7 @@ function PreviewShell({ children, pageLabel }: { children: React.ReactNode; page
             <span className="rounded-md bg-info/10 px-3 py-2 text-sm font-medium text-info">
               Tools
             </span>
-            <span className="px-3 py-2 text-sm text-muted-foreground">Games</span>
+            <span className="px-3 py-2 text-sm text-muted-foreground">Arcade</span>
             <span className="px-3 py-2 text-sm text-muted-foreground">Docs</span>
           </nav>
           <div className="ml-auto flex items-center gap-2">

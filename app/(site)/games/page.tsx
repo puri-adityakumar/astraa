@@ -4,22 +4,22 @@ import { GamesClient } from "@/components/games/games-client";
 
 const hasShippedGames = availableGames().length > 0;
 const description = hasShippedGames
-  ? "Play free browser games on Astraa with keyboard or touch. No downloads required."
-  : "Astraa’s collection of browser games is in the works.";
+  ? "Play free games and puzzles in the Astraa Arcade with keyboard or touch. No downloads required."
+  : "The Astraa Arcade is in the works.";
 
 export const metadata: Metadata = {
-  title: "Games",
+  title: "Arcade",
   description,
-  keywords: ["browser games", "online games", "free games"],
+  keywords: ["Astraa Arcade", "browser games", "online games", "free games"],
   openGraph: {
-    title: "Games",
+    title: "Arcade",
     description,
     url: "/games",
     images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
     card: "summary",
-    title: "Games",
+    title: "Arcade",
     description,
   },
   alternates: { canonical: "/games" },

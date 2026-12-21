@@ -33,7 +33,7 @@ export function ExploreClient() {
       <section className="space-y-4 sm:space-y-6">
         <div className="flex items-center gap-2 px-4">
           <Gamepad2 className="h-5 w-5 sm:h-6 sm:w-6" />
-          <h2 className="text-fluid-2xl font-semibold">Games</h2>
+          <h2 className="text-fluid-2xl font-semibold">Arcade</h2>
           <span className="text-muted-foreground text-sm">
             ({games.length})
           </span>
