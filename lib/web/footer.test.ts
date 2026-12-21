@@ -8,20 +8,20 @@ describe("footerVariant", () => {
       "/",
       "/explore",
       "/tools",
-      "/games",
+      "/arcade",
       "/changelog",
       "/privacy",
     ]);
   });
 
-  it.each(["/", "/explore", "/tools", "/games", "/changelog", "/privacy"])(
+  it.each(["/", "/explore", "/tools", "/arcade", "/changelog", "/privacy"])(
     "returns full on %s",
     (path) => {
       expect(footerVariant(path)).toBe("full");
     },
   );
 
-  it.each(["/explore/", "/tools/", "/games//", "/changelog/", "/privacy/", "//"])(
+  it.each(["/explore/", "/tools/", "/arcade//", "/changelog/", "/privacy/", "//"])(
     "normalizes the trailing slash in %s",
     (path) => {
       expect(footerVariant(path)).toBe("full");
@@ -35,7 +35,7 @@ describe("footerVariant", () => {
     },
   );
 
-  it.each(["/games/snake", "/games/pacman", "/games/word-search", "/games/snake/"])(
+  it.each(["/arcade/snake", "/arcade/pacman", "/arcade/word-search", "/arcade/snake/"])(
     "returns compact on the game route %s",
     (path) => {
       expect(footerVariant(path)).toBe("compact");
@@ -54,7 +54,7 @@ describe("footerVariant", () => {
     "/Tools",
     "/tools?x=1",
     "/tools/password/extra",
-    "/games/snake/extra",
+    "/arcade/snake/extra",
   ])("returns null on the unmatched route %s", (path) => {
     expect(footerVariant(path)).toBeNull();
   });

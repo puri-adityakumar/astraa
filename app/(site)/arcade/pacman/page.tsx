@@ -7,18 +7,18 @@ export const metadata: Metadata = {
   description:
     "Unfold a field map, light three beacons, and find the exit in Wayfinder, "
     + "an original untimed Astraa maze game for keyboard or touch.",
-  robots: gameRobots("/games/pacman"),
+  robots: gameRobots("/arcade/pacman"),
   openGraph: {
     title: "Wayfinder",
     description: "Light three beacons and find your way out of an original field-map maze.",
-    url: "/games/pacman",
+    url: "/arcade/pacman",
   },
   twitter: {
     card: "summary",
     title: "Wayfinder",
     description: "Light three beacons and find your way out of an original field-map maze.",
   },
-  alternates: { canonical: "/games/pacman" },
+  alternates: { canonical: "/arcade/pacman" },
 };
 
 export default function WayfinderPage() {

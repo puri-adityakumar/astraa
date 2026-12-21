@@ -232,7 +232,7 @@ server-only variables in `.env.local` or your deployment secret store, then rest
   Keep it consistent across replicas. Rotating it invalidates outstanding tickets.
 
 `/api/games/{game}` accepts `snake`, `dino`, `wayfinder`, `memory`, `sudoku` and
-`word-search`. The legacy `/games/pacman` page uses the `wayfinder` leaderboard.
+`word-search`. The `/arcade/pacman` page uses the `wayfinder` leaderboard.
 
 - GET: returns up to nine `{name, score}` entries descending, oldest first on ties.
   Each instance caches a board for at most 15 seconds and clears it after a post.

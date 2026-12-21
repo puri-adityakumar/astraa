@@ -68,6 +68,8 @@ describe("terminalRewritePath", () => {
       "/privacy",
       "/games",
       "/games/chess",
+      "/arcade",
+      "/arcade/snake",
       "/tool",
       "/toolsfoo",
       "/tools/ Calculator",
@@ -104,7 +106,7 @@ describe("isTerminalCapablePath", () => {
     expect(isTerminalCapablePath("/tools/nope")).toBe(false);
   });
 
-  it.each(["/explore", "/privacy", "/games", "/games/chess"])(
+  it.each(["/explore", "/privacy", "/games", "/games/chess", "/arcade", "/arcade/snake"])(
     "rejects the always-legacy route %s",
     (path) => {
       expect(isTerminalCapablePath(path)).toBe(false);

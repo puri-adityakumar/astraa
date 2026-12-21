@@ -7,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Play Snake in your browser with arrow keys or touch controls. " +
     "Eat diamonds to grow, avoid collisions, and see how much of the board you can fill.",
-  robots: gameRobots("/games/snake"),
+  robots: gameRobots("/arcade/snake"),
   openGraph: {
     title: "Snake",
     description: "Steer, collect diamonds, and fill the board. Play with keyboard or touch.",
-    url: "/games/snake",
+    url: "/arcade/snake",
   },
-  alternates: { canonical: "/games/snake" },
+  alternates: { canonical: "/arcade/snake" },
 };
 
 export default function SnakePage() {

@@ -4,12 +4,12 @@ export const FOOTER_ROUTES: readonly string[] = [
   "/",
   "/explore",
   "/tools",
-  "/games",
+  "/arcade",
   "/changelog",
   "/privacy",
 ];
 
-const COMPACT_FOOTER_RE = /^\/(?:tools|games)\/[^/?#]+$/;
+const COMPACT_FOOTER_RE = /^\/(?:tools|arcade)\/[^/?#]+$/;
 
 function normalizePath(pathname: string): string {
   const trimmed = pathname.replace(/\/+$/, "");

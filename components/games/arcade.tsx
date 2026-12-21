@@ -221,7 +221,7 @@ export function Arcade({
       <h1 className="sr-only">{title}</h1>
       <div className={snake ? styles.layout : styles.arcade}>
         <header className={styles.hud}>
-          <a href="/games" aria-label="Back to Arcade" title="Arcade" className={styles.icon}>
+          <a href="/arcade" aria-label="Back to Arcade" title="Arcade" className={styles.icon}>
             <ChevronLeft size={20} /><span>Arcade</span>
           </a>
           <TopNine ranking={ranking} pause={pause} score={score} best={best} />

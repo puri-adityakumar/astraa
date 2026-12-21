@@ -36,8 +36,9 @@ function restoreLauncher(): void {
 
 function foldoutHref(path: string): string | null {
   const [, section, slug] = path.split("/");
-  if (!slug || (section !== "tools" && section !== "games")) return null;
-  return `/assets/foldout/${section}.svg#${slug}`;
+  if (!slug || (section !== "tools" && section !== "arcade")) return null;
+  const sprite = section === "arcade" ? "games" : "tools";
+  return `/assets/foldout/${sprite}.svg#${slug}`;
 }
 
 function Illustration({ item, animated }: { item: ContentItem; animated: boolean }) {

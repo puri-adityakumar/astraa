@@ -30,7 +30,7 @@ Server component pages render client components:
 - `components/[tool]/[tool]-client.tsx` → `"use client"` directive, contains UI logic
 - `lib/[tool]/` → pure logic, utilities, types (no React)
 
-This same pattern applies to games (`app/games/[game]/page.tsx` → `components/[game]/`), with game logic hooks in `lib/games/[game]/`.
+This same pattern applies to games (`app/(site)/arcade/[game]/page.tsx` → `components/games/`), with game logic in `lib/games/[game]/`.
 
 ### Tool & Game Registry
 
@@ -38,7 +38,7 @@ Tools are registered in `lib/tools.ts` as `ToolCategory` objects with items cont
 
 ### Terminal Flavour
 
-The site has two flavours: a terminal-style interface (the default for `/` and `/tools/*`) and the classic UI ("Legacy"); `/explore`, `/changelog`, `/privacy` and `/games` are always legacy; the old `/contribute` page is now the `#contribute` section of the legacy home and `/contribute` 308-redirects to `/#contribute`. `proxy.ts` at the repo root (Node runtime — replaces the deleted `middleware.ts`) routes on the `astraa_flavour` cookie: with the cookie absent or not `legacy`, `/`, `/tools` and registered `/tools/<slug>` slugs are rewritten to the terminal routes while the address bar keeps the public URL; `legacy` serves `app/(site)/`. It also 308-redirects direct `/terminal*` hits to the public URL and runs the visitor counter.
+The site has two flavours: a terminal-style interface (the default for `/` and `/tools/*`) and the classic UI ("Legacy"); `/explore`, `/changelog`, `/privacy` and `/arcade` are always legacy; the old `/contribute` page is now the `#contribute` section of the legacy home and `/contribute` 308-redirects to `/#contribute`. `proxy.ts` at the repo root (Node runtime — replaces the deleted `middleware.ts`) routes on the `astraa_flavour` cookie: with the cookie absent or not `legacy`, `/`, `/tools` and registered `/tools/<slug>` slugs are rewritten to the terminal routes while the address bar keeps the public URL; `legacy` serves `app/(site)/`. It also 308-redirects direct `/terminal*` hits to the public URL and runs the visitor counter.
 
 - `app/(site)/` holds the legacy pages; `app/terminal/` the terminal shell and `[tool]` panel route (never visible in the URL). Both flavours share metadata from `lib/site-metadata.ts`, so titles/descriptions/canonicals are identical.
 - `lib/terminal/` is the pure, unit-tested command layer: `registry.ts` (command list, resolution, autocomplete, `runInput`), `parse.ts`, `commands/<name>.ts` (one file per command), `themes.ts`/`theme-css.ts` (six colour schemes + auto), `cookies.ts` (`astraa_flavour`, `astraa_term_theme`). Panels mount existing tool clients with `variant="panel"`; command history stays in memory.

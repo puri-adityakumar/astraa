@@ -32,7 +32,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const catalogueEntry: MetadataRoute.Sitemap = gameEntries.length
     ? [
         {
-          url: `${BASE_URL}/games`,
+          url: `${BASE_URL}/arcade`,
           lastModified: new Date(),
           changeFrequency: "weekly",
           priority: 0.8,

@@ -7,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Guide Pip over survey markers in Dino Jump, Astraa’s local browser runner. "
     + "Play with touch or keyboard and see how far you can get.",
-  robots: gameRobots("/games/dino"),
+  robots: gameRobots("/arcade/dino"),
   openGraph: {
     title: "Dino Jump",
     description: "Hop over survey markers in Astraa’s local browser runner.",
-    url: "/games/dino",
+    url: "/arcade/dino",
   },
-  alternates: { canonical: "/games/dino" },
+  alternates: { canonical: "/arcade/dino" },
 };
 
 export default function DinoPage() {

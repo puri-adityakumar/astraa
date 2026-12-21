@@ -21,7 +21,7 @@ astraa/
 │   │   ├── page.tsx          # Landing page
 │   │   ├── tools/            # Tool pages (password, hash, currency, text, image,
 │   │   │                     #   units, calculator, json, sql, music, …)
-│   │   ├── games/            # Game pages (including Wayfinder at /games/pacman)
+│   │   ├── arcade/           # Game pages (including Wayfinder at /arcade/pacman)
 │   │   ├── explore/          # Activity feed
 │   │   └── privacy/          # Privacy policy
 │   ├── terminal/             # Terminal flavour (default; never visible in the URL)
@@ -471,12 +471,12 @@ export function processData(input: string): Result {
 ### Making a Game Discoverable
 
 The six playable games are Snake, Dino Jump, Memory, Sudoku, Word Search and Wayfinder.
-Wayfinder uses `/games/pacman` only as a compatibility URL. Dino’s optional external
+Wayfinder uses `/arcade/pacman` only as a compatibility URL. Dino’s optional external
 handoff requires a separate action; the game itself plays locally.
 
 - Verify the direct Web route with both interface preferences. Clear only its specific
   `WorkInProgress` boundary and `comingSoon` flag once the behaviour is verified.
-- Use the shared `lib/games.ts` row for the Games index, Explore, Web search and Terminal
+- Use the shared `lib/games.ts` row for the Arcade index, Explore, Web search and Terminal
   desktop rail and touch drawer. Games stay links to Web routes, not Terminal commands
   or panels. Back should restore the launching Web card or active Terminal workspace,
   without changing the saved interface.

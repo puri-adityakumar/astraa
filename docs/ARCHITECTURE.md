@@ -53,7 +53,7 @@ app/
 │   ├── page.tsx            # Landing page
 │   ├── tools/              # Tool pages (password, hash, currency, text, image,
 │   │                       #   units, calculator, json, sql, music, …)
-│   ├── games/              # Game pages (including Wayfinder at /games/pacman)
+│   ├── arcade/             # Game pages (including Wayfinder at /arcade/pacman)
 │   ├── explore/            # Activity feed
 │   ├── changelog/          # Release notes rendered from CHANGELOG.md
 │   └── privacy/            # Privacy policy
@@ -106,7 +106,7 @@ graph LR
     subgraph Public["Public Routes"]
         Home["/"]
         Tools["/tools"]
-        Games["/games"]
+        Games["/arcade"]
         Explore["/explore"]
         Changelog["/changelog"]
         Privacy["/privacy"]
@@ -126,12 +126,12 @@ graph LR
     end
 
     subgraph Game["Game Routes"]
-        Snake["/games/snake"]
-        Memory["/games/memory"]
-        Dino["/games/dino"]
-        Wayfinder["Wayfinder · /games/pacman"]
-        Sudoku["/games/sudoku"]
-        WordSearch["/games/word-search"]
+        Snake["/arcade/snake"]
+        Memory["/arcade/memory"]
+        Dino["/arcade/dino"]
+        Wayfinder["Wayfinder · /arcade/pacman"]
+        Sudoku["/arcade/sudoku"]
+        WordSearch["/arcade/word-search"]
     end
 
     Home --> Tools
@@ -141,6 +141,9 @@ graph LR
 ```
 
 **No authentication required** - all routes are public.
+
+`next.config.js` permanently redirects `/games` and its subpaths to `/arcade`,
+preserving each game slug. Leaderboards still use `/api/games/{game}`.
 
 ### Proxy
 

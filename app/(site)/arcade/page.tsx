@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Arcade",
     description,
-    url: "/games",
+    url: "/arcade",
     images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     title: "Arcade",
     description,
   },
-  alternates: { canonical: "/games" },
+  alternates: { canonical: "/arcade" },
   ...(indexableGames().length > 0 ? {} : { robots: { index: false, follow: true } }),
 };
 
