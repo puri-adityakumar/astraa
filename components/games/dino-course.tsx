@@ -1,98 +1,164 @@
-import { COURSE } from "@/lib/games/dino/game";
-import type { GameState, Obstacle } from "@/lib/games/dino/types";
+import type { RefObject } from "react";
+import { ArrowUp } from "lucide-react";
 
-const ticks = Array.from({ length: 16 }, (_, i) => i * 40 - 20);
+import { useReducedMotion } from "@/lib/animations/hooks";
+import { COURSE } from "@/lib/games/dino/game";
+import { useDinoClock } from "@/lib/games/dino/useDinoGame";
+import type { GameState, Obstacle } from "@/lib/games/dino/types";
+import { SAGUARO } from "./dino-basin";
+import styles from "./dino.module.css";
+
+const artwork = (
+  <defs>
+    <g id="pip-ridge" fill="#351b38">
+      <path d={SAGUARO} transform="translate(156 0) scale(.32)" />
+      <path d={SAGUARO} transform="translate(170 0) scale(-.2 .2)" />
+      <path d={SAGUARO} transform="translate(386 0) scale(-.39 .39)" />
+      <path d={SAGUARO} transform="translate(402 0) scale(.14)" />
+      <path d="M128 0l18-6 25 1 24 5ZM247 0l9-5 11-1 7 6ZM359 0l15-7 30 2 28 5Z" />
+    </g>
+    <radialGradient id="pip-skin" cx=".64" cy=".24" r=".8">
+      <stop stopColor="#bbff9e" />
+      <stop offset=".5" stopColor="#46e1ad" />
+      <stop offset="1" stopColor="#078c89" />
+    </radialGradient>
+    <linearGradient id="pip-scarf" x2="0" y2="1">
+      <stop stopColor="#ffcf46" />
+      <stop offset=".44" stopColor="#ff6937" />
+      <stop offset="1" stopColor="#c21945" />
+    </linearGradient>
+    <linearGradient id="pip-steel">
+      <stop stopColor="#644968" />
+      <stop offset=".25" stopColor="#fff9dc" />
+      <stop offset=".7" stopColor="#ad7f83" />
+      <stop offset="1" stopColor="#36213c" />
+    </linearGradient>
+    <radialGradient id="pip-beacon">
+      <stop stopColor="#fffffe" />
+      <stop offset=".4" stopColor="#ffe164" />
+      <stop offset="1" stopColor="#ff401c" />
+    </radialGradient>
+    <g id="pip-body" strokeLinejoin="round" stroke="#122340" strokeWidth="1.65">
+      <path d="M9-17Q-10-9-20-32Q-17-5 12-9" fill="url(#pip-skin)" />
+      <path d="M5-28Q-4-30-6-36L4-39Q-4-43-4-49L9-47Q5-55 10-59L20-54
+        Q23-62 30-59L29-49" fill="url(#pip-scarf)" />
+      <path d="M12-38Q-1-28 1-18C5-3 27-4 31-15Q34-28 27-35Z" fill="url(#pip-skin)" />
+      <path d="M19-23C12-20 13-7 24-11Q34-15 28-26Z" fill="#ffefae" stroke="none" />
+      <path d="M4-29Q-6-37-19-33L-14-29-20-24Q-10-27 3-24Z" fill="url(#pip-scarf)" />
+      <path d="M4-32Q12-29 29-32L32-25Q19-21 3-25Z" fill="url(#pip-scarf)" />
+      <path d="M3-34Q0-43 8-50Q14-57 28-54Q35-53 36-45Q46-44 43-35
+        Q41-27 24-28L11-29Q5-30 3-34" fill="url(#pip-skin)" />
+      <path d="M18-34Q34-32 42-37Q43-28 28-29L21-30Z" fill="#fff0af" stroke="none" />
+      <path d="M19-35Q28-31 38-34" fill="none" strokeLinecap="round" />
+      <path d="M16-20Q21-15 26-20Q29-20 29-17Q20-9 14-15"
+        fill="url(#pip-skin)" strokeLinecap="round" />
+      <g stroke="none">
+        <ellipse cx="23" cy="-43" rx="5.4" ry="6.7" fill="#fffde0" />
+        <ellipse cx="25" cy="-43" rx="3.2" ry="4.8" fill="#122340" />
+        <circle cx="26" cy="-45" r="1.3" fill="white" />
+        <circle cx="38" cy="-40" r="1.2" fill="#125364" />
+        <ellipse cx="12" cy="-36" rx="3" ry="1.6" fill="#fe9466" />
+        <path d="M11-50Q18-56 30-52Q23-52 11-50" fill="#e7ffcc" />
+      </g>
+    </g>
+    <path id="pip-foot" d="M8-14Q4-11 6-4L7 0H19Q21-5 14-5L17-10"
+      stroke="#122340" strokeWidth="1.65" strokeLinejoin="round" />
+  </defs>
+);
 
 function SurveyMarker({ obstacle }: { obstacle: Obstacle }) {
-  const { x, y, height, type } = obstacle;
+  const { x, y, width, height } = obstacle;
+  const tall = obstacle.type === "cactus";
   return (
-    <g transform={`translate(${x} ${COURSE.floor - y - height})`}>
-      {type === "cactus" ? (
-        <>
-          <path d="M0 50 4 12 14 0 24 12 24 50Z" className="fill-foreground" />
-          <path d="M5 19 14 7 20 14 9 27ZM4 34l16-14v9L3 44Z" className="fill-card" />
-        </>
-      ) : (
-        <>
-          <path d="M0 38 4 21 13 20 17 2 26 0 34 38Z" className="fill-foreground" />
-          <path d="m8 27 10-1 5-17 6 21-20 3Z" className="fill-card" />
-        </>
-      )}
+    <g transform={`translate(${x + width / 2} ${COURSE.floor - y})`}>
+      <ellipse cx="-5" rx={width * .91} ry="2.4" fill="#77303b99" />
+      <g stroke="#2a1734" strokeWidth="1.7" strokeLinejoin="round">
+        <rect x="-6" y={-height + 6} width="12" height={height - 7} fill="url(#pip-steel)" />
+        <path d="M-12 0-10-6H10L12 0Z" fill="#49304b" />
+        <path d={tall
+          ? "M-11-10V-36L0-45 11-36V-10Z"
+          : "M-16-5-12-25 0-33 12-25 16-5Z"} fill="#361c31" />
+        <circle cy={-height + 4} r="4.5" fill="url(#pip-beacon)" />
+      </g>
+      <g transform={`scale(${tall ? 1 : 1.4} ${tall ? 1 : .72})`}>
+        <path d="M-9-12V-35L0-42 9-35V-12Z" fill="url(#pip-scarf)" />
+        <path d="M-9-27V-33L0-39 9-33V-27L0-33ZM-9-16V-22L0-28 9-22V-16L0-22Z"
+          fill="#fffbdc" />
+        <path d="M5-38 9-35V-12H5Z" fill="#5a113c44" />
+      </g>
     </g>
   );
 }
 
-export function DinoCourse({ state }: { state: GameState }) {
-  const { floor, width, height, dinoX } = COURSE;
-
+function Pip({ state, moving }: { state: GameState; moving: boolean }) {
+  const { dinoY, dinoVelocity, score } = state;
+  const stride = moving ? Math.sin(score * .46) : 0;
+  const angle = dinoY ? 32 : stride * 32;
+  const bob = dinoY ? 0 : Math.abs(stride) * 2;
+  const lift = moving ? -dinoVelocity * .62 : 0;
   return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      aria-hidden="true"
-      className="block h-auto w-full bg-secondary
-        [@media(orientation:landscape)_and_(max-height:450px)]:max-h-[calc(100svh-11rem)]"
+    <g transform={`translate(${COURSE.dinoX} ${COURSE.floor})`}>
+      <ellipse cx="10" rx={32 - dinoY * .17} ry="3.3" fill="#77303b99" />
+      {moving && dinoY === 0 && [0, 4, 8, 12].map((offset) => {
+        const t = ((score + offset) % 16) / 16;
+        return <circle key={offset} cx={8 - t * 49} cy={-3 - t * 13}
+          r={2 + t * 3} fill="#ffe9a0" opacity={1 - t} />;
+      })}
+      <g transform={`translate(0 ${-dinoY - bob}) rotate(${lift} 20 -25)`}>
+        <use href="#pip-foot" transform={`translate(13 0) rotate(${-angle} 10 -13)`}
+          fill="#087975" />
+        <use href="#pip-body" />
+        <use href="#pip-foot" transform={`rotate(${angle} 10 -13)`} fill="url(#pip-skin)" />
+      </g>
+    </g>
+  );
+}
+
+type CourseProps = {
+  state: GameState;
+  trail: RefObject<HTMLSpanElement | null>;
+  active: boolean;
+  jump: () => void;
+  step: (count: number) => void;
+};
+
+const ticks = Array.from({ length: 16 }, (_, i) => `M${40 * i} 0v4m7-3v1m7-1v1m7-1v1`).join("");
+
+export function DinoCourse({ state, trail, active, jump, step }: CourseProps) {
+  useDinoClock(active, step);
+  const reducedMotion = useReducedMotion();
+  const { width, floor } = COURSE;
+  const drift = reducedMotion ? 0 : state.score * COURSE.speed / 5 % width;
+  return (
+    <button
+      className={styles.field}
+      type="button"
+      aria-label="Jump on the playfield"
+      aria-keyshortcuts="Space ArrowUp Enter"
+      onPointerDown={(event) => {
+        if (active && event.button === 0) jump();
+      }}
+      onClick={(event) => {
+        if (active && event.detail === 0) jump();
+      }}
     >
-      <path
-        d="M0 167 74 128 114 132 148 95 201 110 255 96 307 121 383 155 454 148 560 126V206H0Z"
-        className="fill-primary/5 stroke-foreground/25"
-      />
-      <path
-        d="M0 183 79 146l44 4 31-35 47 14 52-17 54 26 72 35 79-6 102-22
-          M0 194l88-30 47 4 26-33 42 13 51-18 53 28 67 32 88-6 98-21
-          M104 205l41-20 23-30 37 12 49-18 47 27 40 29"
-        fill="none"
-        className="stroke-foreground/20"
-      />
-      <g fill="none" className="stroke-primary/45">
-        <circle cx="419" cy="101" r="26" />
-        <circle cx="419" cy="101" r="18" strokeDasharray="1 3" />
-        <path d="M419 69v18m0 28v18m-32-32h18m28 0h18m-32-4v8m-4-4h8" />
-      </g>
-      <path d={`M0 ${floor}H${width}V${height}H0Z`} className="fill-card" />
-      <path
-        d={`M0 ${floor}H${width}M0 ${floor + 17}H${width}`}
-        fill="none"
-        className="stroke-foreground/45"
-      />
-      <path
-        d={ticks.map((x) => `M${x - state.groundX} ${floor + 5}v6m8-4v2m8-2v2m8-2v2`).join(" ")}
-        className="stroke-foreground/55"
-        fill="none"
-      />
-      <path
-        d="M0 237h18l8-4h31l8 4h47l9-3h21l8 4h63m41-2h25l12-4h47l5 4h24m33 0h41l8-3h51"
-        fill="none"
-        className="stroke-foreground/25"
-      />
-      {state.obstacles.map((obstacle, index) => (
-        <SurveyMarker key={index} obstacle={obstacle} />
-      ))}
-      <ellipse
-        cx={dinoX + 16}
-        cy={floor + 2}
-        rx={24 - Math.min(state.dinoY / 10, 10)}
-        ry="3"
-        className="fill-foreground/25"
-      />
-      <g transform={`translate(${dinoX} ${floor - state.dinoY})`}>
-        <path d="m14-28-24 4-9-11 5 21 30 1Z" className="fill-primary stroke-foreground" />
-        <path
-          d="M12-21 7-2h9l4-16m2-3 3 19h12l-9-6-1-14"
-          strokeWidth="2"
-          className="fill-primary stroke-foreground"
-        />
-        <path
-          d="M3-29 8-45 15-42 18-53 23-49 29-60 36-56 39-48 40-35
-            30-31 28-19 15-14 4-19Z"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-          className="fill-primary stroke-foreground"
-        />
-        <path d="m17-34 8-12 10 1 3 9-9 5-3 11-9 3-6-4Z" className="fill-card" />
-        <path d="M31-42h3v4h-3Z" className="fill-foreground" />
-        <path d="m16-29 15-3-2 6-13 1-12 6 3-8Z" className="fill-foreground" />
-        <path d="m5-30 5-9 4 4-4 6Z" className="fill-primary-foreground" />
-      </g>
-    </svg>
+      <span ref={trail} className={styles.trail} aria-hidden>
+        <svg viewBox={`0 0 ${width} ${floor + 12}`} preserveAspectRatio="none"
+          className={styles.scene} style={{ height: `${100 * (floor + 12) / floor}%` }}>
+          {artwork}
+          <g transform={`translate(${-drift} ${floor - 4})`}>
+            <use href="#pip-ridge" />
+            <use href="#pip-ridge" x={width} />
+          </g>
+          <path d={ticks} stroke="#8a3418a8" strokeWidth="1.3"
+            transform={`translate(${reducedMotion ? 0 : -state.groundX} ${floor + 4})`} />
+          {state.obstacles.map((obstacle, index) => (
+            <SurveyMarker key={index} obstacle={obstacle} />
+          ))}
+          <Pip state={state} moving={!reducedMotion && state.phase !== "ready"} />
+        </svg>
+      </span>
+      {active && <span className={styles.jump}><ArrowUp size={19} aria-hidden /> Jump</span>}
+    </button>
   );
 }

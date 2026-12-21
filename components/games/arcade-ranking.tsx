@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight, Trophy, X } from "lucide-react";
 
-import { MAX_TICKS, NAME_PATTERN, TOP, type Leader, type Ticket } from "@/lib/games/snake/run";
-import styles from "./snake-client.module.css";
+import {
+  MAX_MOVES, NAME_PATTERN, qualifies, TOP, type GameId, type Leader, type Ticket,
+} from "@/lib/games/leaderboard";
+import styles from "./arcade.module.css";
 
-const ENDPOINT = "/api/games/snake";
-
-async function request<T>(data?: unknown): Promise<T> {
-  const response = await fetch(ENDPOINT, {
+async function request<T>(game: GameId, data?: unknown): Promise<T> {
+  const response = await fetch(`/api/games/${game}`, {
     ...(data !== undefined && {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -20,23 +20,23 @@ async function request<T>(data?: unknown): Promise<T> {
   return response.json();
 }
 
-export async function startRun(): Promise<Ticket> {
+export async function startRun(game: GameId): Promise<Ticket> {
   try {
-    return await request<Ticket>("start");
+    return await request<Ticket>(game, "start");
   } catch {
     return { id: "", seed: Math.floor(Math.random() * 2 ** 32) };
   }
 }
 
-export function useRanking() {
+export function useRanking(game: GameId) {
   const [leaders, setLeaders] = useState<Leader[] | null>(null);
   const [offline, setOffline] = useState(false);
   const revision = useRef(0);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     const id = ++revision.current;
     try {
-      const next = await request<Leader[]>();
+      const next = await request<Leader[]>(game);
       if (revision.current === id) {
         setLeaders(next);
         setOffline(false);
@@ -44,7 +44,7 @@ export function useRanking() {
     } catch {
       if (revision.current === id) setOffline(true);
     }
-  }
+  }, [game]);
 
   useEffect(() => {
     const load = () => void refresh();
@@ -54,7 +54,7 @@ export function useRanking() {
       window.clearTimeout(timer);
       window.removeEventListener("focus", load);
     };
-  }, []);
+  }, [refresh]);
 
   function update(next: Leader[]) {
     revision.current++;
@@ -62,7 +62,7 @@ export function useRanking() {
     setOffline(false);
   }
 
-  return { leaders, offline, refresh, update };
+  return { game, leaders, offline, refresh, update };
 }
 
 type Ranking = ReturnType<typeof useRanking>;
@@ -74,7 +74,7 @@ function Standings({ ranking }: { ranking: Ranking }) {
       {offline && <p role="status">Leaderboard offline. You can still play.</p>}
       {!offline && !leaders && <p role="status">Loading scores…</p>}
       {!offline && leaders?.length === 0 && (
-        <p>Be the first! Collect a diamond, then post your score after the run.</p>
+        <p>Be the first to post a score.</p>
       )}
       {!!leaders?.length && (
         <ol className={styles.standings}>
@@ -104,7 +104,7 @@ export function TopNine({ ranking, pause, score, best }: {
   const { leaders, offline, refresh } = ranking;
   const first = leaders?.[0];
   return (
-    <aside className={styles.scores} aria-label="Scoreboard">
+    <aside className={styles.scores} aria-label="Scoreboard" data-empty={!first}>
       <div className={styles.totals}>
         <div className={styles.metric}><span>Score</span><b>{score}</b></div>
         <div className={styles.metric}><span>Best</span><b>{best}</b></div>
@@ -140,16 +140,20 @@ export function TopNine({ ranking, pause, score, best }: {
   );
 }
 
-export function PostScore({ ticket, moves, update }: {
+export function PostScore({ ticket, moves, ranking, score }: {
   ticket: Ticket | null;
   moves: string;
-  update: Ranking["update"];
+  ranking: Ranking;
+  score: number;
 }) {
   const [status, setStatus] = useState("");
   const [sending, setSending] = useState(false);
   const [posted, setPosted] = useState(false);
-  if (!ticket?.id || moves.length > MAX_TICKS) {
+  if (!ticket?.id || !moves || moves.length > MAX_MOVES) {
     return <p>Practice run · not eligible for ranking</p>;
+  }
+  if (!posted && !sending && !status && ranking.leaders && !qualifies(ranking.leaders, score)) {
+    return <p>Outside the top 9 this time.</p>;
   }
 
   return (
@@ -163,10 +167,13 @@ export function PostScore({ ticket, moves, update }: {
       }
       setSending(true);
       try {
-        const next = await request<Leader[]>({ name, id: ticket.id, moves });
-        update(next);
-        const index = next.findIndex((item) => item.name === name);
-        setStatus(index === -1 ? "Outside the top 9 this time." : `${name} ranks #${index + 1}`);
+        const { leaders, accepted } = await request<{ leaders: Leader[]; accepted: boolean }>(
+          ranking.game, { name, id: ticket.id, moves },
+        );
+        ranking.update(leaders);
+        const index = leaders.findIndex((item) => item.name === name);
+        setStatus(accepted ? `${name} ranks #${index + 1}` :
+          index === -1 ? "Outside the top 9 this time." : "That nickname has an equal or better score.");
         setPosted(true);
       } catch {
         setStatus("Couldn’t post. Runs expire after one hour.");

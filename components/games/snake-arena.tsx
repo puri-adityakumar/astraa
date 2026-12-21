@@ -5,7 +5,7 @@ import { touchDirection } from "@/lib/games/snake/run";
 import { GRID_SIZE } from "@/lib/games/snake/snake-game";
 import type { Direction, GameState, Position } from "@/lib/games/snake/types";
 import type { mountScene } from "./snake-scene";
-import styles from "./snake-client.module.css";
+import styles from "./arcade.module.css";
 
 const DEMO = [
   [12, 8], [11, 8], [10, 8], [9, 8], [8, 8], [7, 8],

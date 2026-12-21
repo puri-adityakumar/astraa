@@ -1,107 +1,230 @@
 .layout {
+  --bar: clamp(40px, 6.5cqh, 54px);
+  --gap: clamp(6px, 1.9cqmin, 18px);
+  --room: calc(94cqh - var(--bar) - var(--gap));
+  --width: min(98cqw, var(--room), 860px);
+  --radius: clamp(8px, 2.3cqmin, 21px);
+  --edge: clamp(3px, .82cqmin, 7px);
   display: grid;
-  grid-template-areas: "heading" "score" "board" "controls";
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  padding-top: 66px;
+  gap: var(--gap);
+  width: var(--width);
+  padding-bottom: var(--edge);
+  grid-template-rows: var(--bar) min(var(--room), var(--width) * 1.32);
 }
 
-.heading {
-  grid-area: heading;
-  margin-bottom: 10px;
+.progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  padding: 0 clamp(10px, 2.3cqmin, 20px);
+  border-radius: 16px;
+  background: linear-gradient(130deg, #102f40ed, #09182ff5);
+  border: 1px solid #ffdb9370;
+  color: #ffdc90;
+  box-shadow: inset 0 1px #fff2, 0 2px 0 #051024bf, 0 6px 18px #05081b5e;
+  font: 500 clamp(11px, 2.1cqmin, 16px)/1.2 "IBM Plex Mono", monospace;
+  font-variant-numeric: tabular-nums;
 }
 
-.score {
-  grid-area: score;
-  border-width: 1px 1px 0;
-  border-radius: var(--radius) var(--radius) 0 0;
+.progress span {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+}
+
+.progress b {
+  color: #fff9de;
+  font-size: 1.23em;
+}
+
+.progress p {
+  color: #cdf6ef;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .board {
-  grid-area: board;
   display: grid;
-  grid-template-columns: repeat(4, minmax(44px, 1fr));
-  gap: 6px;
-  padding: 8px;
-  background: hsl(var(--background));
-  border-width: 1px;
-  border-radius: 0 0 var(--radius) var(--radius);
-}
-
-.playing {
+  grid-template: repeat(4, 1fr) / repeat(4, 1fr);
+  column-gap: var(--gap);
+  row-gap: calc(var(--gap) + var(--edge) / 2);
   touch-action: pinch-zoom;
 }
 
-.controls {
-  grid-area: controls;
-  margin-top: 8px;
+.card {
+  position: relative;
+  isolation: isolate;
+  perspective: 620px;
+  border-radius: var(--radius);
+  outline-offset: 3px;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.card,
-.action {
-  scroll-margin-block: 94px 12px;
+.card[aria-disabled] {
+  cursor: default;
 }
 
-.card:focus-visible {
-  z-index: 1;
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 1px;
+.tile,
+.back,
+.front {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
 }
 
-@media (min-width: 768px) {
+.tile {
+  transform-style: preserve-3d;
+}
+
+.front,
+.back {
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+  border: 1px solid #f8dc93;
+  box-shadow:
+    inset 0 2px 0 #fffffcc2, inset 0 -2px 0 #80541e52, inset 0 0 0 3px #ffdf9a28,
+    0 var(--edge) 0 -1px #916035, 0 calc(var(--edge) + 1px) 0 #412939,
+    0 calc(var(--edge) + 4px) 8px #040b208c;
+}
+
+.back {
+  background:
+    radial-gradient(ellipse at 50% 48%, #188583 0%, #0000 60%),
+    repeating-linear-gradient(45deg, #ddfffb09 0 1px, #0000 1px 5px),
+    linear-gradient(145deg, #26757a, #11526a 32%, #052e4c 79%, #10435a);
+}
+
+.back::before,
+.front::before {
+  content: "";
+  position: absolute;
+  inset: var(--edge);
+  border: 1px solid #f8d18e95;
+  border-radius: calc(var(--radius) - var(--edge));
+}
+
+.front,
+.up .tile {
+  transform: rotateY(180deg);
+}
+
+.front {
+  background: radial-gradient(ellipse at 48% 40%, #fffef4, #fff4cf 58%, #e7bb77);
+}
+
+.front::before {
+  border-color: #bf8b4d85;
+}
+
+.matched .front {
+  border-color: #b8ffdd;
+  background: radial-gradient(ellipse at 48% 40%, #ffffec, #e5fcdd 58%, #80d2b4);
+}
+
+.matched .front::before {
+  border-color: #188a727a;
+}
+
+.back svg,
+.front svg:first-child {
+  position: absolute;
+  width: 74%;
+  height: 74%;
+  filter: drop-shadow(0 2px 1px #05254366);
+}
+
+.front svg:first-child {
+  width: 67%;
+  height: 67%;
+  filter: drop-shadow(0 3px 1px #52372338);
+}
+
+.number {
+  position: absolute;
+  top: calc(var(--edge) + 4%);
+  left: calc(var(--edge) + 5%);
+  color: #ffefbc;
+  font: 500 clamp(10px, 1.85cqmin, 15px)/1 "IBM Plex Mono", monospace;
+  pointer-events: none;
+}
+
+.front .number {
+  color: #673c25;
+}
+
+.check {
+  position: absolute;
+  bottom: var(--edge);
+  right: var(--edge);
+  width: 19%;
+  height: auto;
+  padding: 3%;
+  color: #f5ffe7;
+  border-radius: 50%;
+  background: #147569;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion .tile {
+    transition: transform .33s cubic-bezier(.35, .06, .16, 1);
+  }
+
+  .motion .card {
+    transition: transform .15s ease;
+  }
+
+  .motion .matched .front {
+    animation: pair .45s ease-out;
+  }
+
+  .motion .card:not([aria-disabled]):active {
+    transform: translateY(3px);
+  }
+
+  @media (hover: hover) {
+    .motion .card:not([aria-disabled]):hover {
+      transform: translateY(-3px);
+      filter: brightness(1.16);
+    }
+  }
+}
+
+@keyframes pair {
+  35% {
+    transform: rotateY(180deg) scale(1.05);
+    filter: brightness(1.2);
+  }
+}
+
+@container (min-width: 550px) and (orientation: portrait) {
   .layout {
-    grid-template-areas: "heading heading" "score controls" "board controls";
-    grid-template-columns: minmax(0, 1fr) 196px;
-    column-gap: 16px;
-  }
-
-  .board {
-    gap: 8px;
-    padding: 10px;
-  }
-
-  .controls {
-    margin-top: 0;
+    --width: min(85cqw, var(--room), 860px);
+    grid-template-rows: var(--bar) min(var(--room), var(--width) * 1.2);
   }
 }
 
-@media (min-width: 1024px) {
+@container (max-height: 480px) {
   .layout {
-    padding-top: 62px;
+    --room: calc(98cqh - var(--bar) - var(--gap));
+    --bar: 36px;
+    --width: min(98cqw, 1.16 * var(--room));
+  }
+
+  .progress {
+    border-radius: 11px;
   }
 }
 
-@media (orientation: landscape) and (max-height: 500px) and (min-width: 480px) {
+@container (max-width: 450px) {
   .layout {
-    grid-template-areas: "board heading" "board score" "board controls" "board .";
-    grid-template-columns: clamp(202px, 100dvh - 112px, 312px) minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr;
-    column-gap: 12px;
-    padding-top: 66px;
+    --width: 98cqw;
   }
 
-  .heading {
-    flex-wrap: wrap;
-    margin-bottom: 4px;
-  }
-
-  .heading h1 {
-    font-size: 1.5rem;
-    line-height: 1.25;
-  }
-
-  .board {
-    gap: 4px;
-    padding: 6px;
-    border-radius: var(--radius);
-  }
-
-  .score {
-    border-width: 1px;
-    border-radius: var(--radius);
-  }
-
-  .controls {
-    margin-top: 4px;
+  .progress {
+    font-size: clamp(11px, 3.3cqw, 14px);
   }
 }

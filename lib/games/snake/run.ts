@@ -1,11 +1,10 @@
 import { createGame, snakeGameReducer, stepDelay } from "./snake-game";
 import type { Direction, GameState, Position } from "./types";
+import { MAX_MOVES } from "../leaderboard";
+import { seededRoll } from "../random";
 
-export const MAX_TICKS = 12_000;
-export const TOP = 9;
-export const NAME_PATTERN = /^[a-zA-Z0-9_]{1,12}$/;
-export type Leader = { name: string; score: number };
-export type Ticket = { id: string; seed: number };
+export const MAX_TICKS = MAX_MOVES;
+export { TOP, NAME_PATTERN, type Leader, type Ticket } from "../leaderboard";
 
 const DIRECTIONS: Record<string, Direction> = { U: "UP", D: "DOWN", L: "LEFT", R: "RIGHT" };
 
@@ -33,10 +32,7 @@ export function touchDirection(start: Position, end: Position, head: Position): 
 }
 
 export function advance(game: GameState, seed: number, timerVersion: number): GameState {
-  let x = (seed + Math.imul(game.score, 0x9e3779b9)) >>> 0;
-  x = Math.imul(x ^ (x >>> 16), 0x21f0aaad);
-  x = Math.imul(x ^ (x >>> 15), 0x735a2d97);
-  const random = ((x ^ (x >>> 15)) >>> 0) / 2 ** 32;
+  const random = seededRoll(seed, game.score);
   return snakeGameReducer(game, { type: "tick", timerVersion, random });
 }
 

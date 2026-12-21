@@ -99,6 +99,7 @@
 .icon:hover, .rank:hover, .secondary:hover { background: #273266; }
 .icon[aria-pressed="true"] { border-color: #8dccff; background: #2151ac; }
 .rank {
+  min-height: 44px;
   padding-inline: 12px 2px;
   gap: 8px;
   border-left: 1px solid #b3c6ff36;
@@ -272,6 +273,12 @@
   font: 500 15px "IBM Plex Mono", monospace;
 }
 .standings li:first-child { color: var(--gold); }
+.standings li strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .standings li[aria-hidden="true"] { color: #7883ab; }
 .standings li b { margin-left: auto; }
 .standings li:last-child { border-bottom: none; }
@@ -304,6 +311,10 @@
     border-radius: 20px;
     box-shadow: inset 0 1px #ffffff20, 0 5px #080e2b, 0 16px 32px #070a2140;
   }
+  .scores[data-empty="true"] {
+    height: auto;
+    align-self: start;
+  }
   .totals {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -315,6 +326,7 @@
   }
   .metric + .metric { border-left: 1px solid #7887d24f; }
   .metric b { font-size: clamp(26px, 3.5cqh, 36px); }
+  .game[data-game="dino"] .metric b { font-size: clamp(20px, 1.65cqw, 30px); }
   .rank {
     width: 100%;
     padding: 0 3px;
@@ -370,6 +382,7 @@
   .totals { gap: clamp(12px, 5cqw, 26px); }
   .rank { font-size: 13px; padding-inline: 10px 0; gap: 6px; }
   .leader { gap: 5px; }
+  .rank, .leader { min-width: 0; }
   .leader strong { overflow: hidden; text-overflow: ellipsis; max-width: 24cqw; }
   .result { padding-inline: 14px; }
   .play, .result .play { padding-inline: 14px; font-size: 16px; min-height: 46px; }
@@ -404,6 +417,7 @@
   }
   .totals { flex-direction: column; gap: 8px; text-align: center; }
   .metric { font-size: 10px; }
+  .game[data-game="dino"] .metric b { font-size: 13px; }
   .rank, .leader {
     padding: 0;
     flex-direction: column;
@@ -425,4 +439,94 @@
 }
 @container (max-height: 549px) and (min-aspect-ratio: 2/1) and (min-width: 700px) {
   .totals { flex-direction: row; }
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.game[data-game="dino"] { --ink: #321d35; --panel-top: #55304c; }
+.game[data-game="memory"] { --ink: #0a2234; --panel-top: #184559; }
+.game[data-game="sudoku"] { --ink: #251c35; --panel-top: #4c314a; }
+.game[data-game="word-search"] { --ink: #0a292b; --panel-top: #184747; }
+.game[data-game="wayfinder"] { --ink: #082738; --panel-top: #15495a; }
+.arcade .scores, .arcade .result, .arcade .dialog, .arcade .prompt {
+  background: linear-gradient(150deg, var(--panel-top), var(--ink));
+  border-color: #ffdf9659;
+}
+.arcade .icon { background: var(--ink); }
+.arcade .icon:hover, .arcade .rank:hover { background: var(--panel-top); }
+.arcade {
+  position: relative;
+  display: grid;
+  padding: 0 clamp(8px, 2cqw, 34px) 12px;
+  margin: auto;
+  height: 100%;
+  max-width: max(1400px, 160cqh);
+  grid-template-areas: "nav" "arena";
+  grid-template-rows: 74px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+.content {
+  grid-area: arena;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  isolation: isolate;
+  grid-template: 100% / 100%;
+}
+.content:has(~ .practice) { margin-bottom: 22px; }
+.prompt {
+  grid-area: arena;
+  position: relative;
+  place-self: center;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 18px;
+  width: min(340px, 95%);
+  padding: 20px;
+  border-radius: 22px;
+  border: 1px solid #fff4;
+  box-shadow: 0 6px #070c20, 0 14px 60px #05092066;
+  font-size: 15px;
+  font-weight: 500;
+}
+.arcade .result { align-self: center; }
+.arcade .practice {
+  align-self: end;
+  bottom: 0;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #101633ed;
+  font-size: 11px;
+}
+@container (min-width: 900px) and (min-height: 550px) and (min-aspect-ratio: 6/5) {
+  .arcade {
+    --panel: clamp(212px, 17cqw, 288px);
+    grid-template-columns: minmax(0, 1fr) var(--panel);
+    grid-template-areas: "nav ." "arena scores";
+    column-gap: clamp(14px, 2cqw, 38px);
+  }
+}
+@container (width < 900px) {
+  .arcade {
+    grid-template-areas: "scores" "arena" "nav";
+    grid-template-rows: 68px minmax(0, 1fr) 64px;
+    padding-bottom: 0;
+  }
+}
+@container (max-height: 549px) and (orientation: landscape) {
+  .arcade {
+    --side: clamp(52px, 100cqw - 150cqh, 100px);
+    grid-template-columns: var(--side) minmax(0, 1fr) 52px;
+    grid-template-rows: 52px minmax(0, 1fr);
+    grid-template-areas: "back arena nav" "scores arena nav";
+    gap: 6px;
+    padding: 6px;
+  }
+  .arcade .totals { flex-direction: column; }
+  .arcade .prompt { padding: 12px; font-size: 13px; gap: 12px; }
 }
