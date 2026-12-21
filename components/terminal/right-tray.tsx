@@ -1,11 +1,14 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
 } from "react";
 import Link from "next/link";
 import {
@@ -37,6 +40,7 @@ import { toolShortName } from "./tool-names";
 export type TrayTab = "tools" | "theme" | "help";
 
 interface RightTrayProps {
+  workspaceRef: RefObject<HTMLDivElement | null>;
   activeTab: TrayTab | null;
   activeSlug: ToolSlug | "browser" | null;
   onSelectTab: (tab: TrayTab | null) => void;
@@ -225,6 +229,7 @@ function TrayThemeList() {
     if (!next) return;
     sweepRow(next);
     setPreview(next);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>("[role=option]")[nextIndex]?.focus();
   };
 
   return (
@@ -256,6 +261,7 @@ function TrayThemeList() {
                   type="button"
                   role="option"
                   aria-selected={selected}
+                  tabIndex={selected ? 0 : -1}
                   onClick={() => {
                     sweepRow(option);
                     setTheme(option);
@@ -306,14 +312,16 @@ function TrayThemeList() {
  * panel for Tools, Theme switching, and Help/Shortcuts.
  */
 export function RightTray({
+  workspaceRef,
   activeTab,
   activeSlug,
   onSelectTab,
   onRun,
 }: RightTrayProps) {
   const { theme, setPreview } = useTerminalTheme();
+  const panelRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const tabButtonRefs = useRef<Partial<Record<TrayTab, HTMLButtonElement | null>>>({});
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   const groupedTools = useMemo(() => groupToolsByCategory(), []);
 
   const toggleTab = (tab: TrayTab) => {
@@ -321,20 +329,13 @@ export function RightTray({
     onSelectTab(activeTab === tab ? null : tab);
   };
 
-  const closePanel = () => {
-    const returnTab = activeTab;
+  const closePanel = useCallback(() => {
     setPreview(null);
     onSelectTab(null);
-    if (returnTab) {
-      window.requestAnimationFrame(() => {
-        tabButtonRefs.current[returnTab]?.focus();
-      });
-    }
-  };
+  }, [onSelectTab, setPreview]);
 
   const runAndClose = (input: string) => {
-    setPreview(null);
-    onSelectTab(null);
+    closePanel();
     onRun(input);
   };
 
@@ -343,24 +344,45 @@ export function RightTray({
     if (activeTab !== "theme") setPreview(null);
   }, [activeTab, setPreview]);
 
-  // Escape dismisses the open tray panel.
-  useEffect(() => {
-    if (activeTab === null) return;
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const workspace = workspaceRef.current;
+    if (!workspace) return;
+    if (!activeTab || !panel) {
+      if (!workspace.contains(document.activeElement)) {
+        returnFocusRef.current?.focus({ preventScroll: true });
+      }
+      returnFocusRef.current = null;
+      return;
+    }
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && focused !== document.body && !panel.contains(focused)) {
+      returnFocusRef.current = focused;
+    }
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const syncLayout = () => {
+      workspace.inert = !desktop.matches;
+      if (activeTab === "theme") {
+        panel.querySelector<HTMLButtonElement>("[aria-selected=true]")?.focus();
+      } else if (workspace.inert) {
+        closeButtonRef.current?.focus();
+      }
+    };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
-      setPreview(null);
-      const returnTab = activeTab;
-      onSelectTab(null);
-      window.requestAnimationFrame(() => {
-        tabButtonRefs.current[returnTab]?.focus();
-      });
+      closePanel();
     };
+    syncLayout();
+    desktop.addEventListener("change", syncLayout);
     window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [activeTab, onSelectTab, setPreview]);
-
+    return () => {
+      desktop.removeEventListener("change", syncLayout);
+      window.removeEventListener("keydown", handleKeyDown, true);
+      workspace.inert = false;
+    };
+  }, [activeTab, closePanel, workspaceRef]);
 
   const trayButtonClass = (active: boolean) =>
     cn(
@@ -385,6 +407,7 @@ export function RightTray({
 
       {activeTab !== null && (
         <aside
+          ref={panelRef}
           id="term-tray-panel"
           aria-label={PANEL_TITLES[activeTab]}
           className={cn(
@@ -530,9 +553,6 @@ export function RightTray({
       >
         <div className="flex flex-col items-center gap-1">
           <button
-            ref={(el) => {
-              tabButtonRefs.current.tools = el;
-            }}
             type="button"
             aria-label="Tools"
             aria-expanded={activeTab === "tools"}
@@ -545,9 +565,6 @@ export function RightTray({
           </button>
 
           <button
-            ref={(el) => {
-              tabButtonRefs.current.help = el;
-            }}
             type="button"
             aria-label="Help and shortcuts"
             aria-expanded={activeTab === "help"}
@@ -564,9 +581,6 @@ export function RightTray({
 
         <div className="flex flex-col items-center gap-1">
           <button
-            ref={(el) => {
-              tabButtonRefs.current.theme = el;
-            }}
             type="button"
             aria-label={`Theme: ${themeName(theme)}`}
             aria-expanded={activeTab === "theme"}

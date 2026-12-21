@@ -341,6 +341,21 @@ npm run test:watch # Run tests in watch mode
 - [ ] Test error states and edge cases
 - [ ] Check browser compatibility
 
+### Terminal tray keyboard checks
+
+Use real keystrokes on both desktop and phone layouts. Do not click or refocus the prompt
+between dismissal and the next command.
+
+- [ ] Run `/base64 --open`, type a draft and open Tools from the rail. The first Escape
+  closes only Tools, preserving the text and `/tools/base64`. The next closes the editor.
+- [ ] Run `/theme firecrawl`, then `/theme`. ArrowDown should focus and preview Supabase.
+  Enter and reload must keep it. Preview another option and press Escape to cancel it.
+  Only the selected theme should be in the Tab order.
+- [ ] Below 768px, run `/tools`. Focus should move inside the tray. Typing, Tab and Ctrl+L
+  must not edit or clear the covered workspace. Escape should return focus to the opener.
+  Type `9+7` and press Enter to get `16`. At 768px and above, verify the prompt remains
+  usable with Tools open. Resize across the breakpoint with the tray open and retest.
+
 ### Recommended Testing Tools
 
 ```bash

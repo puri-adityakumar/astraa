@@ -127,6 +127,7 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
   const panel = isCommandOnly(route) ? null : route;
   const guideShownRef = useRef<ToolSlug | null>(transcript?.guide ?? null);
   const { theme, setTheme } = useTerminalTheme();
+  const workspaceRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
   const revealRef = useRef<{ id: number; request: ScrollRequest } | null>(null);
@@ -270,7 +271,7 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
       const key = event.key.toLowerCase();
       if (event.ctrlKey && !event.altKey && !event.metaKey && key === "l") {
         event.preventDefault();
-        clearScreen();
+        if (!workspaceRef.current?.inert) clearScreen();
         return;
       }
       if (
@@ -432,8 +433,8 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-term-bg text-term-fg">
-      <SkipLink />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div ref={workspaceRef} className="flex min-w-0 flex-1 flex-col">
+        <SkipLink />
         <header className="flex h-14 shrink-0 items-center px-5">
           <h1
             aria-label="Astraa"
@@ -518,6 +519,7 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
         />
       </div>
       <RightTray
+        workspaceRef={workspaceRef}
         activeTab={trayTab}
         activeSlug={activeSlug}
         onSelectTab={setTrayTab}

@@ -18,14 +18,14 @@ interface PanelFrameProps {
 
 /**
  * Escape belongs to open overlays, including the prompt suggestions, the
- * mobile drawer and the JSON command line mid-draft (its first Escape
+ * workspace tray and the JSON command line mid-draft (its first Escape
  * clears the input; the next one may close the panel), before it can close
  * the panel.
  */
 function hasOpenOverlay(): boolean {
   return (
     document.getElementById("term-suggestions") !== null ||
-    document.querySelector("[data-term-drawer-open]") !== null ||
+    document.getElementById("term-tray-panel") !== null ||
     document.querySelector("[data-json-command-open]") !== null ||
     document.querySelector(
       "[data-radix-popper-content-wrapper] [data-state='open'], [role='dialog'][data-state='open'], [role='alertdialog'][data-state='open']",
@@ -51,7 +51,7 @@ export function PanelFrame({ title, panelKey, focusKey, onClose, children }: Pan
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       if (hasOpenOverlay()) return;
       event.preventDefault();
       event.stopPropagation();
