@@ -1,0 +1,36 @@
+.toolkit {
+  overflow: hidden;
+  border-top: 1px solid #a9bcff80;
+}
+
+.toolkit::before,
+.toolkit::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 26%;
+  background: repeating-conic-gradient(#b9d4ff99 0 25%, transparent 0 50%) 0 0 / 6px 6px;
+  mask-image: linear-gradient(105deg, black, transparent 92%);
+  pointer-events: none;
+}
+
+.toolkit::before {
+  left: 0;
+}
+
+.toolkit::after {
+  right: 0;
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toolkit::before,
+  .toolkit::after {
+    transition: width 240ms steps(6);
+  }
+
+  .toolkit:is(:hover, :focus-visible)::before,
+  .toolkit:is(:hover, :focus-visible)::after {
+    width: 32%;
+  }
+}

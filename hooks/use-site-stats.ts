@@ -4,12 +4,17 @@ export interface SiteStats {
   visitors: number;
   stars: number;
   contributors: number;
+  faces?: { id: number; login: string }[];
 }
 
 function isSiteStats(value: unknown): value is SiteStats {
   if (typeof value !== "object" || value === null) return false;
   const { visitors, stars, contributors } = value as Record<string, unknown>;
-  return [visitors, stars, contributors].every((count) => typeof count === "number");
+  const faces = "faces" in value ? value.faces : undefined;
+  return [visitors, stars, contributors].every((count) => typeof count === "number")
+    && (faces === undefined || (Array.isArray(faces) && faces.every(
+      (face) => Number.isSafeInteger(face?.id) && typeof face.login === "string",
+    )));
 }
 
 // Components that mount together (the landing header and stats bar) share one

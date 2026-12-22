@@ -148,7 +148,7 @@ export function LandingNavigation({ onSearch }: SearchTriggerProps) {
         <div className="flex">
           <Logo />
         </div>
-        <div className="hidden md:flex md:w-44 lg:w-64">
+        <div className="hidden md:flex md:w-52 lg:w-64">
           <SearchButton onSearch={onSearch} />
         </div>
         <div className="flex items-center justify-end gap-2 sm:gap-1 xl:gap-3">

@@ -5,13 +5,20 @@ import { createRateLimiter, type RateLimitConfig } from "@/lib/rate-limit";
 import { getRedis, REDIS_KEYS } from "@/lib/redis";
 
 // Cache GitHub data for 5 minutes
-let githubCache: { stars: number; contributors: number; timestamp: number } | null = null;
+interface GitHubStats {
+  stars: number;
+  contributors: number;
+  faces: { id: number; login: string }[];
+}
+
+const EMPTY_STATS: GitHubStats = { stars: 0, contributors: 0, faces: [] };
+let githubCache: { stats: GitHubStats; timestamp: number } | null = null;
 const GITHUB_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 async function getGitHubStats() {
   // Check cache
   if (githubCache && Date.now() - githubCache.timestamp < GITHUB_CACHE_TTL) {
-    return { stars: githubCache.stars, contributors: githubCache.contributors };
+    return githubCache.stats;
   }
 
   try {
@@ -33,18 +40,22 @@ async function getGitHubStats() {
     ]);
 
     const stars = repoData.stargazers_count || 0;
-    const contributors = Array.isArray(contributorsData) ? contributorsData.length : 0;
+    const contributors = Array.isArray(contributorsData) ? contributorsData : [];
+    const faces = contributors
+      .filter((user) => user?.type === "User" && Number.isSafeInteger(user.id)
+        && typeof user.login === "string")
+      .slice(0, 4)
+      .map(({ id, login }) => ({ id, login }));
+    const stats = { stars, contributors: contributors.length, faces };
 
     // Update cache
-    githubCache = { stars, contributors, timestamp: Date.now() };
+    githubCache = { stats, timestamp: Date.now() };
 
-    return { stars, contributors };
+    return stats;
   } catch (error) {
     logError(error, { context: "stats github fetch" });
     // Return cached data if available, otherwise zeros
-    return githubCache
-      ? { stars: githubCache.stars, contributors: githubCache.contributors }
-      : { stars: 0, contributors: 0 };
+    return githubCache?.stats ?? EMPTY_STATS;
   }
 }
 
@@ -76,9 +87,9 @@ export async function GET(request: NextRequest) {
   ]);
 
   const visitors = visitorsResult.status === "fulfilled" ? visitorsResult.value || 0 : 0;
-  const { stars, contributors } = githubResult.status === "fulfilled"
+  const github = githubResult.status === "fulfilled"
     ? githubResult.value
-    : { stars: 0, contributors: 0 };
+    : EMPTY_STATS;
 
   if (visitorsResult.status === "rejected") {
     logError(visitorsResult.reason, { context: "stats visitor count read" });
@@ -86,7 +97,6 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     visitors,
-    stars,
-    contributors,
+    ...github,
   });
 }
