@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUpRight, CornerDownLeft, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import {
   useEffect,
@@ -9,7 +10,6 @@ import {
   type CSSProperties,
   type DragEvent,
   type FormEvent,
-  type ReactNode,
 } from "react";
 
 import { useReducedMotion } from "@/lib/animations/hooks";
@@ -24,15 +24,17 @@ import {
   promptAnnouncement,
   type PromptAnswer,
 } from "@/lib/web/landing-prompt";
+import { FoldoutMark } from "@/components/terminal/foldout-mark";
 import { OutputBlocks } from "@/components/terminal/output-blocks";
 import { switchToTerminalFlavour } from "@/components/try-terminal";
 import { DitherReveal } from "./dither-reveal";
 import { SteppedHeading } from "./stepped-heading";
 import { GUTTER } from "./styles";
 
-const TYPE_MS = 55;
-const LANE = "grid gap-3 py-6 md:grid-cols-[9rem_minmax(0,1fr)] md:items-start md:gap-6";
-const CARD = "rounded-xl border border-term-surface2 bg-term-bg";
+const TYPE_MS = 72;
+const EXAMPLE_LABELS = [
+  "Convert units", "Calculate", "Encode Base64", "Match digits", "Hash text", "Make a password",
+] as const;
 
 const FOLDOUT_VARS: CSSProperties = (() => {
   const scheme = getScheme("foldout");
@@ -48,15 +50,6 @@ const FOLDOUT_VARS: CSSProperties = (() => {
     "--term-result": surfaces.result,
   } as CSSProperties;
 })();
-
-function Lane({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className={LANE}>
-      <p className="font-mono text-sm text-muted-foreground md:pt-3">{label}</p>
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
-}
 
 interface AnswerViewProps {
   result: Exclude<PromptAnswer, { kind: "clear" }>;
@@ -82,8 +75,9 @@ function AnswerView({ result, onRun }: AnswerViewProps) {
 
 /** A working copy of the Terminal prompt, running the real command engine. */
 function LivePrompt() {
-  const lanes = useRef<HTMLDivElement>(null);
-  const touched = useRef(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const [demo, setDemo] = useState(0);
+  const [pressing, setPressing] = useState(false);
   const latest = useRef(0);
   const ans = useRef(0);
   const reducedMotion = useReducedMotion();
@@ -94,7 +88,7 @@ function LivePrompt() {
   const [liveText, setLiveText] = useState("");
   const [sqlBlocked, setSqlBlocked] = useState(false);
 
-  const run = async (input: string) => {
+  const run = async (input: string, announce = true) => {
     const id = ++latest.current;
     setResult((previous) => {
       const answer = previous?.answer;
@@ -112,12 +106,13 @@ function LivePrompt() {
       setResult(null);
     } else {
       setResult({ id, answer: next });
-      if (touched.current) setLiveText(promptAnnouncement(next));
+      if (announce) setLiveText(promptAnnouncement(next));
     }
   };
 
   const takeOver = () => {
-    touched.current = true;
+    setDemo(-1);
+    setPressing(false);
   };
 
   const guardSql = (event: ClipboardEvent<HTMLInputElement> | DragEvent<HTMLInputElement>) => {
@@ -145,71 +140,96 @@ function LivePrompt() {
   };
 
   useEffect(() => {
-    const element = lanes.current;
-    if (!element) return;
-    const demo = PROMPT_EXAMPLES[0];
-    let timer: ReturnType<typeof setInterval> | undefined;
+    const element = panel.current;
+    if (!element || demo < 0) return;
+    const command = PROMPT_EXAMPLES[0];
+    let timer: ReturnType<typeof setTimeout>;
+    let length = 0;
+    function typeNext() {
+      length = reducedMotion ? command.length : length + 1;
+      setValue(command.slice(0, length));
+      if (length < command.length) {
+        timer = setTimeout(typeNext, TYPE_MS);
+        return;
+      }
+      if (!reducedMotion) {
+        setPressing(true);
+        timer = setTimeout(() => setPressing(false), 220);
+      }
+      void run(command, demo > 0);
+    }
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       observer.disconnect();
-      if (touched.current) return;
-      let length = reducedMotion ? demo.length - 1 : 0;
-      timer = setInterval(() => {
-        if (touched.current) {
-          clearInterval(timer);
-          return;
-        }
-        length += 1;
-        setValue(demo.slice(0, length));
-        if (length < demo.length) return;
-        clearInterval(timer);
-        void run(demo);
-      }, TYPE_MS);
-    }, { threshold: 0.5 });
+      typeNext();
+    }, { threshold: 0.25 });
     observer.observe(element);
     return () => {
       observer.disconnect();
-      clearInterval(timer);
+      clearTimeout(timer);
     };
-  }, [reducedMotion]);
+  }, [demo, reducedMotion]);
+
+  const replay = () => {
+    latest.current += 1;
+    setValue("");
+    setResult(null);
+    setPressing(false);
+    setLiveText("");
+    setSqlBlocked(false);
+    setDemo((current) => Math.max(1, current + 1));
+  };
 
   return (
     <div
-      ref={lanes}
+      ref={panel}
       style={FOLDOUT_VARS}
-      className="mt-12 divide-y divide-border border-y border-border sm:mt-16"
+      className={cn(
+        "min-w-0 overflow-hidden rounded-2xl border border-term-surface2 bg-term-bg text-term-fg",
+        "shadow-[0_20px_64px_-24px_rgb(24_58_182/0.5)]",
+      )}
     >
-      <Lane label="Try one">
-        <ul className="flex flex-wrap gap-2">
-          {PROMPT_EXAMPLES.map((example) => (
-            <li key={example}>
-              <button
-                type="button"
-                onClick={() => runNow(example)}
-                className={cn(
-                  "min-h-touch rounded-lg border border-border bg-card/70 px-3 font-mono text-sm",
-                  "text-foreground transition-colors hover:border-primary hover:text-primary",
-                  "focus-visible:outline",
-                )}
-              >
-                {example}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Lane>
-      <Lane label="You type">
-        <form onSubmit={submit} className={cn(CARD, "flex items-center gap-3 py-2 pl-5 pr-2")}>
+      <div className="flex items-center justify-between bg-[var(--term-low)] px-4 py-1 sm:px-6">
+        <div className="flex items-center gap-2 font-mono text-sm">
+          <FoldoutMark className="size-5 text-term-accent" />
+          astraa <span className="text-term-muted">/ terminal</span>
+        </div>
+        <button
+          type="button"
+          onClick={replay}
+          aria-label="Replay the unit conversion demo"
+          className="flex min-h-touch items-center gap-2 text-sm text-term-muted hover:text-term-fg"
+        >
+          <RotateCcw aria-hidden="true" className="size-4" />
+          Replay
+        </button>
+      </div>
+      <div className="px-4 py-6 sm:px-7">
+        <p id="prompt-hint" className="text-sm text-term-muted">
+          {demo >= 0 ? "Convert 10 kilometres to miles" : "Your command"}
+        </p>
+        <form
+          onSubmit={submit}
+          className={cn(
+            "mt-1 flex items-center gap-2 border-b border-term-surface2 pb-3",
+            "focus-within:border-term-accent sm:gap-3",
+          )}
+        >
           <label htmlFor="landing-prompt" className="font-mono text-xl text-term-accent">
             <span aria-hidden="true">›</span>
             <span className="sr-only">Command</span>
           </label>
           <input
             id="landing-prompt"
+            aria-describedby="prompt-hint"
             value={value}
             onFocus={takeOver}
             onChange={(event) => {
+              takeOver();
+              latest.current += 1;
               setValue(event.target.value);
+              setResult(null);
+              setLiveText("");
               setSqlBlocked(false);
             }}
             onPaste={guardSql}
@@ -228,11 +248,15 @@ function LivePrompt() {
           <button
             type="submit"
             className={cn(
-              "min-h-touch shrink-0 rounded-lg bg-term-accent px-4 font-mono text-sm font-semibold",
-              "text-term-bg focus-visible:outline",
+              "inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center gap-2",
+              "rounded-lg bg-term-accent font-mono text-sm font-semibold sm:px-4",
+              "text-term-bg shadow-[0_3px_0_#bd8426] focus-visible:outline",
+              "motion-safe:transition-transform active:translate-y-0.5 active:shadow-none",
+              pressing && "translate-y-0.5 shadow-none",
             )}
           >
-            Enter
+            <span className="sr-only sm:not-sr-only">Enter</span>
+            <CornerDownLeft aria-hidden="true" className="size-4" />
           </button>
         </form>
         <div role="status" className="font-mono text-sm">
@@ -245,47 +269,84 @@ function LivePrompt() {
             </p>
           )}
         </div>
-      </Lane>
-      <Lane label="You get">
-        <div className={cn(CARD, "min-h-24 p-5")}>
+        <div className="min-h-20 pt-5">
+          <p className="mb-1 text-sm text-term-muted">Result</p>
           {result ? (
             <DitherReveal key={result.id} className="block">
               <AnswerView result={result.answer} onRun={runNow} />
             </DitherReveal>
           ) : (
             <p className="font-mono text-sm leading-6 text-term-muted">
-              The answer. That&apos;s the whole flow.
+              Press Enter to run the command.
             </p>
           )}
         </div>
         <div role="status" className="sr-only">{liveText}</div>
-      </Lane>
+      </div>
+      <div className="border-t border-term-surface2 bg-term-surface px-4 py-5 sm:px-7">
+        <p className="mb-3 text-sm text-term-muted">Try another example</p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {PROMPT_EXAMPLES.map((example, index) => (
+            <button
+              type="button"
+              key={example}
+              onClick={() => runNow(example)}
+              title={example}
+              className={cn(
+                "min-h-touch rounded-lg border px-1 text-sm hover:border-term-accent",
+                "focus-visible:outline motion-safe:transition-colors",
+                value === example
+                  ? "border-term-accent bg-[#ffce4b14] text-term-accent"
+                  : "border-term-surface2 text-term-fg",
+              )}
+            >
+              {EXAMPLE_LABELS[index]}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
 export function PromptSection() {
   return (
-    <section aria-labelledby="prompt-heading" className={cn(GUTTER, "pt-32 sm:pt-48")}>
-      <SteppedHeading
-        id="prompt-heading"
-        size="large"
-        lines={["Hate clicking around?", "Just type it."]}
-      />
-      <p className="mt-7 max-w-[34rem] text-lg leading-7 text-muted-foreground">
-        Astraa also comes as a Terminal: one prompt, the same tools, answers on the next line.{" "}
-        <strong className="font-semibold text-foreground">Go ahead, this one works.</strong>
-      </p>
+    <section
+      aria-labelledby="prompt-heading"
+      className={cn(
+        GUTTER,
+        "grid items-start gap-8 pt-32 sm:pt-48 lg:grid-cols-[4fr_6fr] lg:gap-14",
+      )}
+    >
+      <div className="lg:pt-6">
+        <SteppedHeading
+          id="prompt-heading"
+          size="large"
+          lines={["Meet the", "Terminal."]}
+        />
+        <p className="mt-7 max-w-sm text-lg leading-7 text-muted-foreground">
+          In Terminal, you type a command instead of opening a tool. Here,{" "}
+          <code className="text-base font-semibold text-foreground">/units</code> picks the
+          converter and{" "}
+          <code className="whitespace-nowrap text-base font-semibold text-foreground">
+            10 km to mi
+          </code>{" "}
+          tells it what to convert.
+        </p>
+        <p className="mt-3 text-lg font-semibold">Change 10 to 25 and press Enter.</p>
+      </div>
       <LivePrompt />
       <button
         type="button"
         onClick={switchToTerminalFlavour}
         className={cn(
-          "mt-6 inline-flex min-h-touch items-center font-semibold text-primary underline",
-          "underline-offset-4 focus-visible:outline",
+          "inline-flex min-h-touch items-center gap-2 justify-self-start",
+          "font-semibold text-primary",
+          "underline-offset-4 hover:underline focus-visible:outline lg:col-start-2 lg:-mt-10",
         )}
       >
-        Switch the whole site to Terminal
+        Switch to Terminal
+        <ArrowUpRight aria-hidden="true" className="size-4" />
       </button>
     </section>
   );

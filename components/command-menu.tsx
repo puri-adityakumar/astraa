@@ -50,12 +50,14 @@ export function SearchButton({
       )}
     >
       <Search aria-hidden="true" />
-      <span className={floating ? "hidden text-sm sm:inline" : "text-xs"}>Search...</span>
+      <span className={floating ? "hidden text-sm sm:inline" : "text-sm"}>
+        {floating ? "Search..." : "Search tools"}
+      </span>
       <kbd
         className={cn("ml-auto hidden font-sans sm:inline", floating ? "text-sm" : "text-xs")}
         aria-hidden="true"
       >
-        {modifier === "⌘" ? "⌘K" : `${modifier} K`}
+        {modifier === "⌘" ? "⌘K" : floating ? `${modifier} K` : `${modifier} + K`}
       </kbd>
     </Button>
   );
