@@ -31,7 +31,8 @@ export const sqlReadyCommand: TerminalCommand = {
   status: "live",
   summary: "Format or check one statement inline. Use /sql --open to edit.",
   usage: [FORMAT, CHECK, OPEN],
-  help: `${SQL_SCOPE} Use the editor for multiline or private SQL; prompt input is kept in history.`,
+  help: `${SQL_SCOPE} Use the editor for multiline or private SQL. ` +
+    "Terminal keeps input in history.",
   flags: (args) => args.trim() === "" ? [{ name: "--open", summary: "Open the SQL editor" }] : [],
   run(args): CommandResult {
     if (args.trim() === "--open") return { type: "open", slug: "sql" };

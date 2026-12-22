@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ContributeSection } from "@/components/home/contribute-section";
+import { FounderNote } from "@/components/home/founder-note";
 
 export const metadata: Metadata = {
   title: "Contribute",
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function ContributePage() {
-  return <ContributeSection />;
+  return (
+    <div className="mx-auto max-w-7xl pb-8 pt-20">
+      <ContributeSection />
+      <FounderNote className="pt-28" />
+    </div>
+  );
 }

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { searchShortcut } from "@/lib/web/search-shortcut";
 import { CommandMenu } from "@/components/command-menu";
-import { LandingNavigation } from "@/components/home";
+import { LandingNavigation } from "@/components/home/landing-navigation";
 import { FloatingNav } from "@/components/ui/floating-navbar";
 
 export function Navigation() {

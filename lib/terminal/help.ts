@@ -48,16 +48,23 @@ export function findHelpTopic(
  * Full /help output: one heading + one kv block per category (Built-ins
  * first), then keyboard tips.
  */
-export function buildHelpOutput(commands: readonly TerminalCommand[]): OutputBlock[] {
+export function buildHelpOutput(
+  commands: readonly TerminalCommand[],
+  surface: "terminal" | "web" = "terminal",
+): OutputBlock[] {
   const blocks: OutputBlock[] = [];
   const order: string[] = [];
   const byCategory = new Map<string, TerminalCommand[]>();
   for (const command of commands) {
-    let group = byCategory.get(command.category);
+    if (surface === "web" && command.name === "legacy") continue;
+    const category = surface === "web" && ["theme", "tools", "browser"].includes(command.name)
+      ? "In the Terminal"
+      : command.category;
+    let group = byCategory.get(category);
     if (!group) {
       group = [];
-      byCategory.set(command.category, group);
-      order.push(command.category);
+      byCategory.set(category, group);
+      order.push(category);
     }
     group.push(command);
   }
@@ -74,20 +81,39 @@ export function buildHelpOutput(commands: readonly TerminalCommand[]): OutputBlo
       entries: group.map((command) => ({ key: commandKey(command), value: commandValue(command) })),
     });
   }
-  blocks.push({ type: "text", text: "Keyboard" });
+  if (surface === "terminal") {
+    blocks.push(
+      { type: "text", text: "Keyboard" },
+      {
+        type: "list",
+        items: [
+          "↑ / ↓ recall previous inputs",
+          "Tab completes commands and flags",
+          "Ctrl+L clears the screen",
+        ],
+      },
+      { type: "text", text: "Web only · switch with /legacy" },
+      { type: "list", items: ["Arcade", ...WEB_ONLY_TOOLS.map((tool) => tool.label)] },
+    );
+  } else {
+    blocks.push(
+      { type: "text", text: "Web pages" },
+      {
+        type: "kv",
+        entries: [
+          { key: "/arcade, /games", value: "Arcade" },
+          ...WEB_ONLY_TOOLS.map(({ slug, aliases, label }) => ({
+            key: [slug, ...aliases].map((name) => `/${name}`).join(", "),
+            value: label,
+          })),
+        ],
+      },
+    );
+  }
   blocks.push({
-    type: "list",
-    items: [
-      "↑ / ↓ recall previous inputs",
-      "Tab completes commands and flags",
-      "Ctrl+L clears the screen",
-    ],
+    type: "text",
+    text: "Run /help <command> for usage, e.g. /help JSON. Try an example:",
   });
-  blocks.push(
-    { type: "text", text: "Web only · switch with /legacy" },
-    { type: "list", items: ["Arcade", ...WEB_ONLY_TOOLS.map((tool) => tool.label)] },
-    { type: "text", text: "Run /help <command> for usage, e.g. /help JSON. Try an example:" },
-  );
   const examples = commands
     .filter((command) => ["calculator", "units", "base64", "json"].includes(command.name))
     .flatMap((command) => {

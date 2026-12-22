@@ -11,12 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Dedicated `/changelog` page backed by `CHANGELOG.md` in Keep a Changelog format.
 - Illustrated Foldout icons for all six arcade games, with subtle hover and focus motion that respects reduced-motion preferences.
-- Contribution section integrated directly into the home page (`/#contribute`), replacing the standalone `/contribute` route with a permanent redirect.
+- Contribution section on the home page (`/#contribute`), alongside the standalone `/contribute` page.
 - Live GitHub star badge in the landing header backed by `/api/stats`.
 - Lofi Focus Studio music player: a generated "Night Desk" lofi beat with a dithered visualizer inspired by Windows Media Player's Battery, white, pink and brown noise made in the browser, and an optional click-to-load Lofi Girl YouTube player.
+- Working Terminal prompt on the Web landing page: type a command or a sum and get the real answer without leaving the page.
 
 ### Changed
 
+- Rebuilt the Web landing page with real product screens, a dithered sun, tool tiles that fall and react to the mouse, an arcade section, and new copy. Every effect respects reduced-motion preferences.
 - Rebuilt the Web footer in a compact two-row layout, scoped to full footer on home/directory/info pages and a slim one-line footer on individual tool and game pages.
 - Simplified the floating subpage navbar to brand, search, and back navigation.
 - Removed redundant per-page `Last updated` dates and boilerplate local-processing subtitles across tool pages.
@@ -25,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - Dropped the external Notion `roadmap` and `changelog` footer links in favor of the built-in `/changelog` page.
+- Dropped the old hero's WebGL background and the `postprocessing` dependency it needed.
 
 ## [1.2.1] - 2026-12-16
 
