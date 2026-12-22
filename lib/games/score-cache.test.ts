@@ -91,6 +91,38 @@ describe("Arcade read cache", () => {
     expect(fresh).toHaveBeenCalledTimes(1);
   });
 
+  it("times out a stuck query, backs off, then lets the worker recover", async () => {
+    vi.useFakeTimers();
+    const worker = new ScoreCache("local");
+    const query = vi.fn(async () => leaders)
+      .mockImplementationOnce(() => new Promise(() => {}));
+    const first = worker.read("memory", query);
+    const result = vi.fn();
+    void first.catch(result);
+    await vi.advanceTimersByTimeAsync(4500);
+    expect(result).toHaveBeenCalledOnce();
+    await expect(worker.read("memory", query)).rejects.toThrow("timed out");
+    expect(query).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(5001);
+    expect(await worker.read("memory", query)).toEqual(leaders);
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a healthy peer's fill when the first query fails late", async () => {
+    const namespace = randomUUID();
+    const worker = () => new ScoreCache(namespace, getCache());
+    let fail!: (reason: Error) => void;
+    const slow = vi.fn(() => new Promise<never>((_, reject) => { fail = reject; }));
+    const first = worker().read("memory", slow);
+    await vi.waitFor(() => expect(slow).toHaveBeenCalledOnce());
+    const fresh = vi.fn(async () => leaders);
+    expect(await worker().read("memory", fresh)).toEqual(leaders);
+    fail(new Error("late failure"));
+    await expect(first).rejects.toThrow("late failure");
+    expect(await worker().read("memory", fresh)).toEqual(leaders);
+    expect(fresh).toHaveBeenCalledOnce();
+  });
+
   it("limits database retries across workers without inventing an empty board", async () => {
     const namespace = randomUUID();
     const first = new ScoreCache(namespace, getCache());

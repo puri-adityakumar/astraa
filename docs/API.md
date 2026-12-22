@@ -301,8 +301,9 @@ games. Do not point non-production builds at the production scoreboard.
   local result. Competing workers recheck a missing snapshot once after 250 ms.
   This is not a distributed lock: slow cold starts, eviction or separate regions
   can cause extra SELECTs. Cache operations have a 400 ms budget per stage.
-- Off Vercel or on cache failure, workers use a 15-second local cache. Failed
-  reads back off for five seconds rather than inventing an empty board. Cache
+- Off Vercel or on cache failure, workers use a 15-second local cache. GETs
+  discard SQL results arriving after 4.5 seconds. Failed reads back off for
+  five seconds via a separate key so a late failure cannot replace a valid board. Cache
   failures cannot roll back a committed score. Regional invalidation is eventual;
   if lost, other workers can show an old board until its generation expires.
   The locked submission transaction always checks PostgreSQL, not cached ranks.

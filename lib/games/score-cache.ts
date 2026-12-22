@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { clearTimeout, setTimeout } from "node:timers";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 
@@ -10,6 +9,7 @@ const BOARD_SECONDS = 300;
 const LOCAL_MS = 15_000;
 const RETRY_SECONDS = 5;
 const CACHE_TIMEOUT_MS = 400;
+const QUERY_TIMEOUT_MS = 4500;
 
 const generation = z.object({ id: z.uuid(), createdAt: z.int() });
 const board = z.array(z.object({
@@ -21,20 +21,22 @@ type SharedCache = Pick<ReturnType<typeof getCache>, "get" | "set" | "delete" | 
 type Generation = z.infer<typeof generation> & { owner?: boolean };
 type Read = { id: string; until: number; value: Promise<Leader[]> };
 
-async function bestEffort<T>(operation: () => Promise<T>): Promise<T | undefined> {
+async function withDeadline<T>(operation: () => Promise<T>, ms: number): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   try {
     return await Promise.race([
       operation(),
-      new Promise<undefined>((resolve) => {
-        timer = setTimeout(() => resolve(undefined), CACHE_TIMEOUT_MS);
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Leaderboard timed out")), ms);
       }),
     ]);
-  } catch {
-    return undefined;
   } finally {
     clearTimeout(timer);
   }
+}
+
+function bestEffort<T>(operation: () => Promise<T>): Promise<T | undefined> {
+  return withDeadline(operation, CACHE_TIMEOUT_MS).catch(() => undefined);
 }
 
 export class ScoreCache {
@@ -65,13 +67,15 @@ export class ScoreCache {
     epoch: Generation | undefined, query: () => Promise<Leader[]>,
   ): Promise<Leader[]> {
     const cache = this.cache;
-    if (!epoch || !cache) return query();
+    if (!epoch || !cache) return withDeadline(query, QUERY_TIMEOUT_MS);
     const key = `${this.namespace}:${epoch.id}`;
+    const backoff = `${key}:offline`;
     const cached = epoch.owner ? undefined : await bestEffort(async () => {
       const value = await cache.get(key);
       if (value != null) return value;
       await delay(250);
-      return cache.get(key);
+      const [filled, offline] = await Promise.all([cache.get(key), cache.get(backoff)]);
+      return filled ?? (offline ? "offline" : undefined);
     });
     if (cached === "offline") throw new Error("Leaderboard offline");
     const hit = board.safeParse(cached);
@@ -79,9 +83,9 @@ export class ScoreCache {
 
     let leaders;
     try {
-      leaders = await query();
+      leaders = await withDeadline(query, QUERY_TIMEOUT_MS);
     } catch (error) {
-      await bestEffort(() => cache.set(key, "offline", { ttl: RETRY_SECONDS }));
+      await bestEffort(() => cache.set(backoff, true, { ttl: RETRY_SECONDS }));
       throw error;
     }
     await bestEffort(() => cache.set(key, [...leaders], { ttl: BOARD_SECONDS }));
@@ -106,7 +110,7 @@ export class ScoreCache {
 
     const read: Read = {
       id,
-      until: Infinity,
+      until: Date.now() + QUERY_TIMEOUT_MS + 2 * CACHE_TIMEOUT_MS,
       value: this.load(epoch, query),
     };
     this.reads.set(game, read);
