@@ -9,6 +9,7 @@
 import type { Metadata } from "next";
 import { homeMetadata, toolMetadataBySlug } from "@/lib/site-metadata";
 import { isTerminalToolSlug, type TerminalToolSlug } from "./slugs";
+import type { ToolSlug } from "./types";
 
 /** Key carried by history entries that open a tool panel. */
 export const PANEL_STATE_KEY = "termPanel";
@@ -60,9 +61,9 @@ export type PanelTransition =
 /** Open `next` while `current` shows (null = home): push or replace. */
 export function openPanelTransition(
   current: TerminalToolSlug | null,
-  next: TerminalToolSlug,
+  next: ToolSlug,
 ): PanelTransition {
-  if (current === next) return { kind: "none" };
+  if (current === next || !isTerminalToolSlug(next)) return { kind: "none" };
   const url = `/tools/${next}`;
   const state: PanelHistoryState = { [PANEL_STATE_KEY]: next };
   const title = toolDocTitle(next);
@@ -105,13 +106,16 @@ export function popstatePanel(state: unknown, pathname?: string, timeOrigin?: nu
 }
 
 export function initialPanel(
-  initialSlug: TerminalToolSlug | undefined,
+  initialSlug: ToolSlug | undefined,
   state: unknown = null,
   pathname = initialSlug ? `/tools/${initialSlug}` : "/",
   timeOrigin?: number,
 ): ReturnType<typeof popstatePanel> {
   const entry = popstatePanel(state, pathname, timeOrigin);
-  if (entry.panel === null && initialSlug && pathname === `/tools/${initialSlug}`) {
+  if (
+    entry.panel === null && initialSlug && isTerminalToolSlug(initialSlug) &&
+    pathname === `/tools/${initialSlug}`
+  ) {
     return { panel: initialSlug, pushed: false, title: toolDocTitle(initialSlug) };
   }
   return entry;

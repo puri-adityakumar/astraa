@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Metadata, ResolvingMetadata } from "next";
 import { cookies } from "next/headers";
 import { GeistPixelSquare } from "geist/font/pixel";
 import {
@@ -9,6 +10,13 @@ import {
 import { schemeCss } from "@/lib/terminal/theme-css";
 import { TerminalThemeProvider } from "@/components/terminal/terminal-theme";
 import "./terminal.css";
+
+export async function generateMetadata(
+  _props: LayoutProps<"/terminal">,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
+  return { icons: { ...(await parent).icons, icon: [] } };
+}
 
 /**
  * Terminal-only layout: loads the Geist Pixel Square font (legacy pages never

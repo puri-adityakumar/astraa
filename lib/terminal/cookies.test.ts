@@ -61,8 +61,8 @@ describe("parseTermTheme", () => {
     }
   });
 
-  it.each([undefined, null, ""])("defaults to auto for %s", (value) => {
-    expect(parseTermTheme(value)).toBe("auto");
+  it.each([undefined, null, ""])("defaults to firecrawl for %s", (value) => {
+    expect(parseTermTheme(value)).toBe("firecrawl");
   });
 
   it.each([
@@ -78,9 +78,9 @@ describe("parseTermTheme", () => {
   });
 
   it.each(["banana", "Mocha", "MOCHA", " mocha", "mocha ", "rose_pine_dawn"])(
-    "treats garbage value %s as auto",
+    "treats garbage value %s as firecrawl",
     (value) => {
-      expect(parseTermTheme(value)).toBe("auto");
+      expect(parseTermTheme(value)).toBe("firecrawl");
     },
   );
 });

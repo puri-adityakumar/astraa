@@ -1,15 +1,17 @@
 /**
- * Built-in commands: /help, /clear, /config, /theme, /legacy. Their results
+ * Built-in commands: /help, /about, /clear, /theme, /tools, /legacy. Their results
  * are either pure output (/help, /theme list, errors) or BuiltinActions the
- * UI executes (clear the scrollback, switch the scheme, switch flavour).
+ * UI executes (clear the scrollback, open trays, switch scheme, switch flavour).
  */
+import packageJson from "@/package.json";
+import { GITHUB_REPO_URL } from "@/lib/web/github";
 import { isTermTheme, TERM_THEMES, type TermTheme } from "./cookies";
-import { parseConfigArgs } from "./config";
 import {
   BUILTIN_CATEGORY,
   buildCommandHelp,
   buildHelpOutput,
   findHelpTopic,
+  webOnlyHelp,
 } from "./help";
 import { SCHEMES } from "./themes";
 import type { CommandContext, CommandResult, OutputBlock, TerminalCommand } from "./types";
@@ -38,8 +40,8 @@ export function buildThemeList(active: TermTheme): OutputBlock {
 const helpCommand: TerminalCommand = {
   name: "help",
   aliases: [],
-  summary: "List every command with usage",
-  usage: ["/help", "/help <command>"],
+  summary: "List commands and Web-only tools",
+  usage: ["/help", "/help <command>", "/help JSON"],
   category: BUILTIN_CATEGORY,
   slug: null,
   status: "live",
@@ -48,6 +50,8 @@ const helpCommand: TerminalCommand = {
     if (topic === "") return { type: "answer", output: buildHelpOutput(ctx.commands) };
     const target = findHelpTopic(ctx.commands, topic);
     if (!target) {
+      const webOnly = webOnlyHelp(topic);
+      if (webOnly) return { type: "answer", output: [webOnly] };
       return {
         type: "answer",
         output: [
@@ -56,6 +60,40 @@ const helpCommand: TerminalCommand = {
       };
     }
     return { type: "answer", output: buildCommandHelp(target) };
+  },
+};
+
+const aboutCommand: TerminalCommand = {
+  name: "about",
+  aliases: [],
+  summary: "Show Astraa’s version, creator and source code",
+  usage: ["/about", "about"],
+  category: BUILTIN_CATEGORY,
+  slug: null,
+  status: "live",
+  run(): CommandResult {
+    return {
+      type: "answer",
+      output: [
+        {
+          type: "text",
+          text: "Astraa is a free, open-source toolkit for math, conversions and code editing.",
+        },
+        {
+          type: "kv",
+          entries: [
+            { key: "Version", value: `v${packageJson.version}` },
+            { key: "Creator", value: "Aditya Kumar Puri" },
+            { key: "License", value: "MIT" },
+            {
+              key: "Source",
+              value: "GitHub",
+              href: GITHUB_REPO_URL,
+            },
+          ],
+        },
+      ],
+    };
   },
 };
 
@@ -75,7 +113,7 @@ const clearCommand: TerminalCommand = {
 const themeCommand: TerminalCommand = {
   name: "theme",
   aliases: [],
-  summary: "Preview flavours or switch with /theme paper",
+  summary: "Open themes or switch with /theme paper",
   usage: ["/theme", "/theme <name>", "/theme firecrawl", "/theme list", "/theme auto"],
   category: BUILTIN_CATEGORY,
   slug: null,
@@ -83,7 +121,7 @@ const themeCommand: TerminalCommand = {
   run(args: string, ctx: CommandContext): CommandResult {
     const requested = args.trim().toLowerCase();
     if (requested === "") {
-      return { type: "builtin", action: { kind: "config" } };
+      return { type: "builtin", action: { kind: "themes" } };
     }
     if (requested === "list") {
       return { type: "answer", output: [buildThemeList(ctx.theme)] };
@@ -95,7 +133,7 @@ const themeCommand: TerminalCommand = {
           {
             type: "error",
             text:
-              `Unknown theme "${requested}". Try /theme paper or /theme to preview. ` +
+              `Unknown theme "${requested}". Try /theme paper or /theme to browse. ` +
               `Valid schemes: ${TERM_THEMES.join(", ")}.`,
           },
         ],
@@ -106,6 +144,19 @@ const themeCommand: TerminalCommand = {
       action: { kind: "theme", theme: requested },
       output: [{ type: "text", text: `Theme set to ${requested}.` }],
     };
+  },
+};
+
+const toolsCommand: TerminalCommand = {
+  name: "tools",
+  aliases: [],
+  summary: "Browse Terminal tools",
+  usage: ["/tools"],
+  category: BUILTIN_CATEGORY,
+  slug: null,
+  status: "live",
+  run(): CommandResult {
+    return { type: "builtin", action: { kind: "tools" } };
   },
 };
 
@@ -122,48 +173,12 @@ const legacyCommand: TerminalCommand = {
   },
 };
 
-const configCommand: TerminalCommand = {
-  name: "config",
-  aliases: ["settings"],
-  summary: "Change theme and interface settings",
-  usage: ["/config", "/config theme <name>", "/config interface web", "/config interface legacy"],
-  category: BUILTIN_CATEGORY,
-  slug: null,
-  status: "live",
-  run(args: string, ctx: CommandContext): CommandResult | Promise<CommandResult> {
-    const request = parseConfigArgs(args);
-    switch (request.kind) {
-      case "open":
-        return {
-          type: "builtin",
-          action: { kind: "config" },
-          output: [{ type: "text", text: "Opening settings." }],
-        };
-      case "theme":
-        return themeCommand.run(request.name, ctx);
-      case "legacy":
-        return legacyCommand.run("", ctx);
-      case "invalid":
-        return {
-          type: "answer",
-          output: [
-            {
-              type: "error",
-              text:
-                "Use /config, /config theme <name> or /config interface web. " +
-                "/config interface legacy and /config legacy also work.",
-            },
-          ],
-        };
-    }
-  },
-};
-
 /** Registered into the registry by default, in this order. */
 export const BUILTIN_COMMANDS: readonly TerminalCommand[] = [
   helpCommand,
+  aboutCommand,
   clearCommand,
-  configCommand,
   themeCommand,
+  toolsCommand,
   legacyCommand,
 ];

@@ -6,6 +6,7 @@
  */
 import { parseInput } from "./parse";
 import { BUILTIN_COMMANDS } from "./builtins";
+import { webOnlyHelp } from "./help";
 import { calculate, calculatorCommand, isArithmetic } from "./commands/calculator";
 import { unitsCommand } from "./commands/units";
 import { base64Command } from "./commands/base64";
@@ -15,10 +16,6 @@ import { jsonCommand } from "./commands/json";
 import { passwordCommand } from "./commands/password";
 import { currencyCommand } from "./commands/currency";
 import { textCommand } from "./commands/text";
-import { imageCommand } from "./commands/image";
-import { markdownCommand } from "./commands/markdown";
-import { snippetCommand } from "./commands/snippet";
-import { lofiCommand } from "./commands/music";
 import { sqlReadyCommand } from "./commands/sql";
 import { browserCommand } from "./commands/browser";
 import type { CommandContext, CommandResult, OutputBlock, TerminalCommand, ToolSlug } from "./types";
@@ -34,10 +31,6 @@ const commands: TerminalCommand[] = [
   passwordCommand,
   currencyCommand,
   textCommand,
-  imageCommand,
-  markdownCommand,
-  snippetCommand,
-  lofiCommand,
   sqlReadyCommand,
   browserCommand,
 ];
@@ -106,7 +99,7 @@ export interface PromptSuggestion {
 }
 
 export function promptSuggestions(value: string): PromptSuggestion[] {
-  const line = value.trimStart();
+  const line = value.trimStart().replace(/^([a-z]+)\/(\1[a-z]+)$/i, "/$2");
   if (!line.startsWith("/")) return [];
   if (!/\s/.test(line)) {
     return suggest(line.slice(1)).map(({ name, summary, aliases }) => ({
@@ -189,6 +182,8 @@ export async function runInput(
   }
   const command = resolveCommand(parsed.name);
   if (!command) {
+    const webOnly = webOnlyHelp(parsed.name);
+    if (webOnly) return { type: "answer", output: [webOnly] };
     const output: OutputBlock[] = [
       { type: "error", text: `Unknown command "/${parsed.name}".` },
     ];

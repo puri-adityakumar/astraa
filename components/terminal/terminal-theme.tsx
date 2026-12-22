@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -16,7 +17,26 @@ import {
   TERM_THEME_COOKIE_NAME,
   type TermTheme,
 } from "@/lib/terminal/cookies";
+import { terminalFavicon } from "@/lib/terminal/favicon";
 import { forcedThemeOf } from "@/lib/terminal/themes";
+
+const LIGHT_SCHEME = "(prefers-color-scheme: light)";
+
+function subscribeToScheme(onChange: () => void) {
+  const media = window.matchMedia(LIGHT_SCHEME);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function TerminalFavicon({ theme }: { theme: TermTheme }) {
+  const prefersDark = useSyncExternalStore(
+    subscribeToScheme,
+    () => !window.matchMedia(LIGHT_SCHEME).matches,
+    () => true,
+  );
+  const href = terminalFavicon(theme, prefersDark);
+  return <link rel="icon" type="image/svg+xml" sizes="any" href={href} />;
+}
 
 interface TerminalThemeContextValue {
   theme: TermTheme;
@@ -78,6 +98,7 @@ export function TerminalThemeProvider({
 
   return (
     <TerminalThemeContext.Provider value={value}>
+      <TerminalFavicon theme={theme} />
       <ThemeProvider
         attribute="class"
         enableSystem

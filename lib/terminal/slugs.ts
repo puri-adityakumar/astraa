@@ -14,11 +14,14 @@ export const TERMINAL_TOOL_SLUGS = [
   "password",
   "currency",
   "text",
-  "image",
-  "markdown",
-  "snippet-generator",
-  "music",
   "sql",
+] as const;
+
+export const WEB_ONLY_TOOLS = [
+  { slug: "image", label: "Image Resizer", aliases: ["img"] },
+  { slug: "snippet-generator", label: "Code Snippet Generator", aliases: ["snippet", "snippets"] },
+  { slug: "markdown", label: "Markdown Viewer", aliases: ["md"] },
+  { slug: "music", label: "Music (Lofi Focus Studio)", aliases: ["lofi"] },
 ] as const;
 
 export type TerminalToolSlug = (typeof TERMINAL_TOOL_SLUGS)[number];

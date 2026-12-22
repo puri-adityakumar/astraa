@@ -80,13 +80,10 @@ describe("openPanelTransition", () => {
       title: "Lorem Ipsum Generator | Astraa",
       panel: "text",
     });
-    expect(openPanelTransition("text", "image")).toEqual({
-      kind: "replace",
-      url: "/tools/image",
-      state: { [PANEL_STATE_KEY]: "image" },
-      title: "Image Resizer | Astraa",
-      panel: "image",
-    });
+    for (const slug of ["image", "markdown", "snippet-generator", "music"] as const) {
+      expect(openPanelTransition("text", slug)).toEqual({ kind: "none" });
+      expect(openPanelTransition(null, slug)).toEqual({ kind: "none" });
+    }
   });
 });
 

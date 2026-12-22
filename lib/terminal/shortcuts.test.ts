@@ -9,8 +9,9 @@ describe("terminal shortcuts", () => {
       "Tab",
       "Enter",
       "Esc",
+      "Ctrl/⌘ B",
       "Ctrl+L",
-      "/config",
+      "/theme",
       "/help",
     ]);
     expect(new Set(TERMINAL_SHORTCUTS.map((shortcut) => shortcut.key)).size)

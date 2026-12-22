@@ -13,10 +13,6 @@ describe("terminal tool slugs", () => {
       "password",
       "currency",
       "text",
-      "image",
-      "markdown",
-      "snippet-generator",
-      "music",
       "sql",
     ]);
   });
@@ -31,12 +27,16 @@ describe("terminal tool slugs", () => {
     expect(isTerminalToolSlug("password")).toBe(true);
     expect(isTerminalToolSlug("currency")).toBe(true);
     expect(isTerminalToolSlug("text")).toBe(true);
-    expect(isTerminalToolSlug("image")).toBe(true);
-    expect(isTerminalToolSlug("markdown")).toBe(true);
-    expect(isTerminalToolSlug("snippet-generator")).toBe(true);
-    expect(isTerminalToolSlug("music")).toBe(true);
     expect(isTerminalToolSlug("sql")).toBe(true);
   });
+
+  it.each(["image", "markdown", "snippet-generator", "music"])(
+    "keeps %s out of Terminal routes and history",
+    (slug) => {
+      expect(isTerminalToolSlug(slug)).toBe(false);
+      expect(TERMINAL_TOOL_SLUGS).not.toContain(slug);
+    },
+  );
 
   it("rejects unknown, empty and casing-drifted slugs", () => {
     expect(isTerminalToolSlug("nope")).toBe(false);

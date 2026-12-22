@@ -88,11 +88,11 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--term-control) transparent;
-  max-height: min(16rem, 55dvh, 100dvh - 6rem - env(safe-area-inset-bottom));
+  max-height: min(16rem, 55dvh, var(--term-height, 100dvh) - 7rem - env(safe-area-inset-bottom));
 }
 
 [data-flavour="terminal"] #term-suggestions[aria-labelledby] {
-  max-height: min(24rem, 65dvh, 100dvh - 6rem - env(safe-area-inset-bottom));
+  max-height: min(24rem, 65dvh, var(--term-height, 100dvh) - 7rem - env(safe-area-inset-bottom));
 }
 
 [data-flavour="terminal"] #term-suggestions [role="option"]:is(:hover, [aria-selected="true"]) {
@@ -100,11 +100,177 @@
   box-shadow: inset 2px 0 var(--term-accent);
 }
 
-[data-flavour="terminal"] #term-tools-panel nav {
+[data-flavour="terminal"] #term-tools-panel nav,
+[data-flavour="terminal"] .term-tray-scroll {
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--term-rim) transparent;
+  overscroll-behavior: contain;
 }
+
+.term-shell {
+  height: var(--term-height, 100dvh);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
+#term-launcher {
+  position: absolute;
+  top: 6px;
+  right: calc(12px + env(safe-area-inset-right));
+}
+
+#term-launcher:is(:hover, [aria-expanded="true"]) {
+  background: var(--term-soft);
+}
+
+#term-launcher[aria-expanded="true"]::after,
+.term-menu-heading h2::after {
+  content: "";
+  background: repeating-conic-gradient(var(--term-accent) 0 25%, transparent 0 50%) 0 0 / 4px 4px;
+}
+
+#term-launcher[aria-expanded="true"]::after {
+  position: absolute;
+  inset: auto 6px 0;
+  height: 4px;
+}
+
+#term-tray-panel {
+  max-height: max(120px, var(--term-height, 100dvh) - 154px);
+}
+
+#term-tray-panel[data-view="menu"] {
+  width: 272px;
+  max-height: calc(var(--term-height, 100dvh) - 64px);
+}
+
+#term-tray-panel[data-view="menu"] .term-tray-scroll {
+  scrollbar-gutter: auto;
+}
+
+.term-menu-heading {
+  display: none;
+}
+
+.term-menu-heading h2::after {
+  display: inline-block;
+  margin-left: 14px;
+  width: 52px;
+  height: 6px;
+  mask-image: linear-gradient(90deg, #000b, transparent);
+}
+
+.term-actions {
+  padding: 6px;
+  font-size: 13px;
+}
+
+.term-actions button {
+  min-height: 46px;
+  gap: 14px;
+}
+
+.term-actions button:last-child {
+  margin-top: 4px;
+  border-top: 1px solid var(--term-surface2);
+}
+
+.term-shell[data-sheet] #term-tray-panel {
+  width: 100%;
+  max-height: calc(var(--term-height, 100dvh) - max(12px, env(safe-area-inset-top)));
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.term-shell[data-sheet] .term-menu-heading {
+  display: flex;
+  padding-block: 4px;
+  padding-inline: 26px 14px;
+  color: var(--term-muted);
+}
+
+.term-shell[data-sheet] .term-actions {
+  padding: 0 14px 12px;
+  font-size: 15px;
+}
+
+.term-shell[data-sheet] .term-actions button {
+  min-height: 54px;
+  gap: 16px;
+}
+
+.term-shell[data-sheet] .term-run-hint {
+  display: none;
+}
+
+.term-shell[data-sheet]:not([data-short]) #term-launcher {
+  position: relative;
+  inset: auto;
+  min-height: 48px;
+  margin-right: -8px;
+}
+
+.term-shell[data-sheet]:not([data-short]) .term-prompt-column {
+  padding-bottom: 0;
+}
+
+.term-shell[data-sheet]:not([data-short]) .term-hints {
+  margin-top: 0;
+}
+
+.term-shell[data-short] .term-header {
+  height: 48px;
+}
+
+.term-shell[data-short] #term-launcher {
+  top: 2px;
+}
+
+.term-shell[data-short] #term-home {
+  padding-block: 4px;
+}
+
+.term-shell[data-short] #term-home > svg {
+  max-width: 280px;
+}
+
+.term-shell[data-short] #term-home > :is(nav, div) {
+  margin-top: 6px;
+}
+
+@media (max-width: 500px) {
+  #term-home > nav {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 0 10px;
+  }
+
+  #term-home > nav button {
+    justify-content: start;
+  }
+}
+
+@media (min-width: 510px) {
+  .term-shell[data-sheet][data-short] .term-actions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    font-size: 13px;
+  }
+
+  .term-shell[data-sheet][data-short] .term-actions button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    min-height: 60px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .term-shell[data-sheet][data-short] .term-actions button > span {
+    display: none;
+  }
+}
+
 
 [data-flavour="terminal"] .term-chip {
   background: var(--term-tone);

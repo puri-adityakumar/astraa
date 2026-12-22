@@ -144,7 +144,7 @@ function documentTooLarge(reason: string): CommandResult {
 export const jsonCommand: TerminalCommand = {
   name: "json",
   aliases: [],
-  summary: "Format, minify or sort inline. Use /json --open for files and Tree.",
+  summary: "Format, minify, sort or validate JSON. Use /json --open for files and Tree.",
   usage: [
     EXAMPLE,
     "/json format {\"a\":1}",

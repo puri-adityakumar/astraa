@@ -13,6 +13,8 @@ import {
   suggest,
   suggestIn,
 } from "@/lib/terminal/registry";
+import { TERMINAL_TOOL_SLUGS, WEB_ONLY_TOOLS } from "@/lib/terminal/slugs";
+import { tools } from "@/lib/tools";
 import type { CommandContext, TerminalCommand } from "@/lib/terminal/types";
 
 function fixtureCommand(overrides: Partial<TerminalCommand> = {}): TerminalCommand {
@@ -33,9 +35,10 @@ describe("registry list", () => {
   it("starts with the built-ins plus registered tool commands in a stable order", () => {
     expect(getCommands().map((c) => c.name)).toEqual([
       "help",
+      "about",
       "clear",
-      "config",
       "theme",
+      "tools",
       "legacy",
       "calculator",
       "units",
@@ -46,10 +49,6 @@ describe("registry list", () => {
       "password",
       "currency",
       "text",
-      "image",
-      "markdown",
-      "snippet",
-      "music",
       "sql",
       "browser",
     ]);
@@ -67,11 +66,28 @@ describe("registry list", () => {
 });
 
 describe("resolveCommand", () => {
+  it("offers /about through completion and help, and accepts the exact bare shortcut", async () => {
+    expect(promptSuggestions("/ab").map(({ input }) => input)).toEqual(["/about"]);
+    const about = await runInput("/about", "auto");
+    expect(about).toMatchObject({ type: "answer" });
+    expect(await runInput(" ABOUT ", "auto")).toEqual(about);
+    expect(await runInput("about something", "auto")).toMatchObject({
+      type: "answer", output: [{ type: "error" }],
+    });
+    expect(await runInput("/help ABOUT", "auto")).toMatchObject({
+      type: "answer",
+      output: [
+        { type: "kv", entries: [{ key: "/about" }] },
+        { type: "list", items: ["/about", "about"] },
+      ],
+    });
+  });
+
   it("resolves built-ins by exact name", () => {
     expect(resolveCommand("help")?.name).toBe("help");
     expect(resolveCommand("clear")?.name).toBe("clear");
-    expect(resolveCommand("config")?.name).toBe("config");
-    expect(resolveCommand("SETTINGS")?.name).toBe("config");
+    expect(resolveCommand("theme")?.name).toBe("theme");
+    expect(resolveCommand("tools")?.name).toBe("tools");
   });
 
   it("resolves names case-insensitively", () => {
@@ -109,16 +125,25 @@ describe("resolveCommand", () => {
 describe("commandForSlug", () => {
   it("finds live commands by their tool slug", () => {
     expect(commandForSlug("calculator")?.name).toBe("calculator");
-    expect(commandForSlug("image")?.name).toBe("image");
-    expect(commandForSlug("snippet-generator")?.name).toBe("snippet");
+    expect(getCommands().flatMap(({ slug }) => slug ? [slug] : [])).toEqual(TERMINAL_TOOL_SLUGS);
+    for (const { slug } of WEB_ONLY_TOOLS) expect(commandForSlug(slug)).toBeUndefined();
+    const allSlugs = [...TERMINAL_TOOL_SLUGS, ...WEB_ONLY_TOOLS.map(({ slug }) => slug)];
+    expect(allSlugs.map((slug) => `/tools/${slug}`).sort()).toEqual(
+      tools.map((t) => t.path).sort(),
+    );
   });
 
-  it("registers Lofi as live with inline help and both workspace spellings", async () => {
-    expect(commandForSlug("music")?.status).toBe("live");
-    expect(resolveCommand("lofi")).toBe(commandForSlug("music"));
-    expect(await runInput("/music", "mocha")).toMatchObject({ type: "answer" });
-    expect(await runInput("/music open", "mocha")).toMatchObject({ type: "open", slug: "music" });
-    expect(await runInput("/lofi --open", "mocha")).toMatchObject({ type: "open", slug: "music" });
+  it("keeps Lofi Web-only for inline controls and both workspace spellings", async () => {
+    expect(commandForSlug("music")).toBeUndefined();
+    expect(resolveCommand("lofi")).toBeUndefined();
+    for (const input of ["/music", "/music open", "/lofi --open", "/music timer start"]) {
+      expect(await runInput(input, "mocha")).toEqual({
+        type: "answer",
+        output: [
+          { type: "text", text: "Music (Lofi Focus Studio) · Web only. Switch with /legacy." },
+        ],
+      });
+    }
   });
 
   it("registers SQL as live with usage and explicit editor entry", async () => {
@@ -132,6 +157,72 @@ describe("commandForSlug", () => {
   });
 });
 
+describe("Terminal and Web availability", () => {
+  it("lists Web-only features separately from runnable commands in /help", async () => {
+    const result = await runInput("/help", "auto");
+    expect(result?.type).toBe("answer");
+    if (result?.type !== "answer") return;
+    const index = result.output.findIndex((block) =>
+      block.type === "text" && block.text === "Web only · switch with /legacy",
+    );
+    expect(index).toBeGreaterThan(0);
+    expect(result.output[index + 1]).toEqual({
+      type: "list",
+      items: [
+        "Arcade", "Image Resizer", "Code Snippet Generator", "Markdown Viewer",
+        "Music (Lofi Focus Studio)",
+      ],
+    });
+    const keys = result.output.flatMap((block) =>
+      block.type === "kv" ? block.entries.map(({ key }) => key.split(", ")[0]) : [],
+    );
+    expect(keys.sort()).toEqual(getCommands().map(({ name }) => `/${name}`).sort());
+  });
+
+  it.each([
+    "arcade", "games", "image", "img", "snippet", "snippets", "snippet-generator",
+    "markdown", "md", "music", "lofi",
+  ])("gives Web guidance for %s without offering it in autocomplete", async (name) => {
+    expect(resolveCommand(name)).toBeUndefined();
+    expect(promptSuggestions(`/${name}`)).toEqual([]);
+    const reply = await runInput(`/${name} --open`, "auto");
+    expect(reply).toEqual({
+      type: "answer",
+      output: [{ type: "text", text: expect.stringContaining("Web only. Switch with /legacy.") }],
+    });
+    expect(await runInput(`/help /${name.toUpperCase()}`, "auto")).toEqual(reply);
+  });
+
+  it("keeps the old Games name as a Web-only alias for Arcade", async () => {
+    const reply = await runInput("/arcade", "auto");
+    expect(reply).toEqual({
+      type: "answer",
+      output: [{ type: "text", text: "Arcade · Web only. Switch with /legacy." }],
+    });
+    expect(await runInput("/games", "auto")).toEqual(reply);
+    expect(await runInput("/help games", "auto")).toEqual(reply);
+  });
+
+  it("keeps /help JSON case-insensitive with runnable inline and editor examples", async () => {
+    const result = await runInput("/help JSON", "auto");
+    expect(result).toEqual(await runInput("/help json", "auto"));
+    expect(result).toMatchObject({
+      type: "answer",
+      output: [
+        { type: "kv", entries: [{ key: "/json" }] },
+        {
+          type: "list",
+          runnable: true,
+          items: expect.arrayContaining([
+            '/json format {"a":1}', "/json minify [1, 2]", '/json sort {"z":1,"a":2}',
+            "/json validate null", "/json --open",
+          ]),
+        },
+      ],
+    });
+  });
+});
+
 describe("suggest", () => {
   it("suggests every command for an empty prefix", () => {
     expect(suggest("")).toHaveLength(getCommands().length);
@@ -142,8 +233,8 @@ describe("suggest", () => {
     expect(suggest("th").map((c) => c.name)).toEqual(["theme"]);
     expect(suggest("/th").map((c) => c.name)).toEqual(["theme"]);
     expect(suggest("TH").map((c) => c.name)).toEqual(["theme"]);
-    expect(suggest("/con").map((c) => c.name)).toEqual(["config", "units"]);
-    expect(suggest("/SET").map((c) => c.name)).toEqual(["config"]);
+    expect(suggest("/con").map((c) => c.name)).toEqual(["units"]);
+    expect(suggest("/to").map((c) => c.name)).toEqual(["tools"]);
   });
 
   it("matches alias prefixes once registered", () => {
@@ -341,24 +432,11 @@ describe("runInput", () => {
     });
   });
 
-  it.each(["/config", "/settings", " /SeTtInGs \t "])(
-    "opens settings through the registered command %j",
-    async (input) => {
-      expect(await runInput(input, "mocha")).toEqual({
-        type: "builtin",
-        action: { kind: "config" },
-        output: [{ type: "text", text: "Opening settings." }],
-      });
-    },
-  );
-
-  it("runs config subcommands through its alias", async () => {
-    expect(await runInput("/settings theme LATTE", "mocha")).toEqual(
-      await runInput("/theme latte", "mocha"),
-    );
-    expect(await runInput("/config interface legacy", "mocha")).toEqual(
-      await runInput("/legacy", "mocha"),
-    );
+  it("opens the theme sidebar via bare /theme", async () => {
+    expect(await runInput("/theme", "firecrawl")).toEqual({
+      type: "builtin",
+      action: { kind: "themes" },
+    });
   });
 
   it("never throws when a command throws synchronously", async () => {
@@ -418,6 +496,17 @@ describe("runInput", () => {
 });
 
 describe("prompt completion", () => {
+  it("offers clear for a partial command without executing it or rewriting arguments", () => {
+    for (const prefix of ["/cl", "/CL", "c/cl", " C/Cl"]) {
+      expect(promptSuggestions(prefix).map((entry) => entry.input)).toEqual(["/clear"]);
+    }
+    expect(promptSuggestions("/c")[0]?.input).toBe("/clear");
+    expect(promptSuggestions("c/cl more")).toEqual([]);
+    expect(promptSuggestions("x/cl")).toEqual([]);
+    expect(promptSuggestions("/base64 c/cl")).toEqual([]);
+    expect(promptSuggestions("2/3")).toEqual([]);
+  });
+
   it("keeps aliases and earlier flags when completing the last token", () => {
     expect(promptSuggestions("/PW --length 24 --sy").map((s) => s.input))
       .toEqual(["/PW --length 24 --symbols "]);

@@ -68,16 +68,13 @@ describe("buildHelpOutput", () => {
     ];
     const entries = kvEntries(buildHelpOutput(commands));
     const keys = entries.map((e) => e.key);
-    for (const name of ["help", "clear", "config", "theme", "legacy", "calculator", "music"]) {
+    for (const name of ["help", "clear", "theme", "tools", "legacy", "calculator", "music"]) {
       expect(keys.some((k) => k.startsWith(`/${name}`))).toBe(true);
     }
     const calc = entries.find((e) => e.key === "/calculator, /calc");
     expect(calc?.value).toBe("Evaluate arithmetic expressions · live");
     const music = entries.find((e) => e.key === "/music");
     expect(music?.value).toBe("Lofi studio · coming soon");
-    expect(entries.find((entry) => entry.key === "/config, /settings")?.value).toBe(
-      "Change theme and interface settings · live",
-    );
   });
 
   it("keeps Built-ins first and preserves first-seen order afterwards", () => {
@@ -125,13 +122,12 @@ describe("findHelpTopic", () => {
     expect(findHelpTopic(commands, "CALC")?.name).toBe("calculator");
     expect(findHelpTopic(commands, "/CALC")?.name).toBe("calculator");
     expect(findHelpTopic(commands, "  Theme ")?.name).toBe("theme");
-    expect(findHelpTopic(commands, " SETTINGS ")?.name).toBe("config");
     expect(findHelpTopic(commands, "nope")).toBeUndefined();
   });
 });
 
 describe("runnable help", () => {
-  it("uses registered examples without turning settings or unavailable tools into actions", () => {
+  it("uses registered examples without turning built-ins or unavailable tools into actions", () => {
     const calculator = fixtureCommand({ usage: ["/calculator", "/calculator 2+2"] });
     const music = fixtureCommand({ name: "music", usage: ["/music"], status: "coming-soon" });
     const blocks = buildHelpOutput([...BUILTIN_COMMANDS, calculator, music]);
@@ -140,22 +136,5 @@ describe("runnable help", () => {
     for (const command of [...BUILTIN_COMMANDS, music]) {
       expect(buildCommandHelp(command)[1]).not.toHaveProperty("runnable");
     }
-  });
-});
-
-describe("config help", () => {
-  it("documents settings and the direct subcommands", () => {
-    const config = findHelpTopic(BUILTIN_COMMANDS, "settings");
-    expect(config).toBeDefined();
-    if (!config) return;
-    expect(buildCommandHelp(config)).toContainEqual({
-      type: "list",
-      items: [
-        "/config",
-        "/config theme <name>",
-        "/config interface web",
-        "/config interface legacy",
-      ],
-    });
   });
 });
