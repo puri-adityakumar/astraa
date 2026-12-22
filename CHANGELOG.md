@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Dedicated `/changelog` page backed by `CHANGELOG.md` in Keep a Changelog format.
 - Illustrated Foldout icons for all six arcade games, with subtle hover and focus motion that respects reduced-motion preferences.
-- Contribution section integrated directly into the home page (`/#contribute`), replacing the standalone `/contribute` route with a permanent redirect.
+- Contribution section on the home page (`/#contribute`), alongside the standalone `/contribute` page.
 - Live GitHub star badge in the landing header backed by `/api/stats`.
 - Lofi Focus Studio music player: a generated "Night Desk" lofi beat with a dithered visualizer inspired by Windows Media Player's Battery, white, pink and brown noise made in the browser, and an optional click-to-load Lofi Girl YouTube player.
 - Working Terminal prompt on the Web landing page: type a command or a sum and get the real answer without leaving the page.
