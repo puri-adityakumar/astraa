@@ -1,13 +1,14 @@
 "use client";
 
-import { Github, Bug } from "lucide-react";
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Bug, Github } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { GITHUB_REPO_URL } from "@/lib/web/github";
 import { ContributorAvatar } from "@/components/contributor-avatar";
 import { Button } from "@/components/ui/button";
+import { SteppedHeading } from "./stepped-heading";
+import { PRIMARY_ACTION, SECONDARY_ACTION } from "./styles";
 
 interface Contributor {
   id: number;
@@ -22,6 +23,62 @@ const EXCLUDED_USERS = [
   "vercel[bot]",
   "dependabot[bot]",
   "github-actions[bot]",
+];
+
+const SHOWN_CONTRIBUTORS = 10;
+
+function OutLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-foreground underline underline-offset-4 hover:text-primary"
+    >
+      {children}
+    </a>
+  );
+}
+
+const STEPS = [
+  {
+    title: "Star the repo",
+    detail: "It takes a second and helps other people find it.",
+  },
+  {
+    title: "Skim the ground rules",
+    detail: (
+      <>
+        That&apos;s the{" "}
+        <OutLink href={`${GITHUB_REPO_URL}/blob/main/CONTRIBUTING.md`}>
+          contributing guide
+        </OutLink>{" "}
+        and the{" "}
+        <OutLink href={`${GITHUB_REPO_URL}/blob/main/CODE_OF_CONDUCT.md`}>
+          code of conduct
+        </OutLink>.
+      </>
+    ),
+  },
+  {
+    title: "Pick an issue, or open one",
+    detail: "Bugs, new tools and small annoyances all count.",
+  },
+  {
+    title: "Stuck? Say hi",
+    detail: (
+      <>
+        Aditya is on <OutLink href="https://x.com/adityawaslost">X (@adityawaslost)</OutLink>{" "}
+        and at{" "}
+        <a
+          href="mailto:kumar.adityapuri@gmail.com"
+          className="break-words text-foreground underline underline-offset-4 hover:text-primary"
+        >
+          kumar.adityapuri@gmail.com
+        </a>.
+      </>
+    ),
+  },
 ];
 
 export function ContributeSection() {
@@ -63,103 +120,57 @@ export function ContributeSection() {
     <section
       id="contribute"
       aria-labelledby="contribute-heading"
-      className="mx-auto max-w-5xl scroll-mt-16 space-y-16 pb-12 pt-24"
+      className="grid scroll-mt-24 gap-x-16 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
     >
-      {/* Header Section */}
-      <div className="text-center space-y-4">
-        <h2 id="contribute-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">
-          Contribute to <span className="font-logo">astraa</span>
-        </h2>
-        <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-          Built by developers, for developers. Help us shape the future of
-          this open-source collection of tools.
+      <SteppedHeading
+        id="contribute-heading"
+        size="large"
+        lines={["Missing something?", "Build it."]}
+        className="lg:col-span-2"
+      />
+      <div className="mt-7 lg:mt-12">
+        <p className="max-w-[30rem] text-lg leading-7 text-muted-foreground">
+          Every line of Astraa is open source under the MIT licence.{" "}
+          <strong className="font-semibold text-foreground">
+            Fix a bug, add a tool, or fork the whole thing
+          </strong>{" "}
+          and make it yours.
         </p>
-        <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
-          An open-source toolkit for your browser. Most tools work locally; features like
-          exchange-rate lookups use online services.
-        </p>
-        <div className="mx-auto flex max-w-xs flex-col gap-3 pt-4
-          sm:max-w-none sm:flex-row sm:justify-center">
-          <Button asChild size="lg" className="rounded-full px-8">
-            <Link
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Github className="mr-2 h-5 w-5" />
-              Star on GitHub
-            </Link>
-          </Button>
-          <Button
-            asChild
-            variant="outline"
-            size="lg"
-            className="rounded-full px-8"
+        <div className="mt-8 flex flex-wrap gap-3">
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={PRIMARY_ACTION}
           >
-            <Link
-              href="https://github.com/puri-adityakumar/astraa/issues"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Bug className="mr-2 h-5 w-5" />
-              Report Issue
-            </Link>
-          </Button>
+            <Github aria-hidden="true" className="size-4 text-[#ffda4b]" />
+            Star on GitHub
+          </a>
+          <a
+            href={`${GITHUB_REPO_URL}/issues`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={SECONDARY_ACTION}
+          >
+            <Bug aria-hidden="true" className="size-4" />
+            Report an issue
+          </a>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {contributors.length > 0
-            ? `${contributors.length} contributors and growing`
-            : "Join our growing community of contributors"}
-        </p>
 
-        <div className="pt-8 max-w-xl mx-auto space-y-6">
-          <blockquote className="font-mono text-sm sm:text-base text-muted-foreground leading-relaxed italic">
-            &quot;This was my first idea when I started coding. I wanted to
-            build this, but back then I didn&apos;t have the skills. Now I
-            do, so I made it happen.&quot;
-          </blockquote>
-          <div className="flex items-center justify-center gap-3">
-            <div className="text-right leading-tight">
-              <span className="text-sm font-semibold block">~ Aditya</span>
-              <span className="text-xs text-muted-foreground block">
-                Founder
-              </span>
-            </div>
-            <Link
-              href="https://github.com/puri-adityakumar"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Aditya on GitHub"
-              className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-muted
-                focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <ContributorAvatar
-                imageUrl="https://github.com/puri-adityakumar.png"
-                name="Aditya"
-                className="border border-border"
-              />
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Top Contributors Section */}
-      <div className="space-y-8">
         <h3
           ref={contributorsHeading}
           tabIndex={-1}
-          className="scroll-mt-24 text-center text-2xl font-bold sm:text-3xl"
+          className="mt-14 scroll-mt-24 text-lg font-semibold leading-7 sm:text-xl"
         >
-          Top Contributors
+          People who already did
         </h3>
-
-        <div className={cn("space-y-3 text-center", contributors.length > 0 && "sr-only")}>
+        <div className={cn("mt-3 space-y-3", contributors.length > 0 && "sr-only")}>
           <p role="status" className="text-sm text-muted-foreground">
             {status === "loading" && "Loading contributors…"}
             {status === "unavailable" && "Could not load contributors from GitHub."}
             {status === "loaded" && (contributors.length > 0
               ? `${contributors.length} contributors loaded.`
-              : "No contributors yet. Be the first to contribute!")}
+              : "Nobody yet. The first spot is yours.")}
           </p>
           {status === "unavailable" && (
             <Button type="button" size="lg" variant="outline" onClick={retryContributors}>
@@ -167,177 +178,66 @@ export function ContributeSection() {
             </Button>
           )}
         </div>
-
         {contributors.length > 0 && (
-          <div className="flex flex-col items-center gap-6">
-            {/* Overlapping Avatars */}
-            <div className="flex items-center justify-center">
-              <div className="flex -space-x-3">
-                {contributors.slice(0, 4).map((contributor) => (
-                  <Link
-                    key={contributor.id}
-                    href={contributor.html_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${contributor.login} on GitHub`}
-                    title={contributor.login}
-                    className="relative rounded-full hover:z-10 hover:opacity-90 focus-visible:z-10
-                      focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    <ContributorAvatar
-                      name={contributor.login}
-                      imageUrl={contributor.avatar_url}
-                      className="size-14 border-4 border-background text-sm shadow-lg sm:size-16"
-                    />
-                  </Link>
-                ))}
-                {contributors.length > 4 && (
-                  <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-foreground text-background border-4 border-background shadow-lg flex items-center justify-center font-semibold text-sm sm:text-base">
-                    +{contributors.length - 4}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Contributor Names */}
-            <div className="flex flex-wrap justify-center gap-x-4 text-sm text-muted-foreground">
-              {contributors.slice(0, 5).map((contributor) => (
-                <Link
-                  key={contributor.id}
+          <ul className="mt-4 flex flex-wrap items-center gap-2">
+            {contributors.slice(0, SHOWN_CONTRIBUTORS).map((contributor) => (
+              <li key={contributor.id}>
+                <a
                   href={contributor.html_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex min-h-11 min-w-11 items-center justify-center break-all px-1
-                    hover:text-foreground transition-colors"
+                  aria-label={`${contributor.login} on GitHub`}
+                  title={contributor.login}
+                  className={cn(
+                    "block rounded-full focus-visible:outline motion-safe:transition-transform",
+                    "motion-safe:hover:-translate-y-1",
+                  )}
                 >
-                  {contributor.login}
-                </Link>
-              ))}
-            </div>
-          </div>
+                  <ContributorAvatar
+                    name={contributor.login}
+                    imageUrl={contributor.avatar_url}
+                    className="size-12 border border-border text-sm"
+                  />
+                </a>
+              </li>
+            ))}
+            {contributors.length > SHOWN_CONTRIBUTORS && (
+              <li className="px-2 text-sm font-semibold text-muted-foreground">
+                +{contributors.length - SHOWN_CONTRIBUTORS} more
+              </li>
+            )}
+          </ul>
         )}
       </div>
 
-      {/* Getting Started Section */}
-      <div className="space-y-8">
-        <h3 className="text-2xl sm:text-3xl font-bold text-center">
-          Getting Started
-        </h3>
-
-        <div className="max-w-2xl mx-auto space-y-6">
-          <div className="flex items-start gap-4">
-            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-sm">
-              1
-            </div>
-            <div>
-              <p className="font-medium">Star the repository</p>
-              <p className="text-sm text-muted-foreground">
-                Show your support and help us reach more developers.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-4">
-            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-sm">
-              2
-            </div>
-            <div>
-              <p className="font-medium">
-                Read CONTRIBUTING.md & Code of Conduct
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Understand our{" "}
-                <Link
-                  href="https://github.com/puri-adityakumar/astraa/blob/main/CONTRIBUTING.md"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-foreground hover:underline"
-                >
-                  contribution guidelines
-                </Link>
-                {" "}and{" "}
-                <Link
-                  href="https://github.com/puri-adityakumar/astraa/blob/main/CODE_OF_CONDUCT.md"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-foreground hover:underline"
-                >
-                  code of conduct
-                </Link>
-                {" "}before contributing.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-4">
-            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-sm">
-              3
-            </div>
-            <div>
-              <p className="font-medium">
-                Check the Issues tab or raise a new issue
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Find tasks to work on or report bugs and feature requests.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-4">
-            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-sm">
-              4
-            </div>
-            <div>
-              <p className="font-medium">Reach out to us</p>
-              <p className="text-sm text-muted-foreground">
-                Connect on{" "}
-                <Link
-                  href="https://x.com/adityawaslost"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-foreground hover:underline"
-                >
-                  X (@adityawaslost)
-                </Link>
-                {" "}or email{" "}
-                <a
-                  href="mailto:kumar.adityapuri@gmail.com"
-                  className="text-foreground hover:underline"
-                >
-                  kumar.adityapuri@gmail.com
-                </a>
-                .
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Support Section */}
-      <div className="text-center space-y-6">
-        <p className="text-muted-foreground font-medium">
-          Help support development and server costs
-        </p>
-
-        <div className="mx-auto flex max-w-md flex-wrap items-center gap-4 rounded-xl border
-          bg-card/50 p-4 text-left shadow-sm backdrop-blur-sm transition-colors hover:bg-card/80">
-          <div className="flex-1 basis-28">
-            <p className="font-medium">
-              Sponsor <span className="font-logo">astraa</span>
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Support open source work
-            </p>
-          </div>
-          <div className="shrink-0">
-            <iframe
-              src="https://github.com/sponsors/puri-adityakumar/button"
-              title="Sponsor astraa"
-              height="32"
-              width="114"
-              style={{ border: 0, borderRadius: "6px" }}
-            />
-          </div>
+      <div className="mt-16 lg:mt-12">
+        <h3 className="text-lg font-semibold leading-7 sm:text-xl">Getting Started</h3>
+        <ol className="mt-4 divide-y divide-border border-y border-border">
+          {STEPS.map(({ title, detail }, index) => (
+            <li key={title} className="grid grid-cols-[2.5rem_minmax(0,1fr)] py-5">
+              <span aria-hidden="true" className="font-mono text-base leading-6 text-primary">
+                {index + 1}
+              </span>
+              <div>
+                <p className="text-base font-semibold leading-6">{title}</p>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">{detail}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+          <p className="max-w-[18rem] text-sm leading-6 text-muted-foreground">
+            Servers cost money. If Astraa saved you a tab,{" "}
+            <strong className="font-semibold text-foreground">you can chip in.</strong>
+          </p>
+          <iframe
+            src="https://github.com/sponsors/puri-adityakumar/button"
+            title="Sponsor astraa"
+            height="32"
+            width="114"
+            loading="lazy"
+            style={{ border: 0, borderRadius: "6px" }}
+          />
         </div>
       </div>
     </section>

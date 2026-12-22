@@ -1,38 +1,31 @@
 "use client";
 
-import { Eye, Star, Users } from "lucide-react";
-
 import { useSiteStats } from "@/hooks/use-site-stats";
 import { cn } from "@/lib/utils";
 import { formatCount } from "@/lib/web/format-count";
 
-export function StatsBar() {
+export function StatsBar({ className }: { className?: string }) {
   const stats = useSiteStats();
-
-  if (!stats) {
-    return null;
-  }
-
-  const items = [
-    { label: "visitors", value: stats.visitors, icon: Eye },
-    { label: "stars", value: stats.stars, icon: Star },
-    { label: "contributors", value: stats.contributors, icon: Users },
-  ];
+  // A zero means the counter behind it is unavailable, not that nobody came.
+  const items = (["visitors", "stars", "contributors"] as const)
+    .map((label) => ({ label, value: stats?.[label] ?? 0 }))
+    .filter(({ value }) => value > 0);
 
   return (
-    <div
+    <p
       className={cn(
-        "flex flex-wrap items-center justify-center gap-x-4 gap-y-1",
-        "text-sm text-muted-foreground sm:gap-x-8",
+        "flex min-h-6 flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground",
+        className,
       )}
     >
-      {items.map(({ label, value, icon: Icon }) => (
-        <span key={label} className="flex items-center gap-1.5">
-          <Icon className="h-4 w-4" aria-hidden="true" />
-          <span className="font-semibold text-foreground tabular-nums">{formatCount(value)}</span>
-          <span>{label}</span>
+      {items.map(({ label, value }) => (
+        <span key={label}>
+          <span className="font-semibold tabular-nums text-foreground">
+            {formatCount(value)}
+          </span>{" "}
+          {label}
         </span>
       ))}
-    </div>
+    </p>
   );
 }

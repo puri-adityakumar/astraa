@@ -1,72 +1,81 @@
 "use client";
 
+import { ArrowRight, Gamepad2, Github, Terminal } from "lucide-react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 
 import { useSearchModifier } from "@/hooks/use-search-modifier";
-import { useReducedMotion } from "@/lib/animations/hooks";
 import { cn } from "@/lib/utils";
-import { LandingBackground } from "@/components/landing-background";
-import { ShimmerButton } from "@/components/ui/shimmer-button";
+import { GITHUB_REPO_URL } from "@/lib/web/github";
+import { countWord, toolTiles } from "@/lib/web/landing";
+import { switchToTerminalFlavour } from "@/components/try-terminal";
+import { HeroVisual } from "./hero-visual";
 import { StatsBar } from "./stats-bar";
+import { SteppedHeading } from "./stepped-heading";
+import { GUTTER, PRIMARY_ACTION, SECONDARY_ACTION } from "./styles";
 
-const KEY_STYLE =
-  "rounded border bg-card px-2 py-0.5 font-mono font-medium leading-4 dark:bg-muted";
+const COMPACT_ACTION = cn(SECONDARY_ACTION, "px-1");
+const KEY_STYLE = "rounded border bg-card px-1.5 py-0.5 font-mono text-xs leading-4 dark:bg-muted";
 
 export function HeroSection() {
   const modifier = useSearchModifier();
-  const reducedMotion = useReducedMotion();
 
   return (
-    <section
-      className="web-hero relative -my-6 grid flex-1 grid-rows-[1fr_auto_1fr] sm:-my-8 lg:-my-12"
-    >
-      <LandingBackground />
-      <div className="relative row-start-2 mx-auto w-full max-w-3xl px-4 pb-6 text-center">
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
-          Stop Searching, Start Solving
-          <br />
-          <span className="text-primary">
-            अस्त्र at your{" "}
-            <span className="stroke relative isolate whitespace-nowrap">command</span>
-          </span>
-        </h1>
-        <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground sm:text-xl">
-          <span className="font-medium text-foreground">Everyday tools in Web and Terminal.</span>{" "}
-          Play arcade games and puzzles in Web. Most tool inputs stay in your browser;
-          online rates and the Terminal Browser use the network.
-        </p>
-        <div className="mt-10 flex justify-center">
-          <ShimmerButton
-            asChild
-            background="var(--explore-fill)"
-            shimmerColor="#ffda4b"
-            shimmerSize="2px"
-            className={cn(
-              "gap-2 px-10 py-4 font-medium leading-6 text-white",
-              "border-[#142879] bg-[var(--explore-fill)] shadow-[0_4px_0_#111d50]",
-              "focus-visible:outline",
-              !reducedMotion && "hover:-translate-y-0.5 active:translate-y-0.5",
-              "dark:border-[#4461de] dark:shadow-[0_4px_0_#11246f]",
-              "[--explore-fill:#1b3098] dark:[--explore-fill:#233fbb]",
-              "dark:hover:[--explore-fill:#2b48c4]",
-            )}
-          >
-            <Link href="/explore">
-              Explore
-              <ArrowRight className="size-4 text-[#ffda4b]" aria-hidden="true" />
+    <section aria-labelledby="hero-heading" className="relative z-10">
+      <div
+        className={cn(
+          GUTTER,
+          "grid gap-10 pb-10 pt-10 sm:pt-14",
+          "lg:min-h-[min(calc(100svh-4rem),54rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]",
+          "lg:items-center lg:gap-6 lg:pt-6",
+        )}
+      >
+        <div className="relative z-10">
+          <SteppedHeading
+            as="h1"
+            id="hero-heading"
+            size="hero"
+            lines={["The tools you", "keep googling."]}
+            stepClassName="ml-[0.4em] sm:ml-[0.7em]"
+          />
+          <p className="mt-7 max-w-[27rem] text-lg leading-7 text-muted-foreground">
+            Format some JSON, convert a currency, shrink an image, fix a regex.{" "}
+            <strong className="font-semibold text-foreground">
+              {countWord(toolTiles().length)} free tools in one tab, no sign-up.
+            </strong>{" "}
+            Most of what you type never leaves your browser.
+          </p>
+          <div className="mt-8 grid max-w-[27rem] gap-3">
+            <Link href="/explore" className={PRIMARY_ACTION}>
+              Explore the toolkit
+              <ArrowRight aria-hidden="true" className="size-4 text-[#ffda4b]" />
             </Link>
-          </ShimmerButton>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <button type="button" onClick={switchToTerminalFlavour} className={COMPACT_ACTION}>
+                <Terminal aria-hidden="true" className="size-4" />
+                Terminal
+              </button>
+              <Link href="/arcade" className={COMPACT_ACTION}>
+                <Gamepad2 aria-hidden="true" className="size-4" />
+                Arcade
+              </Link>
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={COMPACT_ACTION}
+              >
+                <Github aria-hidden="true" className="size-4" />
+                Source
+              </a>
+            </div>
+          </div>
+          <p className="mt-7 hidden text-sm text-muted-foreground md:block">
+            In a hurry? <kbd className={KEY_STYLE}>{modifier}</kbd>{" "}
+            <kbd className={KEY_STYLE}>K</kbd> finds any of them.
+          </p>
+          <StatsBar className="mt-5" />
         </div>
-        <p className="mt-8 text-sm text-muted-foreground">
-          Press <kbd className={KEY_STYLE}>{modifier}</kbd>
-          {" + "}
-          <kbd className={KEY_STYLE}>K</kbd>{" "}
-          for quick access
-        </p>
-      </div>
-      <div className="relative row-start-3">
-        <StatsBar />
+        <HeroVisual />
       </div>
     </section>
   );

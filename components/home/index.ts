@@ -1,4 +1,9 @@
-export { ContributeSection } from './contribute-section'
-export { HeroSection } from './hero-section'
-export { LandingNavigation } from './landing-navigation'
-export { StatsBar } from './stats-bar'
+export { ArcadeSection } from "./arcade-section";
+export { ClosingSection } from "./closing-section";
+export { ContributeSection } from "./contribute-section";
+export { FounderNote } from "./founder-note";
+export { HeroSection } from "./hero-section";
+export { LandingNavigation } from "./landing-navigation";
+export { PromptSection } from "./prompt-section";
+export { StatsBar } from "./stats-bar";
+export { ToolsSection } from "./tools-section";

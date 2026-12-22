@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { useReducedMotion } from "@/lib/animations/hooks";
 import { cn } from "@/lib/utils";
+import { foldoutHref } from "@/lib/web/foldout";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { Tool } from "@/lib/tools";
@@ -32,13 +33,6 @@ function restoreLauncher(): void {
   const links = document.querySelectorAll<HTMLAnchorElement>("a[data-catalog-card]");
   const target = Array.from(links).find((link) => link.getAttribute("href") === card.path);
   (target ?? document.getElementById("main-content"))?.focus();
-}
-
-function foldoutHref(path: string): string | null {
-  const [, section, slug] = path.split("/");
-  if (!slug || (section !== "tools" && section !== "arcade")) return null;
-  const sprite = section === "arcade" ? "games" : "tools";
-  return `/assets/foldout/${sprite}.svg#${slug}`;
 }
 
 function Illustration({ item, animated }: { item: ContentItem; animated: boolean }) {
