@@ -99,8 +99,9 @@ See [the API guide](docs/API.md) for optional PostgreSQL rankings and replay ver
 
 ### Responsive layout
 
-The right-hand tray provides Tools, Help and shortcuts, themes and the Web switch.
-On narrow screens it opens over the transcript. Press `Escape` to dismiss an open tray or panel.
+Menu opens Tools, Help and shortcuts, themes and the Web switch. Look at the top right on
+desktop or below the prompt on phones. When space is short, Menu moves up to the header.
+Press `Escape` to dismiss an open menu, tray or panel.
 
 ### Colour schemes
 

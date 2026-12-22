@@ -346,14 +346,17 @@ npm run test:watch # Run tests in watch mode
 Use real keystrokes on both desktop and phone layouts. Do not click or refocus the prompt
 between dismissal and the next command.
 
-- [ ] Run `/base64 --open`, type a draft and open Tools from the rail. The first Escape
+- [ ] Run `/base64 --open`, type a draft and choose Menu → Tools. The first Escape
   closes only Tools, preserving the text and `/tools/base64`. The next closes the editor.
 - [ ] Run `/theme firecrawl`, then `/theme`. ArrowDown should focus and preview Supabase.
   Enter and reload must keep it. Preview another option and press Escape to cancel it.
   Only the selected theme should be in the Tab order.
+- [ ] Open Menu from below the prompt on a phone. Check that Tab stays inside the sheet,
+  Escape returns to Menu and a pending command survives. In short landscape layouts,
+  check Menu in the header and all four actions in one row. Verify there is no side rail.
 - [ ] Below 768px, run `/tools`. Focus should move inside the tray. Typing, Tab and Ctrl+L
   must not edit or clear the covered workspace. Escape should return focus to the opener.
-  Type `9+7` and press Enter to get `16`. At 768px and above, verify the prompt remains
+  Type `9+7` and press Enter to get `16`. On desktop, verify the prompt remains
   usable with Tools open. Resize across the breakpoint with the tray open and retest.
 
 ### Recommended Testing Tools
@@ -491,9 +494,9 @@ handoff requires a separate action; the game itself plays locally.
 
 - Verify the direct Web route with both interface preferences. Clear only its specific
   `WorkInProgress` boundary and `comingSoon` flag once the behaviour is verified.
-- Use the shared `lib/games.ts` row for the Arcade index, Explore, Web search and Terminal
-  desktop rail and touch drawer. Games stay links to Web routes, not Terminal commands
-  or panels. Back should restore the launching Web card or active Terminal workspace,
+- Use the shared `lib/games.ts` row for the Arcade index, Explore and Web search.
+  Games stay Web-only, not Terminal menu items, commands or panels.
+  Back should restore the launching Web card or active Terminal workspace,
   without changing the saved interface.
 - Playability and indexing are separate. Keep `noindex: true` for private playable games,
   use `gameRobots` on their metadata, and let `indexableGames` control sitemap inclusion.

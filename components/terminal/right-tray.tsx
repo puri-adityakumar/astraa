@@ -13,10 +13,8 @@ import {
 import Link from "next/link";
 import {
   Check,
-  CircleHelp,
   Compass,
   Github,
-  LayoutGrid,
   Monitor,
   Shield,
   X,
@@ -33,13 +31,12 @@ import { isCommandOnly, type TerminalCommand, type ToolSlug } from "@/lib/termin
 import { cn } from "@/lib/utils";
 import { GITHUB_REPO_URL } from "@/lib/web/github";
 import { DitherSweep } from "./dither-sweep";
-import { switchToLegacyFlavour } from "./flavour-switch";
 import { useTerminalTheme } from "./terminal-theme";
 import { toolShortName } from "./tool-names";
-
-export type TrayTab = "tools" | "theme" | "help";
+import { WorkspaceMenu, type TrayTab } from "./workspace-menu";
 
 interface RightTrayProps {
+  sheet: boolean;
   workspaceRef: RefObject<HTMLDivElement | null>;
   activeTab: TrayTab | null;
   activeSlug: ToolSlug | "browser" | null;
@@ -71,6 +68,7 @@ const SITE_LINKS = [
 ] as const;
 
 const PANEL_TITLES: Record<TrayTab, string> = {
+  menu: "Workspace",
   tools: "Tools",
   theme: "Theme",
   help: "Help & shortcuts",
@@ -307,27 +305,19 @@ function TrayThemeList() {
   );
 }
 
-/**
- * Slim right-edge icon tray (collapsed by default) paired with a slide-open
- * panel for Tools, Theme switching, and Help/Shortcuts.
- */
 export function RightTray({
+  sheet,
   workspaceRef,
   activeTab,
   activeSlug,
   onSelectTab,
   onRun,
 }: RightTrayProps) {
-  const { theme, setPreview } = useTerminalTheme();
-  const panelRef = useRef<HTMLElement>(null);
+  const { setPreview } = useTerminalTheme();
+  const panelRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const groupedTools = useMemo(() => groupToolsByCategory(), []);
-
-  const toggleTab = (tab: TrayTab) => {
-    setPreview(null);
-    onSelectTab(activeTab === tab ? null : tab);
-  };
 
   const closePanel = useCallback(() => {
     setPreview(null);
@@ -359,70 +349,80 @@ export function RightTray({
     if (focused instanceof HTMLElement && focused !== document.body && !panel.contains(focused)) {
       returnFocusRef.current = focused;
     }
-    const desktop = window.matchMedia("(min-width: 768px)");
-    const syncLayout = () => {
-      workspace.inert = !desktop.matches;
-      if (activeTab === "theme") {
-        panel.querySelector<HTMLButtonElement>("[aria-selected=true]")?.focus();
-      } else if (workspace.inert) {
-        closeButtonRef.current?.focus();
-      }
+    workspace.inert = sheet;
+    if (activeTab === "theme") {
+      panel.querySelector<HTMLButtonElement>("[aria-selected=true]")?.focus();
+    } else if (activeTab === "menu") {
+      panel.querySelector<HTMLButtonElement>(".term-actions button")?.focus();
+    } else if (sheet || !workspace.contains(focused)) {
+      closeButtonRef.current?.focus();
+    }
+    const dismissOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (sheet || !(target instanceof Element) || panel.contains(target)) return;
+      if (!target.closest("#term-launcher")) closePanel();
     };
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Tab" && (sheet || activeTab === "menu")) {
+        const items = Array.from(panel.querySelectorAll<HTMLElement>(
+          "a[href], button:not([disabled]):not([tabindex='-1'])",
+        )).filter((item) => item.offsetWidth > 0);
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (document.activeElement === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+      }
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
       closePanel();
     };
-    syncLayout();
-    desktop.addEventListener("change", syncLayout);
+    window.addEventListener("pointerdown", dismissOutside);
     window.addEventListener("keydown", handleKeyDown, true);
     return () => {
-      desktop.removeEventListener("change", syncLayout);
+      window.removeEventListener("pointerdown", dismissOutside);
       window.removeEventListener("keydown", handleKeyDown, true);
       workspace.inert = false;
     };
-  }, [activeTab, closePanel, workspaceRef]);
-
-  const trayButtonClass = (active: boolean) =>
-    cn(
-      "term-tray-btn relative flex min-h-touch min-w-touch items-center justify-center",
-      "rounded-lg transition-colors",
-      active
-        ? "bg-[var(--term-soft)] text-[var(--term-strong)]"
-        : "text-term-muted hover:bg-[var(--term-low)] hover:text-term-fg",
-    );
+  }, [activeTab, closePanel, sheet, workspaceRef]);
 
   return (
     <>
-      {activeTab !== null && (
+      {activeTab !== null && sheet && (
         <button
           type="button"
-          aria-label="Close side panel"
+          aria-label="Dismiss workspace"
           tabIndex={-1}
           onClick={closePanel}
-          className="fixed inset-0 z-40 bg-black/55 md:hidden"
+          className="absolute inset-0 z-40 bg-black/45"
         />
       )}
 
       {activeTab !== null && (
-        <aside
+        <div
           ref={panelRef}
           id="term-tray-panel"
+          role="dialog"
+          aria-modal={sheet}
           aria-label={PANEL_TITLES[activeTab]}
+          data-view={activeTab}
           className={cn(
-            "flex min-h-0 flex-col border-l border-term-surface2 bg-term-surface",
-            "fixed inset-y-0 right-[52px] z-50 w-[280px] max-w-[calc(100vw-52px)]",
-            "md:static md:z-auto md:w-[280px] md:shrink-0",
+            "absolute z-50 flex min-h-0 flex-col overflow-hidden border-[var(--term-rim)]",
+            "bg-[var(--term-card)] shadow-[0_8px_24px_#0004]",
+            sheet
+              ? "inset-x-0 bottom-0 rounded-t-[14px] border-t"
+              : "right-4 top-14 w-[304px] rounded-lg border",
           )}
         >
           <div
             className={cn(
-              "flex h-14 shrink-0 items-center justify-between pl-4 pr-2",
-              "border-b border-term-surface2",
+              "flex shrink-0 items-center justify-between pl-4 pr-2",
+              activeTab === "menu" ? "term-menu-heading" : "h-14 border-b border-term-surface2",
             )}
           >
-            <h2 className="font-mono text-xs font-medium tracking-wide text-term-fg">
+            <h2 className="font-mono text-[13px]">
               {PANEL_TITLES[activeTab]}
             </h2>
             <button
@@ -439,7 +439,14 @@ export function RightTray({
             </button>
           </div>
 
-          <div className="term-tray-scroll min-h-0 flex-1 overflow-y-auto px-3 py-4">
+          <div
+            key={activeTab}
+            className={cn(
+              "term-tray-scroll min-h-0 overflow-y-auto",
+              activeTab !== "menu" && "p-3",
+            )}
+          >
+            {activeTab === "menu" && <WorkspaceMenu onSelect={onSelectTab} />}
             {activeTab === "tools" && (
               <nav aria-label="Tools" className="space-y-5">
                 {groupedTools.map(({ category, commands }) => (
@@ -541,76 +548,8 @@ export function RightTray({
               </div>
             )}
           </div>
-        </aside>
+        </div>
       )}
-
-      <aside
-        aria-label="Workspace tray"
-        className={cn(
-          "relative z-50 flex w-[52px] shrink-0 flex-col items-center py-2.5",
-          "border-l border-term-surface2 bg-term-surface",
-        )}
-      >
-        <div className="flex flex-col items-center gap-1">
-          <button
-            type="button"
-            aria-label="Tools"
-            aria-expanded={activeTab === "tools"}
-            aria-controls={activeTab === "tools" ? "term-tray-panel" : undefined}
-            data-tip="Tools (⌘B)"
-            onClick={() => toggleTab("tools")}
-            className={trayButtonClass(activeTab === "tools")}
-          >
-            <LayoutGrid aria-hidden="true" className="size-[18px]" />
-          </button>
-
-          <button
-            type="button"
-            aria-label="Help and shortcuts"
-            aria-expanded={activeTab === "help"}
-            aria-controls={activeTab === "help" ? "term-tray-panel" : undefined}
-            data-tip="Help & shortcuts"
-            onClick={() => toggleTab("help")}
-            className={trayButtonClass(activeTab === "help")}
-          >
-            <CircleHelp aria-hidden="true" className="size-[18px]" />
-          </button>
-        </div>
-
-        <div className="flex-1" />
-
-        <div className="flex flex-col items-center gap-1">
-          <button
-            type="button"
-            aria-label={`Theme: ${themeName(theme)}`}
-            aria-expanded={activeTab === "theme"}
-            aria-controls={activeTab === "theme" ? "term-tray-panel" : undefined}
-            data-tip={`Theme: ${themeName(theme)}`}
-            onClick={() => toggleTab("theme")}
-            className={trayButtonClass(activeTab === "theme")}
-          >
-            <span
-              aria-hidden="true"
-              className={cn(
-                "size-4 rounded-full bg-term-accent",
-                "ring-2 ring-term-surface outline outline-1 outline-[var(--term-rim)]",
-              )}
-            />
-          </button>
-
-          <span aria-hidden="true" className="my-1 h-px w-6 bg-term-surface2" />
-
-          <button
-            type="button"
-            aria-label="Switch to Web UI"
-            data-tip="Switch to Web UI ↗"
-            onClick={switchToLegacyFlavour}
-            className={trayButtonClass(false)}
-          >
-            <Monitor aria-hidden="true" className="size-[18px]" />
-          </button>
-        </div>
-      </aside>
     </>
   );
 }

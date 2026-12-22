@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import {
   initialHistoryNav,
   recallNext,
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { TERM_COLUMN } from "./column";
 
 interface PromptBarProps {
+  children: ReactNode;
   history: readonly string[];
   onEscape?: (() => void) | undefined;
   /** Runs a submitted input line through the command registry. */
@@ -39,7 +40,9 @@ function rejectsMultiline(input: HTMLInputElement, text: string, drop = false): 
  * list, and empty-input no-op. State is component-local — nothing here
  * persists across reloads.
  */
-export function PromptBar({ onSubmit, onEscape, history, autoFocus = true }: PromptBarProps) {
+export function PromptBar({
+  children, onSubmit, onEscape, history, autoFocus = true,
+}: PromptBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
   const [nav, setNav] = useState<HistoryNav>(initialHistoryNav);
@@ -188,7 +191,7 @@ export function PromptBar({ onSubmit, onEscape, history, autoFocus = true }: Pro
       aria-label="Command prompt"
       className="shrink-0 bg-term-bg [padding-bottom:env(safe-area-inset-bottom)]"
     >
-      <div className={cn(TERM_COLUMN, "py-2")}>
+      <div className={cn(TERM_COLUMN, "term-prompt-column py-2")}>
         <div className="relative font-mono text-sm">
           <div className="term-command-line relative flex items-center border-y border-term-surface2">
             <label htmlFor="term-prompt" className="sr-only">
@@ -360,18 +363,24 @@ export function PromptBar({ onSubmit, onEscape, history, autoFocus = true }: Pro
           )}
         </div>
         <div
-          id="term-prompt-hints"
-          className="mt-1 flex justify-between gap-4 font-mono text-xs leading-4 text-term-muted"
+          className="term-hints mt-1 flex items-center justify-between gap-1
+            font-mono text-xs leading-4 text-term-muted"
         >
-          <span>
+          <span id="term-prompt-hints">
             <span role="status">{insertionNotice}</span>
             {!insertionNotice && (completion
               ? `Tab to complete ${completion.name}`
               : command?.flags
               ? `-- for flags · /help ${command.name}`
-              : "/ for commands · ? for shortcuts")}
+              : (
+                <>
+                  /<span className="max-[355px]:hidden"> for</span> commands · ?
+                  <span className="max-[355px]:hidden"> for</span> shortcuts
+                </>
+              ))}
           </span>
-          <span className="hidden sm:inline">Enter to run</span>
+          <span className="term-run-hint hidden sm:inline">Enter to run</span>
+          {children}
         </div>
         <div role="status" className="sr-only">
           {shortcutsOpen ? "Keyboard shortcuts open. Press Escape or Backspace to dismiss." : ""}

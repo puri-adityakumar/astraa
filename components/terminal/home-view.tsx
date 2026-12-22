@@ -8,9 +8,9 @@ import { DitherWordmark } from "./dither-wordmark";
 interface HomeViewProps {
   /** Runs a starter command or expression through the shell. */
   onRun?: (input: string) => void;
-  /** Opens the right-hand Tools tray directly. */
+  /** Opens the Tools tray directly. */
   onOpenTools?: () => void;
-  /** Opens the right-hand Help & shortcuts tray directly. */
+  /** Opens the Help & shortcuts tray directly. */
   onOpenHelp?: () => void;
   /** Centers the splash vertically when scrollback is empty. */
   centered?: boolean;

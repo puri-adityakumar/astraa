@@ -34,7 +34,8 @@ import { FoldoutMark } from "./foldout-mark";
 import { HomeView } from "./home-view";
 import { PanelHost } from "./panel-host";
 import { PromptBar } from "./prompt-bar";
-import { RightTray, type TrayTab } from "./right-tray";
+import { RightTray } from "./right-tray";
+import { WorkspaceLauncher, type TrayTab } from "./workspace-menu";
 import { Scrollback } from "./scrollback";
 import { usePanelUrl } from "./use-panel-url";
 import { useTerminalTheme } from "./terminal-theme";
@@ -78,8 +79,8 @@ function isRichTextTarget(target: EventTarget | null): boolean {
 /**
  * The terminal shell: a minimal top-left brand header, a full-width scrolling
  * main column with the centered home splash, scrollback and open tool panel,
- * the interactive prompt pinned to the bottom, and a slim collapsible right
- * icon tray. Submitted lines run through the command registry; everything stays
+ * the interactive prompt pinned to the bottom, and a workspace menu.
+ * Submitted lines run through the command registry; everything stays
  * in memory — nothing here persists.
  */
 export function TerminalShell({ initialTool }: TerminalShellProps) {
@@ -128,6 +129,8 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
   const guideShownRef = useRef<ToolSlug | null>(transcript?.guide ?? null);
   const { theme, setTheme } = useTerminalTheme();
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const [sheet, setSheet] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
   const revealRef = useRef<{ id: number; request: ScrollRequest } | null>(null);
@@ -135,6 +138,26 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
   const seededToolRef = useRef<string | null>(null);
   const nextIdRef = useRef(transcript?.nextId ?? 0);
   const generationRef = useRef(0);
+
+  useLayoutEffect(() => {
+    const shell = shellRef.current;
+    if (!shell) return;
+    const viewport = window.visualViewport;
+    const coarse = window.matchMedia("(pointer: coarse)");
+    const sync = () => {
+      const height = viewport?.scale === 1 ? viewport.height : window.innerHeight;
+      shell.style.setProperty("--term-height", `${height}px`);
+      shell.toggleAttribute("data-short", height <= 480);
+      setSheet(window.innerWidth < 768 || (coarse.matches && height <= 500));
+    };
+    sync();
+    window.addEventListener("resize", sync);
+    viewport?.addEventListener("resize", sync);
+    return () => {
+      window.removeEventListener("resize", sync);
+      viewport?.removeEventListener("resize", sync);
+    };
+  }, []);
 
   useLayoutEffect(() => {
     transcript = {
@@ -432,10 +455,14 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
   const activeSlug = browser !== null ? "browser" : panel;
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-term-bg text-term-fg">
+    <div
+      ref={shellRef}
+      data-sheet={sheet || undefined}
+      className="term-shell relative flex overflow-hidden bg-term-bg text-term-fg"
+    >
       <div ref={workspaceRef} className="flex min-w-0 flex-1 flex-col">
         <SkipLink />
-        <header className="flex h-14 shrink-0 items-center px-5">
+        <header className="term-header flex h-14 shrink-0 items-center px-5">
           <h1
             aria-label="Astraa"
             className="select-none whitespace-nowrap font-pixel text-lg text-term-fg"
@@ -516,9 +543,15 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
           onSubmit={runFromPrompt}
           onEscape={isCommandOnly(route) ? showHome : undefined}
           autoFocus={panel === null && browser === null}
-        />
+        >
+          <WorkspaceLauncher
+            open={trayTab !== null}
+            onClick={() => setTrayTab(trayTab ? null : "menu")}
+          />
+        </PromptBar>
       </div>
       <RightTray
+        sheet={sheet}
         workspaceRef={workspaceRef}
         activeTab={trayTab}
         activeSlug={activeSlug}
