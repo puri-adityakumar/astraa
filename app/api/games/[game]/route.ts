@@ -51,8 +51,12 @@ async function handle(
   const parsed = games.safeParse((await context.params).game);
   if (!parsed.success) return reply({ error: "Unknown game" }, 404);
   const game = parsed.data;
-  const url = process.env.ARCADE_DATABASE_URL;
-  const secret = process.env.ARCADE_TICKET_SECRET;
+  const preview = process.env.VERCEL_ENV === "preview" ||
+    (process.env.VERCEL === "1" && process.env.VERCEL_ENV !== "production");
+  const url = preview ? process.env.ARCADE_PREVIEW_DATABASE_URL : process.env.ARCADE_DATABASE_URL;
+  const secret = preview
+    ? process.env.ARCADE_PREVIEW_TICKET_SECRET
+    : process.env.ARCADE_TICKET_SECRET;
   if (!url || !secret || secret.length < 32) return reply({ error: "Leaderboard offline" }, 503);
   if (!limit.check(`${game}:${clientIdentifier(request)}`)) {
     return reply({ error: "Try again in a minute" }, 429);

@@ -1,14 +1,41 @@
+import { createHash } from "node:crypto";
+import { getCache } from "@vercel/functions";
 import postgres from "postgres";
 
 import { qualifies, TOP, type GameId, type Leader } from "./leaderboard";
+import { ScoreCache } from "./score-cache";
 
 let pool: postgres.Sql | undefined;
+const caches = new WeakMap<postgres.Sql, ScoreCache>();
+
+function cacheFor(sql: postgres.Sql): ScoreCache {
+  const existing = caches.get(sql);
+  if (existing) return existing;
+  const { host, port, database } = sql.options;
+  const scope = createHash("sha256").update(JSON.stringify([host, port, database])).digest("hex");
+  const cache = new ScoreCache(
+    `arcade:v1:${process.env.VERCEL_ENV}:${scope}`,
+    process.env.VERCEL === "1" ? getCache({ keyHashFunction: (key) => key }) : undefined,
+  );
+  caches.set(sql, cache);
+  return cache;
+}
+
+export function connectScores(url: string): postgres.Sql {
+  const uri = new URL(url);
+  const neon = uri.hostname.endsWith(".neon.tech");
+  if (neon) {
+    if (!uri.hostname.includes("-pooler.")) throw new Error("Use the Neon pooled endpoint");
+    uri.search = "?sslmode=verify-full";
+  }
+  return postgres(uri.href, {
+    max: 4, idle_timeout: 20, connect_timeout: 4, prepare: false, fetch_types: false,
+    connection: neon ? {} : { statement_timeout: 4000 },
+  });
+}
 
 export function scoreStore(url: string): postgres.Sql {
-  pool ??= postgres(url, {
-    max: 4, idle_timeout: 20, connect_timeout: 4, prepare: false,
-    connection: { statement_timeout: 4000 },
-  });
+  pool ??= connectScores(url);
   return pool;
 }
 
@@ -22,19 +49,8 @@ async function standings(
   `;
 }
 
-const cache = new Map<GameId, { leaders: Promise<Leader[]>; until: number }>();
-
 export async function getLeaders(sql: postgres.Sql, game: GameId): Promise<Leader[]> {
-  const hit = cache.get(game);
-  if (hit && hit.until > Date.now()) return hit.leaders;
-  const leaders = standings(sql, game);
-  cache.set(game, { leaders, until: Date.now() + 15_000 });
-  try {
-    return await leaders;
-  } catch (error) {
-    if (cache.get(game)?.leaders === leaders) cache.delete(game);
-    throw error;
-  }
+  return cacheFor(sql).read(game, () => standings(sql, game));
 }
 
 export async function postScore(
@@ -64,6 +80,6 @@ export async function postScore(
     `;
     return { leaders: await standings(tx, game), accepted: true };
   });
-  cache.delete(game);
+  if (result?.accepted) await cacheFor(sql).invalidate(game);
   return result;
 }

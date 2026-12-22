@@ -227,15 +227,52 @@ INSERT, UPDATE and DELETE on `arcade_scores` and `arcade_redemptions`. Configure
 server-only variables in `.env.local` or your deployment secret store, then restart:
 
 - `ARCADE_DATABASE_URL`: a PostgreSQL connection URI. Use TLS and a pooled endpoint on
-  hosted deployments. The local driver allows four connections per instance.
+  hosted deployments. The driver allows four connections per instance.
 - `ARCADE_TICKET_SECRET`: an independent random secret, e.g. `openssl rand -hex 32`.
   Keep it consistent across replicas. Rotating it invalidates outstanding tickets.
+
+### Neon Free on Vercel
+
+1. Create a dedicated database near the Function region. Use an empty, independent
+   database for Preview, **not** a branch containing production data or credentials.
+   Leave Preview unconfigured for practice-only play. Never give preview builds
+   production secrets, including generic integration variables such as `DATABASE_URL`.
+2. Using the Neon SQL Editor as owner or `psql` on the **direct** owner connection,
+   run `db/arcade.sql` in each database. Create a separate, non-owner login without
+   elevated roles (for example `CREATE ROLE arcade_runtime LOGIN;` then `\password
+   arcade_runtime` in `psql`). As owner, grant access and bound queries:
+
+   ```sql
+   GRANT USAGE ON SCHEMA public TO arcade_runtime;
+   GRANT SELECT, INSERT, UPDATE, DELETE ON arcade_scores, arcade_redemptions TO arcade_runtime;
+   ALTER ROLE arcade_runtime SET statement_timeout = '4s';
+   ```
+
+3. Select the runtime role and **pooled** endpoint in Neon Connect. Copy the URI
+   with hostname `ep-…-pooler.…neon.tech` to `ARCADE_DATABASE_URL`, and generate
+   `ARCADE_TICKET_SECRET` separately. Set both as sensitive **Production-only**
+   Vercel variables. Never prefix them with `NEXT_PUBLIC_`. For non-production
+   Vercel deployments, only `ARCADE_PREVIEW_DATABASE_URL` and
+   `ARCADE_PREVIEW_TICKET_SECRET` are read; scope these to Preview only.
+   Local `next dev` uses the ordinary pair with a local database in `.env.local`.
+4. On the next authorized deployment, verify an empty board (`GET /api/games/snake`
+   returns `[]`), post a qualifying run through Arcade and refresh from a second
+   session. Check Runtime Cache and Neon query metrics, not just HTTP status.
+
+For Neon, the app requires a pooled host and replaces URL options with
+`sslmode=verify-full` for certificate and hostname verification. Postgres.js
+doesn't implement libpq's `channel_binding` option; see [Neon's TLS guidance](https://neon.com/docs/connect/connect-securely).
+Use the role timeout above rather than sending unsupported startup parameters through
+[transaction pooling](https://neon.com/docs/connect/connection-pooling). There are
+no session-level locks, named prepared statements, automatic migrations or keep-warm jobs.
+
+### Ranking requests
 
 `/api/games/{game}` accepts `snake`, `dino`, `wayfinder`, `memory`, `sudoku` and
 `word-search`. The `/arcade/pacman` page uses the `wayfinder` leaderboard.
 
 - GET: returns up to nine `{name, score}` entries descending, oldest first on ties.
-  Each instance caches a board for at most 15 seconds and clears it after a post.
+  Reads never write to PostgreSQL. HTTP responses are `no-store`.
 - POST the JSON string `"start"`: returns a signed, game-specific one-hour `{id, seed}`
   without touching PostgreSQL. There are no per-move requests.
 - POST `{id, name, moves}`: replays the round on the server and returns `{accepted,
@@ -248,6 +285,27 @@ server-only variables in `.env.local` or your deployment secret store, then rest
 Requests have a per-instance rate limit. Missing configuration returns 503; play can
 continue in practice mode. Existing Redis visitor statistics are independent of these
 games. Do not point non-production builds at the production scoreboard.
+
+### Cache behavior
+
+- On Vercel, regional [Runtime Cache](https://vercel.com/docs/runtime-cache) shares
+  public standings (even `[]`) across workers for up to **five minutes** per
+  environment, database and game. No extra service or visitor KV credentials.
+  Neither tickets nor submissions are cached. No polling or warming.
+- A miss publishes a random generation **before** reading SQL. Snapshots live
+  under that generation. An accepted commit deletes the regional pointer and
+  expires its tag across regions. Older reads can finish but cannot restore the
+  deleted pointer. Concurrent writers only invalidate; they never publish an
+  out-of-order snapshot. The next miss fetches the authoritative board.
+- Each worker coalesces reads and checks the shared generation before reusing a
+  local result. Competing workers recheck a missing snapshot once after 250 ms.
+  This is not a distributed lock: slow cold starts, eviction or separate regions
+  can cause extra SELECTs. Cache operations have a 400 ms budget per stage.
+- Off Vercel or on cache failure, workers use a 15-second local cache. Failed
+  reads back off for five seconds rather than inventing an empty board. Cache
+  failures cannot roll back a committed score. Regional invalidation is eventual;
+  if lost, other workers can show an old board until its generation expires.
+  The locked submission transaction always checks PostgreSQL, not cached ranks.
 
 For integration tests, set `ARCADE_TEST_DATABASE_URL` to a separate disposable
 PostgreSQL database with permission to create schemas. `npm test` then also runs
