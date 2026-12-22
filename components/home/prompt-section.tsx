@@ -5,17 +5,25 @@ import {
   useEffect,
   useRef,
   useState,
+  type ClipboardEvent,
   type CSSProperties,
+  type DragEvent,
   type FormEvent,
   type ReactNode,
 } from "react";
 
 import { useReducedMotion } from "@/lib/animations/hooks";
+import { rejectsSqlInsertion } from "@/lib/terminal/parse";
 import { getScheme, schemeSurfaces } from "@/lib/terminal/themes";
 import { TERM_CSS_VARS } from "@/lib/terminal/theme-css";
 import { cn } from "@/lib/utils";
 import { PROMPT_EXAMPLES } from "@/lib/web/landing";
-import { answerPrompt, type PromptAnswer } from "@/lib/web/landing-prompt";
+import {
+  answerPrompt,
+  nextPromptAns,
+  promptAnnouncement,
+  type PromptAnswer,
+} from "@/lib/web/landing-prompt";
 import { OutputBlocks } from "@/components/terminal/output-blocks";
 import { switchToTerminalFlavour } from "@/components/try-terminal";
 import { DitherReveal } from "./dither-reveal";
@@ -77,28 +85,52 @@ function LivePrompt() {
   const lanes = useRef<HTMLDivElement>(null);
   const touched = useRef(false);
   const latest = useRef(0);
+  const ans = useRef(0);
   const reducedMotion = useReducedMotion();
   const [value, setValue] = useState("");
   const [result, setResult] = useState<
     { id: number; answer: AnswerViewProps["result"] } | null
   >(null);
-  const [announce, setAnnounce] = useState(false);
+  const [liveText, setLiveText] = useState("");
+  const [sqlBlocked, setSqlBlocked] = useState(false);
 
   const run = async (input: string) => {
     const id = ++latest.current;
-    const next = await answerPrompt(input);
+    setResult((previous) => {
+      const answer = previous?.answer;
+      return answer?.kind === "blocks" && answer.blocks.some((block) => block.type === "secret")
+        ? null
+        : previous;
+    });
+    setLiveText("");
+    setSqlBlocked(false);
+    const next = await answerPrompt(input, ans.current);
     if (!next || id !== latest.current) return;
+    ans.current = nextPromptAns(ans.current, next);
     if (next.kind === "clear") {
       setValue("");
       setResult(null);
     } else {
       setResult({ id, answer: next });
+      if (touched.current) setLiveText(promptAnnouncement(next));
     }
   };
 
   const takeOver = () => {
     touched.current = true;
-    setAnnounce(true);
+  };
+
+  const guardSql = (event: ClipboardEvent<HTMLInputElement> | DragEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const drop = "dataTransfer" in event;
+    const data = drop ? event.dataTransfer : event.clipboardData;
+    if (rejectsSqlInsertion(
+      input.value, input.selectionStart ?? 0, input.selectionEnd ?? 0, data.getData("text"), drop,
+    )) {
+      event.preventDefault();
+      takeOver();
+      setSqlBlocked(true);
+    }
   };
 
   const runNow = (input: string) => {
@@ -176,7 +208,12 @@ function LivePrompt() {
             id="landing-prompt"
             value={value}
             onFocus={takeOver}
-            onChange={(event) => setValue(event.target.value)}
+            onChange={(event) => {
+              setValue(event.target.value);
+              setSqlBlocked(false);
+            }}
+            onPaste={guardSql}
+            onDrop={guardSql}
             placeholder="Type a command or 2 + 2"
             autoComplete="off"
             autoCapitalize="off"
@@ -198,9 +235,19 @@ function LivePrompt() {
             Enter
           </button>
         </form>
+        <div role="status" className="font-mono text-sm">
+          {sqlBlocked && (
+            <p>
+              Multiline SQL was not inserted.{" "}
+              <Link className="inline-flex min-h-touch items-center underline" href="/tools/sql">
+                Open the SQL editor
+              </Link>
+            </p>
+          )}
+        </div>
       </Lane>
       <Lane label="You get">
-        <div className={cn(CARD, "min-h-24 p-5")} aria-live={announce ? "polite" : "off"}>
+        <div className={cn(CARD, "min-h-24 p-5")}>
           {result ? (
             <DitherReveal key={result.id} className="block">
               <AnswerView result={result.answer} onRun={runNow} />
@@ -211,6 +258,7 @@ function LivePrompt() {
             </p>
           )}
         </div>
+        <div role="status" className="sr-only">{liveText}</div>
       </Lane>
     </div>
   );
