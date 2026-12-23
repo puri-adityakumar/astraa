@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 import { GITHUB_REPO_URL, GITHUB_SPONSORS_URL } from "@/lib/web/github";
+import { OVERLAYS } from "@/lib/web/welcome";
 import {
   Toast, ToastClose, ToastProvider, ToastTitle, ToastViewport,
 } from "@/components/ui/toast";
@@ -69,6 +70,9 @@ export function Announcements({
         setClosed(true);
       }
     }
+    function onFocus(event: FocusEvent): void {
+      if (event.target instanceof Element && event.target.closest(OVERLAYS)) setClosed(true);
+    }
     function onShortcut(event: KeyboardEvent): void {
       if (event.key === "F8") {
         event.preventDefault();
@@ -78,10 +82,12 @@ export function Announcements({
     }
     document.addEventListener("pointerdown", onInteraction);
     document.addEventListener("input", onInteraction);
+    document.addEventListener("focusin", onFocus, true);
     window.addEventListener("keydown", onShortcut, true);
     return () => {
       document.removeEventListener("pointerdown", onInteraction);
       document.removeEventListener("input", onInteraction);
+      document.removeEventListener("focusin", onFocus, true);
       window.removeEventListener("keydown", onShortcut, true);
     };
   }, [closed]);

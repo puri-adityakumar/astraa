@@ -363,7 +363,13 @@ export function RightTray({
       if (!target.closest("#term-launcher")) closePanel();
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Tab" && (sheet || activeTab === "menu")) {
+      const trapFocus = sheet || activeTab === "menu";
+      if (event.key === "F8" && trapFocus) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (event.key === "Tab" && trapFocus) {
         const items = Array.from(panel.querySelectorAll<HTMLElement>(
           "a[href], button:not([disabled]):not([tabindex='-1'])",
         )).filter((item) => item.offsetWidth > 0);

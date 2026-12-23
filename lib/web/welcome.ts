@@ -1,4 +1,5 @@
 const MARKER = "astraa:welcome:2.0";
+export const OVERLAYS = 'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"]';
 
 export function welcomeEnabled(version: string, preview: boolean): boolean {
   return version === "2.0.0" || preview;

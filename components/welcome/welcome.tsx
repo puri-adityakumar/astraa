@@ -5,13 +5,12 @@ import { useEffect, useRef, useState } from "react";
 
 import { useReducedMotion } from "@/lib/animations/hooks";
 import { GITHUB_REPO_URL, GITHUB_SPONSORS_URL } from "@/lib/web/github";
-import { claimWelcome } from "@/lib/web/welcome";
+import { claimWelcome, OVERLAYS } from "@/lib/web/welcome";
 import { Announcements } from "./announcements";
 import { Postcard } from "./postcard";
 import styles from "./welcome.module.css";
 
 const TITLES = ["Welcome to Astraa 2.0", "Meet Terminal", "Support Astraa"];
-const OVERLAYS = 'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"]';
 
 function SupportLinks(): React.JSX.Element {
   return (
