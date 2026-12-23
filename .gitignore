@@ -34,20 +34,21 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-
-#shit files
+# Local editors
 .kiro/
 .vscode/
 .bolt/
+.cursor/
+.zcodeignore
+
 # Sentry Config File
 .env.sentry-build-plugin
 
-
-#agents
+# Local assistant files
 .agents/
 .agent/
 .claude/
-
-# superpowers plans
+CLAUDE.md
+skills-lock.json
 docs/superpowers/
-
+audit/
