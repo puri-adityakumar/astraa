@@ -14,23 +14,28 @@ import {
   ToolsSection,
 } from "@/components/home";
 import { GUTTER } from "@/components/home/styles";
+import { Growth } from "@/components/home/growth";
+import { GrowthProvider } from "@/components/home/growth-provider";
 
 export const metadata: Metadata = homeMetadata;
 
 export default function Home() {
   return (
     <div className={cn(GeistPixelSquare.variable, "overflow-x-clip")}>
-      <LaunchWelcome />
-      <div data-tile-scene className="relative">
-        <HeroSection />
-        <ToolsSection />
-      </div>
-      <PromptSection />
-      <ArcadeSection />
-      <FounderNote className={cn(GUTTER, "pt-28 sm:pt-40")} />
-      <div className={cn(GUTTER, "pt-32 sm:pt-48")}>
-        <ContributeSection />
-      </div>
+      <GrowthProvider>
+        <LaunchWelcome />
+        <div data-tile-scene className="relative">
+          <HeroSection />
+          <ToolsSection />
+        </div>
+        <PromptSection />
+        <ArcadeSection />
+        <FounderNote className={cn(GUTTER, "pt-28 sm:pt-40")} />
+        <div className={cn(GUTTER, "pt-32 sm:pt-48")}>
+          <ContributeSection />
+        </div>
+        <Growth />
+      </GrowthProvider>
       <ClosingSection />
     </div>
   );

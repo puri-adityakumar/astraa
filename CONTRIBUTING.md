@@ -63,6 +63,15 @@ For integration tests, set `ARCADE_TEST_DATABASE_URL` in your shell to a separat
 disposable PostgreSQL database whose login can create schemas. Without it, `npm test`
 skips the PostgreSQL cases.
 
+**Web Growth** is optional. [db/growth.sql](db/growth.sql) grants `arcade_runtime` read-only
+access to one aggregate snapshot in a separate schema via `ARCADE_DATABASE_URL`. Apply it
+as the owner after creating the runtime role. An external publisher supplies a UTC ISO
+`checkedAt` timestamp with milliseconds, `days` (up to 28 dates ending on the check date,
+`YYYY-MM-DD` to estimated visitors), optional `hours` (`00`–`23` on that date), and optional
+`stars` and `contributors` (dates to observed GitHub totals). Omit missing observations.
+Use provider counts, not sums of shorter periods. The app never writes the snapshot or
+needs an analytics token. Previews, missing data and snapshots 24 hours old hide Growth.
+
 ## Find the code
 
 | If you're changing… | Start here |
