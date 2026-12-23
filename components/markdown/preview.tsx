@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ComponentProps } from "react";
-import ReactMarkdown from "react-markdown";
+import { memo, useEffect, useState, type ComponentProps } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useTheme } from "next-themes";
 import type { Pluggable } from "unified";
@@ -10,26 +10,9 @@ import { markdownUrlTransform } from "@/lib/markdown/url-transform";
 import { cn } from "@/lib/utils";
 import { ScrollFadeArea } from "./scroll-container";
 
-const PRELOADED_LANGS = ["javascript", "typescript", "python", "bash", "json", "markdown"];
-
-let highlighterPromise: Promise<{
-  codeToHtml: (code: string, opts: { lang: string; theme: string }) => Promise<string>;
-}> | null = null;
-
-const getHighlighter = async () => {
-  if (!highlighterPromise) {
-    highlighterPromise = import("shiki").then(async (shiki) => {
-      const hl = await shiki.createHighlighter({
-        themes: ["github-dark", "github-light"],
-        langs: PRELOADED_LANGS,
-      });
-      return {
-        codeToHtml: async (code, opts) => hl.codeToHtml(code, opts),
-      };
-    });
-  }
-  return highlighterPromise;
-};
+type Highlighting = typeof import("@/lib/markdown/highlight");
+let highlighting: Highlighting | undefined;
+let highlightingPromise: Promise<Highlighting> | undefined;
 
 let mermaidPromise: Promise<typeof import("mermaid").default> | null = null;
 const getMermaid = () => {
@@ -80,47 +63,39 @@ function MermaidBlock({ source }: { source: string }) {
   return <div className="my-3 overflow-auto" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
-function CodeBlock({ className, children }: ComponentProps<"code">) {
+function HighlightedBlock({ code, lang }: { code: string; lang: string }) {
   const { forcedTheme, resolvedTheme } = useTheme();
-  const [html, setHtml] = useState<string | null>(null);
-  const code = String(children ?? "");
-  const match = className?.match(/language-(\w+)/);
-  const lang = (match?.[1] ?? "text").toLowerCase();
-  const inline = !match && !code.includes("\n");
+  const theme = (forcedTheme ?? resolvedTheme) === "dark" ? "github-dark" : "github-light";
+  const [highlight, setHighlight] = useState<{
+    code: string; lang: string; theme: typeof theme; html: string;
+  } | null>(() => {
+    const html = highlighting?.getCachedMarkdownCode(code, lang, theme);
+    return html === undefined ? null : { code, lang, theme, html };
+  });
+  const sameSource = highlight?.code === code && highlight.lang === lang;
+  const current = sameSource && highlight.theme === theme;
 
   useEffect(() => {
-    if (inline) return;
+    if (current) return;
     let cancelled = false;
-    // Terminal panels force the scheme's kind; legacy pages resolve it.
-    const isDark = (forcedTheme ?? resolvedTheme) === "dark";
-    getHighlighter()
-      .then((hl) =>
-        hl.codeToHtml(code, {
-          lang: PRELOADED_LANGS.includes(lang) ? lang : "text",
-          theme: isDark ? "github-dark" : "github-light",
-        }),
-      )
-      .then((out) => {
-        if (!cancelled) setHtml(out);
-      })
-      .catch(() => {
-        if (!cancelled) setHtml(null);
-      });
+    const renderHtml = async () => {
+      highlighting ??= await (highlightingPromise ??= import("@/lib/markdown/highlight"));
+      if (cancelled) return;
+      const html = await highlighting.highlightMarkdownCode(code, lang, theme);
+      if (!cancelled) setHighlight({ code, lang, theme, html });
+    };
+    void renderHtml().catch(() => {
+      if (!cancelled) setHighlight(null);
+    });
     return () => {
       cancelled = true;
     };
-  }, [code, lang, forcedTheme, resolvedTheme, inline]);
-
-  if (!inline && lang === "mermaid") {
-    return <MermaidBlock source={code} />;
-  }
-
-  if (inline) {
-    return <code className="rounded bg-muted px-1 py-0.5">{children}</code>;
-  }
-  if (html) {
+  }, [code, lang, theme, current]);
+  if (sameSource) {
     return (
-      <div className="overflow-x-auto rounded-md" dangerouslySetInnerHTML={{ __html: html }} />
+      <div className="overflow-x-auto rounded-md"
+        dangerouslySetInnerHTML={{ __html: highlight.html }}
+      />
     );
   }
   return (
@@ -130,17 +105,31 @@ function CodeBlock({ className, children }: ComponentProps<"code">) {
   );
 }
 
+function CodeBlock({ className, children }: ComponentProps<"code">) {
+  const code = String(children ?? "");
+  const match = className?.match(/language-(\w+)/);
+  const lang = (match?.[1] ?? "text").toLowerCase();
+  if (!match && !code.includes("\n")) {
+    return <code className="rounded bg-muted px-1 py-0.5">{children}</code>;
+  }
+  if (lang === "mermaid") return <MermaidBlock source={code} />;
+  return <HighlightedBlock code={code} lang={lang} />;
+}
+
+const COMPONENTS: Components = {
+  code: CodeBlock,
+  pre: ({ children }) => <>{children}</>,
+  table: ({ children }) => (
+    <div className="overflow-x-auto">
+      <table>{children}</table>
+    </div>
+  ),
+};
+
 type PreviewProps = { content: string; panel: boolean };
 
-export function Preview({ content, panel }: PreviewProps) {
-  const [debounced, setDebounced] = useState(content);
-
-  useEffect(() => {
-    const t = window.setTimeout(() => setDebounced(content), 200);
-    return () => window.clearTimeout(t);
-  }, [content]);
-
-  const hasMath = /\$[^$\n]+\$|\$\$[\s\S]+?\$\$/.test(debounced);
+export const Preview = memo(function Preview({ content, panel }: PreviewProps) {
+  const hasMath = /\$[^$\n]+\$|\$\$[\s\S]+?\$\$/.test(content);
   const [mathPlugins, setMathPlugins] = useState<{ remark: Pluggable; rehype: Pluggable } | null>(
     null,
   );
@@ -170,17 +159,9 @@ export function Preview({ content, panel }: PreviewProps) {
         ...(hasMath && mathPlugins ? [mathPlugins.remark] : []),
       ]}
       rehypePlugins={hasMath && mathPlugins ? [mathPlugins.rehype] : []}
-      components={{
-        code: CodeBlock,
-        pre: ({ children }) => <>{children}</>,
-        table: ({ children }) => (
-          <div className="overflow-x-auto">
-            <table>{children}</table>
-          </div>
-        ),
-      }}
+      components={COMPONENTS}
     >
-      {debounced || content}
+      {content}
     </ReactMarkdown>
   );
 
@@ -215,6 +196,7 @@ export function Preview({ content, panel }: PreviewProps) {
       aria-label="Markdown preview"
       role="region"
       tabIndex={0}
+      observeMutations={false}
     >
       <div className="mx-auto w-full max-w-3xl px-5 py-8 sm:px-10 sm:py-12">
         <div
@@ -228,4 +210,4 @@ export function Preview({ content, panel }: PreviewProps) {
       </div>
     </ScrollFadeArea>
   );
-}
+});
