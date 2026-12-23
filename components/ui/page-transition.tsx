@@ -22,7 +22,7 @@ interface PageTransitionProps {
 
 function TransitionFrame(props: HTMLMotionProps<"div">) {
   const isPresent = useIsPresent()
-  return <motion.div {...props} inert={!isPresent} />
+  return <motion.div {...props} inert={!isPresent} aria-hidden={isPresent ? undefined : true} />
 }
 
 export function PageTransition({ children, type = "fade", className }: PageTransitionProps) {
