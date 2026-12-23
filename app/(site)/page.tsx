@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { GeistPixelSquare } from "geist/font/pixel";
 
+import { GeistPixelSquare } from "@/lib/fonts/geist-pixel";
 import { homeMetadata } from "@/lib/site-metadata";
 import { cn } from "@/lib/utils";
 import {

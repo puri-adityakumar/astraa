@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Metadata, ResolvingMetadata } from "next";
 import { cookies } from "next/headers";
-import { GeistPixelSquare } from "geist/font/pixel";
+import { GeistPixelSquare } from "@/lib/fonts/geist-pixel";
 import {
   DEFAULT_TERM_THEME,
   TERM_THEME_COOKIE_NAME,

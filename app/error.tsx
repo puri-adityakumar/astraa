@@ -6,7 +6,7 @@ import { AlertTriangle, RefreshCw, Home, ArrowLeft, Copy, Check } from "lucide-r
 import { useEffect, useState } from "react"
 import { motion } from "framer-motion"
 import Link from "next/link"
-import { SiteChrome } from "@/components/site-chrome"
+import { FallbackSiteChrome } from "@/components/fallback-site-chrome"
 // Sentry retired (issue #105): the capture below is commented out and errors
 // are logged to the console instead. Uncomment with the import to restore.
 // import * as Sentry from "@sentry/nextjs"
@@ -38,7 +38,7 @@ export default function Error({
   }
 
   return (
-    <SiteChrome>
+    <FallbackSiteChrome>
       <div className="min-h-[70vh] flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -176,6 +176,6 @@ export default function Error({
         </Card>
       </motion.div>
       </div>
-    </SiteChrome>
+    </FallbackSiteChrome>
   )
 }

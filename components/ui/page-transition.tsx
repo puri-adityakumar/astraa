@@ -5,7 +5,7 @@
 
 "use client"
 
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence, useIsPresent, type HTMLMotionProps } from "framer-motion"
 import { usePathname } from "next/navigation"
 import { useReducedMotion } from "@/lib/animations/hooks"
 import { ReactNode } from "react"
@@ -18,6 +18,11 @@ interface PageTransitionProps {
    */
   type?: "fade" | "slide" | "scale" | "none"
   className?: string
+}
+
+function TransitionFrame(props: HTMLMotionProps<"div">) {
+  const isPresent = useIsPresent()
+  return <motion.div {...props} inert={!isPresent} aria-hidden={isPresent ? undefined : true} />
 }
 
 export function PageTransition({ children, type = "fade", className }: PageTransitionProps) {
@@ -53,7 +58,7 @@ export function PageTransition({ children, type = "fade", className }: PageTrans
 
   return (
     <AnimatePresence mode="wait">
-      <motion.div
+      <TransitionFrame
         key={pathname}
         initial={selectedVariant.initial}
         animate={selectedVariant.animate}
@@ -62,7 +67,7 @@ export function PageTransition({ children, type = "fade", className }: PageTrans
         className={className}
       >
         {children}
-      </motion.div>
+      </TransitionFrame>
     </AnimatePresence>
   )
 }

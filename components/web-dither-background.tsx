@@ -26,13 +26,19 @@ export function WebDitherBackground(): React.JSX.Element {
     const ctx = offscreen.getContext("2d");
     if (!ctx) return;
 
+    let lastDraw: { width: number; height: number; isDark: boolean } | undefined;
+
     const draw = (): void => {
       const width = Math.max(1, Math.ceil(window.innerWidth / CELL_SIZE_PX));
       const height = Math.max(1, Math.ceil(window.innerHeight / CELL_SIZE_PX));
+      const isDark = document.documentElement.classList.contains("dark");
+      if (lastDraw?.width === width && lastDraw.height === height && lastDraw.isDark === isDark) {
+        return;
+      }
+      lastDraw = { width, height, isDark };
       offscreen.width = width;
       offscreen.height = height;
 
-      const isDark = document.documentElement.classList.contains("dark");
       const imageData = ctx.createImageData(width, height);
       renderBayerDither(
         imageData.data,
