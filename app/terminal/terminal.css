@@ -84,6 +84,13 @@
   overscroll-behavior: contain;
 }
 
+@supports (content-visibility: auto) and (contain-intrinsic-block-size: auto 4rem) {
+  .term-scrollback > li:nth-last-child(n + 3):not(:focus-within) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 4rem;
+  }
+}
+
 [data-flavour="terminal"] #term-suggestions {
   overscroll-behavior: contain;
   scrollbar-width: thin;
