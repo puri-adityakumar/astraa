@@ -65,10 +65,10 @@ describe("createParseClient", () => {
   it("settles stale requests without waiting for their worker replies", async () => {
     const stale = client.parse("{\"a\":1}");
     const settled = vi.fn();
-    void stale.then(settled, settled);
+    void Promise.allSettled([stale]).then(([result]) => settled(result));
     const latest = client.parse("{\"a\":2}");
     await setImmediate();
-    expect(settled).toHaveBeenCalledExactlyOnceWith(null);
+    expect(settled).toHaveBeenCalledExactlyOnceWith({ status: "fulfilled", value: null });
     client.destroy();
     await expect(latest).resolves.toBeNull();
   });
