@@ -1,23 +1,4 @@
-import { Ratelimit } from "@upstash/ratelimit";
 import { createHmac, randomBytes } from "node:crypto";
-
-import { logError } from "@/lib/error-handler";
-import { getRedis } from "@/lib/redis";
-
-export interface RateLimitConfig {
-  /** Requests allowed per client inside one window. */
-  limit: number;
-  /** Window duration in milliseconds. */
-  windowMs: number;
-  /** Redis key prefix, namespaced per endpoint. */
-  prefix: string;
-}
-
-export interface RateLimitResult {
-  success: boolean;
-  /** Backend that served the check. */
-  backend: "upstash" | "memory";
-}
 
 /**
  * Best-effort client identity for rate limiting. On Vercel the platform
@@ -38,8 +19,7 @@ interface MemoryBucket {
 }
 
 /**
- * Per-instance fixed-window limiter used when Redis is not configured
- * (Upstash env is optional in this project). Each key gets its own window
+ * Per-instance fixed-window limiter. Each key gets its own window
  * anchored at its first request. Bounded to `maxBuckets` live keys so a
  * flood of spoofed IPs cannot grow memory: expired buckets are swept first,
  * then the oldest bucket is evicted.
@@ -92,20 +72,6 @@ export class MemoryFixedWindow {
   }
 }
 
-/** Formats milliseconds as the `Duration` string `@upstash/ratelimit` expects. */
-function durationString(ms: number): `${number} ${"ms" | "s" | "m" | "h" | "d" | "w"}` {
-  if (ms % 86_400_000 === 0) {
-    return `${ms / 86_400_000} d`;
-  }
-  if (ms % 3_600_000 === 0) {
-    return `${ms / 3_600_000} h`;
-  }
-  if (ms % 60_000 === 0) {
-    return `${ms / 60_000} m`;
-  }
-  return `${Math.ceil(ms / 1000)} s`;
-}
-
 const MEMORY_MAX_BUCKETS = 10_000;
 
 export function localRequestLimit(limit: number): (request: Request) => boolean {
@@ -114,47 +80,5 @@ export function localRequestLimit(limit: number): (request: Request) => boolean 
   return (request) => {
     const bucket = createHmac("sha256", salt).update(clientIdentifier(request)).digest("hex");
     return window.check(bucket);
-  };
-}
-
-/**
- * Builds the rate-limit check for one endpoint. With Upstash configured it
- * limits against Redis (atomic, shared across server instances) and fails
- * closed when the check errors, so quota stays protected during a Redis
- * outage. Without Upstash env it falls back to the per-instance memory
- * limiter: Redis is optional in this project ("missing env means skip"),
- * so failing closed there would break local dev and Redis-less deploys.
- */
-export function createRateLimiter(
-  config: RateLimitConfig,
-  identify = clientIdentifier,
-): (request: Request) => Promise<RateLimitResult> {
-  const memory = new MemoryFixedWindow(config.limit, config.windowMs, MEMORY_MAX_BUCKETS);
-  const redis = getRedis();
-  const upstash = redis
-    ? new Ratelimit({
-        redis,
-        limiter: Ratelimit.fixedWindow(config.limit, durationString(config.windowMs)),
-        prefix: config.prefix,
-      })
-    : null;
-
-  return async (request) => {
-    const identifier = identify(request);
-    if (!upstash) {
-      return { success: memory.check(identifier), backend: "memory" };
-    }
-    try {
-      const { success, reason } = await upstash.limit(identifier);
-      // The SDK resolves (never rejects) after its own request timeout with
-      // success: true and reason: "timeout" — an unverified check. Failing
-      // closed there keeps the quota protected during Redis slowdowns.
-      return { success: success && reason !== "timeout", backend: "upstash" };
-    } catch {
-      logError(new Error("Rate limiter unavailable"), {
-        context: "stats rate limit check failed closed",
-      });
-      return { success: false, backend: "upstash" };
-    }
   };
 }

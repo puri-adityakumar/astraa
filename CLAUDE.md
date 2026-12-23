@@ -38,7 +38,7 @@ Tools are registered in `lib/tools.ts` as `ToolCategory` objects with items cont
 
 ### Terminal Flavour
 
-The site has two flavours: a terminal-style interface (the default for `/` and `/tools/*`) and the classic UI ("Legacy"); `/explore`, `/changelog`, `/privacy`, `/arcade` and `/contribute` are always legacy. `proxy.ts` at the repo root (Node runtime — replaces the deleted `middleware.ts`) routes on the `astraa_flavour` cookie: with the cookie absent or not `legacy`, `/`, `/tools` and registered `/tools/<slug>` slugs are rewritten to the terminal routes while the address bar keeps the public URL; `legacy` serves `app/(site)/`. It also 308-redirects direct `/terminal*` hits to the public URL and runs the visitor counter.
+The site has two flavours: a terminal-style interface (the default for `/` and `/tools/*`) and the classic UI ("Legacy"); `/explore`, `/changelog`, `/privacy`, `/arcade` and `/contribute` are always legacy. `proxy.ts` at the repo root (Node runtime — replaces the deleted `middleware.ts`) routes on the `astraa_flavour` cookie: with the cookie absent or not `legacy`, `/`, `/tools` and registered `/tools/<slug>` slugs are rewritten to the terminal routes while the address bar keeps the public URL; `legacy` serves `app/(site)/`. It also 308-redirects direct `/terminal*` hits to the public URL.
 
 - `app/(site)/` holds the legacy pages; `app/terminal/` the terminal shell and `[tool]` panel route (never visible in the URL). Both flavours share metadata from `lib/site-metadata.ts`, so titles/descriptions/canonicals are identical.
 - `lib/terminal/` is the pure, unit-tested command layer: `registry.ts` (command list, resolution, autocomplete, `runInput`), `parse.ts`, `commands/<name>.ts` (one file per command), `themes.ts`/`theme-css.ts` (six colour schemes + auto), `cookies.ts` (`astraa_flavour`, `astraa_term_theme`). Panels mount existing tool clients with `variant="panel"`; command history stays in memory.
@@ -66,7 +66,6 @@ Three Zustand stores in `lib/stores/`, all persisted:
 
 - **CoinGecko** (`lib/crypto-data.ts`): Cryptocurrency prices
 - **Currency APIs** (`lib/api.ts`): Exchange rates (FawazAhmed0 primary, exchangerate-api fallback)
-- **Upstash Redis** (`proxy.ts`): Visitor counting on home page with 24-hour dedup cookie. Runs in the Node runtime — it instantiates `Redis` behind a guarded factory (missing env means "skip counting", never an error) and **may import from `lib/`**. Uses `next/server`'s `after()` to increment non-blocking after the response is sent.
 
 ### Error Handling
 

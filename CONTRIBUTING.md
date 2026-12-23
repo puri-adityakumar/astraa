@@ -46,7 +46,6 @@ only the values you need. Keep credentials server-side and out of commits, logs
 and screenshots.
 
 - **Crypto quotes:** `COINGECKO_API_KEY` enables the server-side price lookup.
-- **Visitor counting:** `KV_REST_API_URL` and `KV_REST_API_TOKEN` connect Upstash Redis.
 - **Arcade rankings:** use a local PostgreSQL database and a local ticket secret.
   Follow the [setup guide](docs/API.md#arcade-rankings-postgresql). Without these
   settings the games run in practice mode.

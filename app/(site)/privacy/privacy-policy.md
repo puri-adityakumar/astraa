@@ -61,26 +61,15 @@ the tab. Use the editor instead if you do not want the SQL echoed in the prompt.
 Clearing Astraa's site data in your browser removes its cookies and saved work on that browser.
 Export anything you want to keep first.
 
-## Analytics and visitor counting
+## Analytics and statistics
 
 - **Vercel Web Analytics and Speed Insights.** Astraa includes both in production builds of Web and
   Terminal. When the deployment serves those scripts, Web Analytics measures visits without
   analytics cookies, and Speed Insights measures page performance, such as load time. Astraa
   does not add tool inputs or results to analytics events.
-- **Visitor counter.** When Upstash Redis is configured, the Web home page shows how many
-  browsers visited since midnight UTC and how many were visible in the past five minutes.
-  A visible Web or Terminal tab checks in about every two minutes on browsers that support
-  Web Locks, which coordinate tabs to avoid counting one browser twice. It sends no tool
-  input, page address or referrer. A random `astraa_presence` cookie, sent only to the
-  check-in endpoint, lets tabs and reloads count once. Redis keeps a hash of this value
-  and the latest check-in time, not a browsing history. The identifier changes daily;
-  the old cookie and daily records expire by 00:05 UTC to cover the five-minute window.
-  Tabs reuse public counts and a refresh time in localStorage for up to two minutes.
-  An expired snapshot is discarded on the next check.
-- **Home visit total.** A separate `astraa_visited` cookie lasts 24 hours and limits
-  repeat increments of the older home-page total. Statistics requests are rate-limited
+- **GitHub statistics.** Requests for star and contributor counts are rate-limited
   using an IP address when available. Astraa uses a temporary hash in server memory for
-  these limits, not an IP address in the visitor counts.
+  these limits.
 - **Sentry is disabled.** Astraa does not initialize Sentry on the client or server, so it
   does not send Sentry error reports, performance traces or session replay.
 

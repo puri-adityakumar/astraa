@@ -58,12 +58,10 @@ describe("privacy policy disclosure contract (issue #221)", () => {
     expect(policy).toMatch(/when the deployment serves those scripts/i);
   });
 
-  it("discloses the visitor counter and its deduplication cookie", () => {
-    expect(policy).toMatch(/astraa_visited/);
-    expect(policy).toMatch(/24 hours/);
-    expect(policy).toMatch(/Visitor Counter/i);
-    expect(policy).toMatch(/when Upstash Redis is configured/i);
+  it("discloses how GitHub statistics requests are rate-limited", () => {
+    expect(policy).toMatch(/GitHub statistics/i);
     expect(policy).toMatch(/rate-limited\s+using an IP address/i);
+    expect(policy).toMatch(/temporary hash in server memory/i);
   });
 
   it("distinguishes persistent preferences and tool content from Terminal history", () => {

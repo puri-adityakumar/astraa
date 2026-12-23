@@ -41,7 +41,7 @@ graph TB
 - Browser-based processing for tools
 - External APIs for live data
 - Client-side state persistence (IndexedDB primary, localStorage fallback)
-- `proxy.ts` (Node runtime) for flavour routing and visitor counting (Upstash Redis)
+- `proxy.ts` (Node runtime) for flavour routing
 
 ## Frontend Structure
 
@@ -153,8 +153,6 @@ preserving each game slug. Leaderboards still use `/api/games/{game}`.
 // - "/", "/tools" and registered "/tools/<slug>" are rewritten to the
 //   terminal routes unless the cookie is "legacy" (address bar unchanged)
 // - Direct hits on /terminal* get a 308 redirect to the public URL
-// - Visitor counting on the home page via Upstash Redis, with a 24-hour
-//   dedup cookie and a non-blocking increment using next/server after()
 ```
 
 ### Navigation Components

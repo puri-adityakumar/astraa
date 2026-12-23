@@ -8,7 +8,6 @@ External API integrations and server actions used in Astraa.
 - [Currency Exchange API](#currency-exchange-api)
 - [Cryptocurrency API](#cryptocurrency-api)
 - [Lorem Ipsum Generator (Local)](#lorem-ipsum-generator-local)
-- [Redis (Upstash)](#redis-upstash)
 - [Error Handling](#error-handling)
 
 ## Overview
@@ -27,8 +26,8 @@ graph LR
     CryptoRoute --> Crypto
 ```
 
-`/api/stats` serves home visits and GitHub data. `/api/presence` records a visible
-visit and returns daily and recent counts. `/api/crypto-price` serves cryptocurrency
+`/api/stats` serves GitHub star and contributor data with a five-minute cache and a limit
+of 30 requests per client per minute per worker. `/api/crypto-price` serves cryptocurrency
 prices using the server-only CoinGecko credential. Arcade rankings are described below.
 
 ## Currency Exchange API
@@ -285,14 +284,13 @@ no session-level locks, named prepared statements, automatic migrations or keep-
   Expired receipt IDs are swept on accepted submissions. No move history is stored.
 
 Requests have a per-instance rate limit. Missing configuration returns 503; play can
-continue in practice mode. Existing Redis visitor statistics are independent of these
-games. Do not point non-production builds at the production scoreboard.
+continue in practice mode. Do not point non-production builds at the production scoreboard.
 
 ### Cache behavior
 
 - On Vercel, regional [Runtime Cache](https://vercel.com/docs/runtime-cache) shares
   public standings (even `[]`) across workers for up to **five minutes** per
-  environment, database and game. No extra service or visitor KV credentials.
+  environment, database and game.
   Neither tickets nor submissions are cached. No polling or warming.
 - A miss publishes a random generation **before** reading SQL. Snapshots live
   under that generation. An accepted commit deletes the regional pointer and
@@ -314,64 +312,6 @@ For integration tests, set `ARCADE_TEST_DATABASE_URL` to a separate disposable
 PostgreSQL database with permission to create schemas. `npm test` then also runs
 the concurrent ranking tests against all six boards in an isolated temporary schema.
 Without that variable only the PostgreSQL integration cases are skipped.
-
-## Redis (Upstash)
-
-Server-side data persistence using Upstash Redis.
-
-### Configuration
-
-**Provider:** [Upstash](https://upstash.com)
-
-**Package:** `@upstash/redis` (Vercel KV compatible)
-
-**Authentication:** Environment variables
-
-```bash
-# .env.local
-KV_REST_API_URL=your_redis_url
-KV_REST_API_TOKEN=your_redis_token
-```
-
-Use a **read/write** Redis REST token, not a read-only token or a Vercel API token.
-Scope both server variables to Production. Vercel previews skip Redis; use a separate
-disposable store for local tests, never production credentials. No schema, scheduler,
-Neon connection or Vercel Analytics access is needed.
-
-### Usage
-
-- `POST /api/presence`: same-origin, `X-Astraa-Presence: 1`, no body or referrer.
-  A visible Web or Terminal tab checks in on mount or return and every two minutes,
-  also refreshing at UTC midnight. Browsers without Web Locks skip check-ins rather
-  than risk counting simultaneous fresh tabs as separate visitors.
-  `astraa:presence` in localStorage caches only the public response and refresh time,
-  not a visitor identifier. Hidden tabs stop. Without storage, checks may be more frequent.
-- A successful check-in returns `{ today, active }` with `private, no-store`.
-  A random, HttpOnly, same-site cookie scoped to `/api/presence` identifies a browser
-  for the UTC day. One Redis Lua script updates a daily sorted set of hashed IDs and
-  last-seen times, counts members and counts scores newer than five minutes ago.
-  Until 00:05 UTC it also checks yesterday's set and removes returning members from it
-  to avoid double counting. Both the old cookie and key expire at that cutoff.
-  These are estimates of visible browsers, not people or proof of interaction. Clearing
-  cookies, blocked storage, non-JS clients and automated traffic can affect counts.
-- No configuration: `204` and no timer. Failed provider: `503`; rate limited: `429`.
-  Unavailable counts are hidden, never replaced with a zero or a generated number.
-  Only the Web landing page displays the two counters.
-- `GET /api/stats` independently serves five-minute GitHub data. The older `visitors`
-  home total still uses `proxy.ts` and the 24-hour `astraa_visited` cookie. Its read
-  is cached for a minute per worker, including failures (`null`), with a shared cap
-  of 30 fills per minute. Both endpoints allow 30 requests per minute per client per
-  worker, using a temporary keyed hash in memory. This is not a global abuse guarantee.
-
-### Budget
-
-[Upstash Free](https://upstash.com/docs/redis/overall/billing) currently lists
-500,000 commands/month, 250 MB storage and 10 GB bandwidth. Each check-in costs one
-REST round trip but **five** commands (`EVAL` plus four calls), six or seven during
-the midnight overlap. At 30 check-ins/hour that is roughly 150 commands per visible
-browser-hour, before the older home total, rate limits and other uses of the database.
-Monitor the shared quota. Exhaustion hides counts; a free database does not imply
-unlimited capacity. No polling jobs run on the server.
 
 ## Error Handling
 
@@ -444,14 +384,10 @@ export async function getExchangeRate(from: string, to: string) {
 ```bash
 # .env.local
 NEXT_PUBLIC_ENV=dev
-KV_REST_API_URL=your_redis_url
-KV_REST_API_TOKEN=your_redis_token
 # SENTRY_AUTH_TOKEN=your_sentry_token  # optional, unused while Sentry is retired
 ```
 
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `NEXT_PUBLIC_ENV` | Optional | Environment flag (dev/prod) |
-| `KV_REST_API_URL` | Optional | Vercel KV / Upstash Redis URL |
-| `KV_REST_API_TOKEN` | Optional | Vercel KV / Upstash Redis token |
 | `SENTRY_AUTH_TOKEN` | Optional | Sentry source map uploads (unused: Sentry telemetry retired, integration commented out) |

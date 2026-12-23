@@ -44,7 +44,7 @@ astraa/
 │   ├── image/                # Image resizer components
 │   ├── music/                # Music player components
 │   └── units/                # Unit converter components
-├── proxy.ts                   # Proxy (flavour routing + visitor counting via Upstash Redis)
+├── proxy.ts                   # Proxy (flavour routing)
 ├── lib/                      # Utilities and logic
 │   ├── tools.ts              # Tools catalog
 │   ├── games.ts              # Games catalog
@@ -54,7 +54,6 @@ astraa/
 │   ├── site-metadata.ts      # Shared metadata for both flavours
 │   ├── text/                 # Lorem ipsum generator
 │   ├── terminal/             # Terminal command layer (registry, commands, themes, cookies)
-│   ├── redis.ts              # Upstash Redis client
 │   ├── utils.ts              # General utilities
 │   ├── clipboard.ts          # Clipboard utilities
 │   ├── error-handler.ts      # Error handling
