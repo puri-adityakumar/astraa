@@ -63,14 +63,14 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
   const format = useCallback(() => {
     if (draftPending()) return;
     const before = useJsonEditor.getState().text;
-    formatAction();
+    const formatted = formatAction();
     const after = useJsonEditor.getState().text;
     if (after !== before) {
       setLastMessage("formatted");
       return;
     }
     try {
-      JSON.parse(after);
+      if (!formatted) JSON.parse(after);
       setLastMessage("already formatted");
     } catch {
       setLastMessage("cannot format — invalid JSON");
@@ -80,14 +80,14 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
   const minify = useCallback(() => {
     if (draftPending()) return;
     const before = useJsonEditor.getState().text;
-    minifyAction();
+    const minified = minifyAction();
     const after = useJsonEditor.getState().text;
     if (after !== before) {
       setLastMessage("minified");
       return;
     }
     try {
-      JSON.parse(after);
+      if (!minified) JSON.parse(after);
       setLastMessage("already minified");
     } catch {
       setLastMessage("cannot minify — invalid JSON");

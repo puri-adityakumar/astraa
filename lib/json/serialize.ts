@@ -6,6 +6,8 @@ type SerializeOptions = {
   sortKeys: boolean;
 };
 
+const { rawJSON } = JSON as typeof JSON & { rawJSON?: (source: string) => object };
+
 function sortDeep(value: JsonValue): JsonValue {
   if (isSourceNumber(value)) return value;
   if (Array.isArray(value)) return value.map(sortDeep);
@@ -22,6 +24,14 @@ function sortDeep(value: JsonValue): JsonValue {
 export function serialize(value: JsonValue, opts: SerializeOptions): string {
   const indent = opts.indent === "tab" ? "\t" : opts.indent;
   const prepared = opts.sortKeys ? sortDeep(value) : value;
+  if (rawJSON) {
+    try {
+      return JSON.stringify(prepared, (_, item: JsonValue) =>
+        isSourceNumber(item) ? rawJSON(item.valueOf()) : item, indent);
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+    }
+  }
   const sources = new Map<number, string>();
   let index = 0;
   const output = JSON.stringify(prepared, (_, item: JsonValue) => {

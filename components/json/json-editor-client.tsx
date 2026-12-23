@@ -44,9 +44,9 @@ const skipToCommand = (
 
 function FrameShell({ variant }: { variant: JsonEditorVariant }) {
   const view = useJsonEditor((s) => s.view);
-  const state = useJsonEditor(documentState);
-  const { panesOpen } = useJsonTerminal();
   const panel = variant === "panel";
+  const invalid = useJsonEditor((s) => !panel && documentState(s) === "invalid");
+  const { panesOpen } = useJsonTerminal();
   const line = useJsonCommandLine({ variant, hasSide: view !== "tree" });
   const commandBar = <JsonCommandBar variant={variant} line={line} />;
 
@@ -63,7 +63,7 @@ function FrameShell({ variant }: { variant: JsonEditorVariant }) {
             showPanes={!line.panesUnavailable}
             panesOpen={panesOpen}
             textView={view === "text"}
-            invalid={state === "invalid"}
+            invalid={invalid}
             desktop={line.isLg}
           />
         </div>
@@ -131,17 +131,12 @@ function FrameShell({ variant }: { variant: JsonEditorVariant }) {
   );
 }
 
-export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
+function DocumentParser() {
   const draftReady = useJsonEditor((s) => s.draftReady);
   const text = useJsonEditor((s) => s.text);
   const setParseResult = useJsonEditor((s) => s.setParseResult);
-  const updateToolUsage = useToolSettings((s) => s.updateToolUsage);
   const clientRef = useRef<ParseClient | null>(null);
   const debounceRef = useRef<number | undefined>(undefined);
-
-  useEffect(() => {
-    updateToolUsage("/tools/json");
-  }, [updateToolUsage]);
 
   useEffect(() => {
     try {
@@ -190,9 +185,20 @@ export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
     };
   }, [draftReady, text, setParseResult]);
 
+  return null;
+}
+
+export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
+  const updateToolUsage = useToolSettings((s) => s.updateToolUsage);
+
+  useEffect(() => {
+    updateToolUsage("/tools/json");
+  }, [updateToolUsage]);
+
   if (variant === "panel") {
     return (
       <div data-json-tool className="w-full">
+        <DocumentParser />
         <JsonTerminalProvider>
           <FrameShell variant={variant} />
         </JsonTerminalProvider>
@@ -207,6 +213,7 @@ export function JsonEditorClient({ variant = "page" }: JsonEditorClientProps) {
       "[@media(orientation:landscape)_and_(max-height:480px)]:space-y-2",
       "max-lg:[@media(orientation:landscape)_and_(max-height:480px)]:pt-12",
     )}>
+      <DocumentParser />
       <ToolWorkspaceHeading title="JSON Editor">Edit and transform JSON.</ToolWorkspaceHeading>
       {skipToCommand}
 
