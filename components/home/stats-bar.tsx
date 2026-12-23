@@ -1,6 +1,7 @@
 "use client";
 
 import { ChartNoAxesColumn, Star, Users } from "lucide-react";
+import type { ReactElement } from "react";
 
 import { useSiteStats } from "@/hooks/use-site-stats";
 import { cn } from "@/lib/utils";
@@ -13,7 +14,7 @@ import { useGrowth } from "./growth-provider";
 
 const short = new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 });
 
-export function StatsBar({ className }: { className?: string }) {
+export function StatsBar({ className }: { className?: string }): ReactElement {
   const { stars = 0, contributors = 0, faces = [] } = useSiteStats() ?? {};
   const growth = useGrowth();
   const visitors = growth?.days[growth.checkedAt.slice(0, 10)];

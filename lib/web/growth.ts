@@ -55,7 +55,14 @@ export function visitorSnapshot(value: unknown, now: number): VisitorSnapshot | 
 
 export type Series = "days" | "hours" | "stars" | "contributors";
 
-export function growthSeries(snapshot: VisitorSnapshot, series: Series) {
+interface GrowthPoint {
+  key: string;
+  date: Date;
+  count: number | undefined;
+  partial: boolean;
+}
+
+export function growthSeries(snapshot: VisitorSnapshot, series: Series): GrowthPoint[] {
   const hourly = series === "hours";
   const values = snapshot[series];
   const end = Date.parse(snapshot.checkedAt);

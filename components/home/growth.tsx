@@ -1,7 +1,7 @@
 "use client";
 
 import { ChartNoAxesColumn, Star, Users } from "lucide-react";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactElement } from "react";
 
 import { useSiteStats } from "@/hooks/use-site-stats";
 import { cn } from "@/lib/utils";
@@ -50,7 +50,7 @@ function Trend({ snapshot, series }: { snapshot: VisitorSnapshot; series: Series
           viewBox={`0 0 ${points.length * width} 60`}
           preserveAspectRatio="none"
           aria-hidden="true"
-          className="h-full w-full text-blue-600 dark:text-blue-400"
+          className="h-full w-full text-growth"
         >
           <defs>
             <pattern id="growth-pixels" width="2" height="2" patternUnits="userSpaceOnUse">
@@ -123,7 +123,7 @@ function Trend({ snapshot, series }: { snapshot: VisitorSnapshot; series: Series
   );
 }
 
-export function Growth() {
+export function Growth(): ReactElement | null {
   const snapshot = useGrowth();
   const stats = useSiteStats();
   const [choice, select] = useState<Series>();
@@ -189,7 +189,7 @@ export function Growth() {
                 className={cn(
                   "flex flex-col items-start gap-2 border-b-2 border-transparent py-4",
                   "text-muted-foreground sm:px-4",
-                  active && "border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300",
+                  active && "border-growth text-growth-label",
                 )}
               >
                 <span className="flex items-center gap-1 text-xs sm:gap-2 sm:text-base">

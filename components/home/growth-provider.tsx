@@ -1,6 +1,8 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext, useContext, useEffect, useState, type ReactElement, type ReactNode,
+} from "react";
 
 import { HOUR, REFRESH_MS, visitorSnapshot, type VisitorSnapshot } from "@/lib/web/growth";
 
@@ -24,7 +26,7 @@ export function useGrowth(): VisitorSnapshot | null {
   return useContext(GrowthContext);
 }
 
-export function GrowthProvider({ children }: { children: ReactNode }) {
+export function GrowthProvider({ children }: { children: ReactNode }): ReactElement {
   const [data, setData] = useState<VisitorSnapshot | null>(null);
 
   useEffect(() => {

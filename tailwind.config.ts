@@ -120,6 +120,10 @@ const config: Config = {
           foreground: 'hsl(var(--accent-foreground))',
         },
         brand: 'hsl(var(--brand))',
+        growth: {
+          DEFAULT: 'hsl(var(--growth))',
+          label: 'hsl(var(--growth-label))',
+        },
         destructive: {
           DEFAULT: 'hsl(var(--destructive))',
           foreground: 'hsl(var(--destructive-foreground))',
