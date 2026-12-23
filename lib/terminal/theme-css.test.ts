@@ -3,35 +3,16 @@ import type { TermTheme } from "./cookies";
 import { schemeCss, TERM_CSS_VARS } from "./theme-css";
 import { getScheme, SCHEME_IDS, shadcnTokens } from "./themes";
 
-/** The base (outside any media query) declaration block for a theme id. */
 function blockFor(css: string, id: TermTheme): string {
-  const match = new RegExp(`\\[data-term-theme="${id}"\\]\\{([^}]*)\\}`).exec(
-    css,
-  );
-  const block = match?.[1];
-  if (!block) throw new Error(`No base CSS block for ${id}`);
-  return block;
-}
-
-/** The declaration block for a theme id inside the light media query. */
-function mediaBlockFor(css: string, id: TermTheme): string {
-  const media = css.slice(css.indexOf("@media"));
-  const match = new RegExp(`\\[data-term-theme="${id}"\\]\\{([^}]*)\\}`).exec(
-    media,
-  );
-  const block = match?.[1];
-  if (!block) throw new Error(`No media CSS block for ${id}`);
+  const block = new RegExp(`\\[data-term-theme="${id}"\\]\\{([^}]*)\\}`).exec(css)?.[1];
+  if (!block) throw new Error(`No CSS block for ${id}`);
   return block;
 }
 
 describe("schemeCss", () => {
   const css = schemeCss();
-
-  it("scopes every explicit scheme under its data-term-theme attribute", () => {
-    for (const id of SCHEME_IDS) {
-      expect(css).toContain(`[data-term-theme="${id}"]`);
-    }
-  });
+  const base = css.slice(0, css.indexOf("@media"));
+  const lightMedia = css.slice(css.indexOf("@media"));
 
   it("declares every terminal colour variable from the scheme colours", () => {
     for (const id of SCHEME_IDS) {
@@ -47,41 +28,32 @@ describe("schemeCss", () => {
   });
 
   it("maps the shadcn HSL tokens for every explicit scheme", () => {
+    const checked = [
+      "background", "foreground", "card", "muted-foreground", "primary", "ring",
+    ] as const;
     for (const id of SCHEME_IDS) {
       const block = blockFor(css, id);
       const tokens = shadcnTokens(id);
-      expect(block, `${id} --background`).toContain(
-        `--background: ${tokens.background}`,
-      );
-      expect(block, `${id} --foreground`).toContain(
-        `--foreground: ${tokens.foreground}`,
-      );
-      expect(block, `${id} --card`).toContain(`--card: ${tokens.card}`);
-      expect(block, `${id} --muted-foreground`).toContain(
-        `--muted-foreground: ${tokens["muted-foreground"]}`,
-      );
-      expect(block, `${id} --primary`).toContain(
-        `--primary: ${tokens.primary}`,
-      );
-      expect(block, `${id} --ring`).toContain(`--ring: ${tokens.ring}`);
+      for (const token of checked) {
+        expect(block, `${id} --${token}`).toContain(`--${token}: ${tokens[token]}`);
+      }
     }
   });
 
   it("resolves auto to mocha by default and latte under the light media query", () => {
-    const base = blockFor(css, "auto");
-    expect(base).toContain(`--term-bg: ${getScheme("mocha").colors.bg}`);
-    expect(base).toContain(`--term-fg: ${getScheme("mocha").colors.fg}`);
-    expect(base).not.toContain(getScheme("latte").colors.bg);
+    const autoBase = blockFor(base, "auto");
+    expect(autoBase).toContain(`--term-bg: ${getScheme("mocha").colors.bg}`);
+    expect(autoBase).toContain(`--term-fg: ${getScheme("mocha").colors.fg}`);
+    expect(autoBase).not.toContain(getScheme("latte").colors.bg);
 
     expect(css).toContain("@media (prefers-color-scheme: light)");
-    const media = mediaBlockFor(css, "auto");
+    const media = blockFor(lightMedia, "auto");
     expect(media).toContain(`--term-bg: ${getScheme("latte").colors.bg}`);
     expect(media).toContain(`--term-fg: ${getScheme("latte").colors.fg}`);
     expect(media).not.toContain(getScheme("mocha").colors.bg);
   });
 
   it("keeps explicit scheme blocks outside media queries for instant switching", () => {
-    const base = css.slice(0, css.indexOf("@media"));
     for (const id of SCHEME_IDS) {
       expect(base, id).toContain(`[data-term-theme="${id}"]`);
     }
@@ -101,14 +73,12 @@ describe("schemeCss", () => {
         `:root:has([data-flavour="terminal"][data-term-theme="${id}"])`,
       );
     }
-    const media = css.slice(css.indexOf("@media"));
-    expect(media).toContain(
+    expect(lightMedia).toContain(
       ':root:has([data-flavour="terminal"][data-term-theme="auto"])',
     );
   });
 
   it("keeps the :root:has blocks outside media queries for explicit schemes", () => {
-    const base = css.slice(0, css.indexOf("@media"));
     for (const id of SCHEME_IDS) {
       expect(base, id).toContain(
         `:root:has([data-flavour="terminal"][data-term-theme="${id}"])`,

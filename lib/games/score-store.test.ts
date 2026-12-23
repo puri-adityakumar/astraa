@@ -12,25 +12,37 @@ function receipt() {
   return { uuid: randomUUID(), expires: new Date(Date.now() + 60_000) };
 }
 
-describe.skipIf(!url)("PostgreSQL arcade rankings", () => {
+function arcadeSchema(databaseUrl: string) {
   const schema = "test_" + randomUUID().replaceAll("-", "");
   let sql: postgres.Sql;
 
   beforeAll(async () => {
-    sql = postgres(url!, { connection: { search_path: schema, client_min_messages: "warning" } });
+    sql = postgres(databaseUrl, {
+      connection: { search_path: schema, client_min_messages: "warning" },
+    });
     await sql`CREATE SCHEMA ${sql(schema)}`;
     const connection = await sql.reserve();
     try {
-      await connection.unsafe(readFileSync("db/arcade.sql", "utf8"));
+      await connection.unsafe(readFileSync(new URL("../../db/arcade.sql", import.meta.url), "utf8"));
     } finally {
       connection.release();
     }
   });
 
   afterAll(async () => {
-    await sql`DROP SCHEMA ${sql(schema)} CASCADE`;
-    await sql.end();
+    if (!sql) return;
+    try {
+      await sql`DROP SCHEMA IF EXISTS ${sql(schema)} CASCADE`;
+    } finally {
+      await sql.end();
+    }
   });
+  return { schema, get sql() { return sql; } };
+}
+
+describe.skipIf(!url)("PostgreSQL arcade rankings", () => {
+  const rankings = arcadeSchema(url!);
+  const { schema } = arcadeSchema(url!);
 
   it("shares reads across pools and only invalidates after committed changes", async () => {
     vi.stubEnv("VERCEL", "1");
@@ -67,11 +79,11 @@ describe.skipIf(!url)("PostgreSQL arcade rankings", () => {
     } finally {
       vi.unstubAllEnvs();
       await Promise.all(workers.map((worker) => worker.end()));
-      await sql`TRUNCATE arcade_scores, arcade_redemptions`;
     }
   });
 
   it.each(GAME_IDS)("maintains nine independent %s scores under contention", async (game) => {
+    const { sql } = rankings;
     expect(await getLeaders(sql, game)).toEqual([]);
     const first = receipt();
     await postScore(sql, game, { name: "FIRST", score: 1 }, first);

@@ -14,15 +14,19 @@ it("renders whole bars of stereo audio with headroom", () => {
   expect(beatLength(RATE)).toBe(Math.round((RATE * BEAT_BARS * 240) / BEAT_BPM));
   expect(left).toHaveLength(beatLength(RATE));
   expect(right).toHaveLength(left.length);
-  const peak = [...left, ...right].reduce((top, value) => Math.max(top, Math.abs(value)), 0);
+  const peakOf = (channel: Float32Array) =>
+    channel.reduce((top, value) => Math.max(top, Math.abs(value)), 0);
+  const peak = Math.max(peakOf(left), peakOf(right));
   expect(peak).toBeCloseTo(0.85, 2);
   expect(rms(left)).toBeGreaterThan(0.05);
-  expect(left).not.toEqual(right);
+  expect(left.some((value, i) => !Object.is(value, right[i]))).toBe(true);
 });
 
 it("is deterministic and loops without a click", () => {
   const [again] = renderLofiBeat(RATE);
-  expect(again).toEqual(left);
+  expect(again).toHaveLength(left.length);
+  const mismatch = again.findIndex((value, i) => !Object.is(value, left[i]));
+  expect(mismatch, "first differing sample (-1 means identical)").toBe(-1);
   for (const channel of [left, right]) {
     expect(Math.abs(channel[0]! - channel[channel.length - 1]!)).toBeLessThan(0.05);
   }

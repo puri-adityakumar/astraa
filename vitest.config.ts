@@ -6,6 +6,7 @@ export default defineConfig({
     globals: true,
     environment: "node",
     include: ["lib/**/*.test.ts"],
+    pool: "threads",
   },
   resolve: {
     alias: {

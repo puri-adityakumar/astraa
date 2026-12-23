@@ -8,14 +8,7 @@ describe("scrollAction", () => {
     ).toBe("top");
   });
 
-  it("keeps the home at the top after /clear", () => {
-    // /clear empties the entries and closes the panel in one commit.
-    expect(
-      scrollAction({ panelOpen: false, panelChanged: true, hasEntries: false }),
-    ).toBe("top");
-  });
-
-  it("keeps an empty home at the top when a panel closes", () => {
+  it("keeps the home at the top when /clear or closing a panel leaves it empty", () => {
     expect(
       scrollAction({ panelOpen: false, panelChanged: true, hasEntries: false }),
     ).toBe("top");

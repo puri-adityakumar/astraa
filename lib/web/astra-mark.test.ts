@@ -69,9 +69,16 @@ describe("renderMark", () => {
 
   it("only uses palette colours and fades from bright to deep", () => {
     const data = paint(null);
-    const inks = Object.values(DARK_MARK_PALETTE).map((rgb) => rgb.join());
+    const inks = new Set(Object.values(DARK_MARK_PALETTE).map((rgb) => rgb.join()));
     for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3]) expect(inks).toContain([data[i], data[i + 1], data[i + 2]].join());
+      if (!data[i + 3]) continue;
+      const rgb = [data[i], data[i + 1], data[i + 2]].join();
+      if (!inks.has(rgb)) {
+        const pixel = i / 4;
+        const x = pixel % width;
+        const y = Math.floor(pixel / width);
+        throw new Error(`Unexpected RGB ${rgb} at (${x}, ${y})`);
+      }
     }
     expect(bright(data, 0, 15)).toBeGreaterThan(bright(data, 60, 75) * 2);
   });

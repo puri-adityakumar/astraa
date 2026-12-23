@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createEnhancedStorage, createZustandStorage } from "./storage";
 
@@ -18,6 +19,11 @@ function mockIndexedDB() {
     autoComplete: true,
   };
   const pendingWrites: Array<() => void> = [];
+  const nextWrite = async () => {
+    await setImmediate();
+    expect(pendingWrites).toHaveLength(1);
+    return pendingWrites.shift()!;
+  };
   const database = {
     onversionchange: null as Handler,
     close: vi.fn(),
@@ -83,7 +89,7 @@ function mockIndexedDB() {
   vi.stubGlobal("window", { indexedDB });
   vi.stubGlobal("indexedDB", indexedDB);
   vi.stubGlobal("localStorage", localStorage);
-  return { data, fallbackData, localStorage, controls, pendingWrites, database, indexedDB };
+  return { data, fallbackData, localStorage, controls, nextWrite, database, indexedDB };
 }
 
 beforeEach(() => {
@@ -151,22 +157,22 @@ describe("enhanced storage", () => {
   );
 
   it("waits for transaction completion rather than request success for writes", async () => {
-    const { controls, pendingWrites, data } = mockIndexedDB();
+    const { controls, nextWrite, data } = mockIndexedDB();
     controls.autoComplete = false;
     const storage = createEnhancedStorage();
     let settled = false;
     const set = storage.setItem("key", "value").then(() => { settled = true; });
-    await vi.waitFor(() => expect(pendingWrites).toHaveLength(1));
+    const commitSet = await nextWrite();
     expect(settled).toBe(false);
-    pendingWrites.shift()?.();
+    commitSet();
     await set;
     expect(data.get("key")).toBe("value");
 
     settled = false;
     const remove = storage.removeItem("key").then(() => { settled = true; });
-    await vi.waitFor(() => expect(pendingWrites).toHaveLength(1));
+    const commitRemove = await nextWrite();
     expect(settled).toBe(false);
-    pendingWrites.shift()?.();
+    commitRemove();
     await remove;
     expect(data.has("key")).toBe(false);
   });
@@ -210,32 +216,32 @@ describe("enhanced storage", () => {
 
 describe("Zustand storage locking", () => {
   it("keeps same-key writes and reads in order until transactions commit", async () => {
-    const { controls, pendingWrites, database } = mockIndexedDB();
+    const { controls, nextWrite, database } = mockIndexedDB();
     controls.autoComplete = false;
     const storage = createZustandStorage();
     const first = storage.setItem("key", "first");
     const second = storage.setItem("key", "second");
     const read = storage.getItem("key");
-    await vi.waitFor(() => expect(pendingWrites).toHaveLength(1));
+    const commitFirst = await nextWrite();
     expect(database.transaction).toHaveBeenCalledTimes(1);
-    pendingWrites.shift()?.();
+    commitFirst();
     await first;
-    await vi.waitFor(() => expect(pendingWrites).toHaveLength(1));
+    const commitSecond = await nextWrite();
     expect(database.transaction).toHaveBeenCalledTimes(2);
-    pendingWrites.shift()?.();
+    commitSecond();
     await second;
     expect(await read).toBe("second");
   });
 
   it("does not block independent keys", async () => {
-    const { controls, pendingWrites, data } = mockIndexedDB();
+    const { controls, nextWrite, data } = mockIndexedDB();
     controls.autoComplete = false;
     data.set("other", "available");
     const storage = createZustandStorage();
     const pending = storage.setItem("key", "value");
-    await vi.waitFor(() => expect(pendingWrites).toHaveLength(1));
+    const commit = await nextWrite();
     expect(await storage.getItem("other")).toBe("available");
-    pendingWrites.shift()?.();
+    commit();
     await pending;
   });
 
