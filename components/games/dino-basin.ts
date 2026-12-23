@@ -1,10 +1,12 @@
-import { memo, useEffect, useRef, type RefObject } from "react";
+import { backdropRandom, fillCircle, fillPath, verticalGradient } from "./backdrop-paint";
 
 export const SAGUARO = `M-5 0V-35Q-26-34-26-50V-65A4 4 0 0 1-18-65V-52Q-18-43-5-44V-94
   A5 5 0 0 1 5-94V-57Q15-57 15-66V-78A4 4 0 0 1 23-78V-61Q23-49 5-48V0Z`;
 
-function paint(ctx: CanvasRenderingContext2D, trail: HTMLElement): void {
-  const { canvas } = ctx;
+export function paintDinoBasin(canvas: HTMLCanvasElement, trail: HTMLElement | null): void {
+  const context = canvas.getContext("2d");
+  if (!context || !trail) return;
+  const ctx = context;
   const { width: w, height: h, top } = canvas.getBoundingClientRect();
   if (!w || !h) return;
   const ratio = Math.min(devicePixelRatio, 2);
@@ -19,26 +21,10 @@ function paint(ctx: CanvasRenderingContext2D, trail: HTMLElement): void {
   const sunX = field.left + field.width * (portrait ? .69 : .76);
   const sunY = Math.min(horizon - size * .17, h * (portrait ? .27 : h < 550 ? .23 : .38));
   const radius = size * .108;
-  let seed = 459;
-  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-
-  function gradient(y: number, end: number, ...colors: string[]) {
-    const fill = ctx.createLinearGradient(0, y, 0, end);
-    colors.forEach((color, i) => fill.addColorStop(i / (colors.length - 1), color));
-    return fill;
-  }
-
-  function path(d: string, fill: string | CanvasGradient): void {
-    ctx.fillStyle = fill;
-    ctx.fill(new Path2D(d));
-  }
-
-  function circle(x: number, y: number, r: number, fill: string | CanvasGradient): void {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = fill;
-    ctx.fill();
-  }
+  const rand = backdropRandom(459);
+  const gradient = verticalGradient.bind(null, ctx);
+  const path = fillPath.bind(null, ctx);
+  const circle = fillCircle.bind(null, ctx);
 
   ctx.fillStyle = gradient(0, horizon, "#101333", "#3c2962", "#99467c", "#fd8364", "#ffd888");
   ctx.fillRect(0, 0, w, h);
@@ -183,19 +169,3 @@ function paint(ctx: CanvasRenderingContext2D, trail: HTMLElement): void {
     ctx.restore();
   }
 }
-
-export const DinoBasin = memo(function DinoBasin({ trail }: {
-  trail: RefObject<HTMLSpanElement | null>;
-}) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const ctx = ref.current?.getContext("2d");
-    const field = trail.current;
-    if (!ctx || !field) return;
-    const observer = new ResizeObserver(() => paint(ctx, field));
-    observer.observe(ctx.canvas);
-    observer.observe(field);
-    return () => observer.disconnect();
-  }, [trail]);
-  return <canvas ref={ref} aria-hidden className="absolute inset-0 size-full" />;
-});

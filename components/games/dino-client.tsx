@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowUpRight, Globe2 } from "lucide-react";
 
 import { useDinoGame } from "@/lib/games/dino/useDinoGame";
 import { Arcade } from "@/components/games/arcade";
-import { DinoBasin } from "./dino-basin";
+import { paintDinoBasin } from "./dino-basin";
 import { DinoCourse } from "./dino-course";
 import styles from "./dino.module.css";
 
@@ -57,7 +57,8 @@ export function DinoClient() {
       playing={gameState.phase === "running"}
       finished={gameState.phase === "over"}
       moves={moves}
-      background={<DinoBasin trail={trail} />}
+      paintBackdrop={paintDinoBasin}
+      backdropAnchor={trail}
       guide="Jump with a tap, Space or ↑."
       endTitle="Pip hit a marker"
       onStart={startGame}

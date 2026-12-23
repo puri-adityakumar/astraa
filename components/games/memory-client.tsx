@@ -11,7 +11,7 @@ import { useMemoryGame } from "@/lib/games/memory/useMemoryGame";
 import { cn } from "@/lib/utils";
 import { Arcade } from "@/components/games/arcade";
 import { Illustration, moon } from "./memory-art";
-import { MemoryGarden } from "./memory-garden";
+import { paintMemoryGarden } from "./memory-garden";
 import styles from "./memory.module.css";
 import type { KeyboardEvent } from "react";
 import type { Card, GameState } from "@/lib/games/memory/types";
@@ -131,7 +131,7 @@ export function MemoryClient() {
     <Arcade
       game="memory"
       title="Memory"
-      background={<MemoryGarden />}
+      paintBackdrop={paintMemoryGarden}
       score={score}
       playing={playing}
       finished={!!game?.isGameOver}

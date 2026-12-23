@@ -15,7 +15,7 @@ import {
   traceLine,
 } from "@/lib/games/word-search/word-search";
 import { Arcade } from "@/components/games/arcade";
-import { WordSearchLibrary } from "./word-search-library";
+import { paintWordSearchLibrary } from "./word-search-library";
 import { WordSearchOwl } from "./word-search-owl";
 import styles from "./word-search.module.css";
 import type { KeyboardEvent, PointerEvent } from "react";
@@ -72,7 +72,7 @@ export function WordSearchClient() {
       moves={run.moves}
       playing={playing && !complete}
       finished={complete}
-      background={<WordSearchLibrary />}
+      paintBackdrop={paintWordSearchLibrary}
       onStart={() => play(complete ? (run.board + 1) % PUZZLES.length : next.current)}
       onPause={() => setPlaying(false)}
       onResume={() => setPlaying(true)}

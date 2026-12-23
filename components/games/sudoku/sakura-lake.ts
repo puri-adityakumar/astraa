@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { backdropRandom, fillOval, fillPath, verticalGradient } from "../backdrop-paint";
 
-function paint(canvas: HTMLCanvasElement): void {
+export function paintSakuraLake(canvas: HTMLCanvasElement): void {
   const context = canvas.getContext("2d");
   const { clientWidth: width, clientHeight: height } = canvas;
   if (!context || !width || !height) return;
@@ -15,31 +15,16 @@ function paint(canvas: HTMLCanvasElement): void {
   const sunX = portrait ? w * 0.67 : gateX;
   const sunY = portrait ? 120 : 330;
   const radius = portrait ? 45 : 80;
-  let seed = 271;
-  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  let random = backdropRandom(271);
   ctx.scale(canvas.width / w, canvas.height / 1000);
 
-  function gradient(start: number, end: number, ...colors: string[]): CanvasGradient {
-    const fill = ctx.createLinearGradient(0, start, 0, end);
-    colors.forEach((color, index) => fill.addColorStop(index / (colors.length - 1), color));
-    return fill;
-  }
+  const gradient = verticalGradient.bind(null, ctx);
+  const oval = fillOval.bind(null, ctx);
   function shape(d: string, color: string, stroke = 0): void {
-    const path = new Path2D(d);
-    if (stroke) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = stroke;
-      ctx.stroke(path);
-    } else {
-      ctx.fillStyle = color;
-      ctx.fill(path);
-    }
-  }
-  function oval(x: number, y: number, rx: number, ry: number, color: string, turn = 0): void {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, turn, 0, 2 * Math.PI);
-    ctx.fill();
+    if (!stroke) return fillPath(ctx, d, color);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = stroke;
+    ctx.stroke(new Path2D(d));
   }
 
   ctx.fillStyle = gradient(0, horizon, "#253155", "#9b7293", "#fc9993", "#ffd5a2", "#ffe1b9");
@@ -127,11 +112,28 @@ function paint(canvas: HTMLCanvasElement): void {
   const water = gradient(horizon, 1000, "#ffaa94", "#6f6188", "#254066", "#0c1d38");
   ctx.fillStyle = water;
   ctx.fillRect(0, horizon, w, 340);
+  let sky: HTMLCanvasElement | undefined;
+  const skyBottom = Math.floor(horizon * canvas.height / 1000);
+  const sampleHeight = 4;
+  const stripHeight = 2;
   ctx.globalAlpha = 0.41;
-  for (let y = 0; y < 245; y += 2) {
+  const reflectionStart = performance.now();
+  for (let y = 0; y < 245; y += stripHeight) {
     const sourceY = (horizon - y * 1.3 - 3) * canvas.height / 1000;
     const drift = (random() - 0.5) * (y * 0.32 + 4);
-    ctx.drawImage(canvas, 0, sourceY, canvas.width, 4, drift, horizon + y, w, 2);
+    if (y === 8 * stripHeight && canvas.height * stripHeight >= 1000 &&
+        performance.now() - reflectionStart > 16) {
+      const snapshot = document.createElement("canvas");
+      snapshot.width = canvas.width;
+      snapshot.height = canvas.height;
+      const target = snapshot.getContext("2d");
+      if (target) {
+        target.drawImage(canvas, 0, 0);
+        sky = snapshot;
+      }
+    }
+    const source = sky && sourceY + sampleHeight * 2 < skyBottom ? sky : canvas;
+    ctx.drawImage(source, 0, sourceY, canvas.width, sampleHeight, drift, horizon + y, w, stripHeight);
   }
   ctx.globalAlpha = 1;
   for (let i = 0; i < w; i++) {
@@ -166,7 +168,7 @@ function paint(canvas: HTMLCanvasElement): void {
       }
     }
   }
-  seed = 327;
+  random = backdropRandom(327);
   for (const side of [-1, 1]) {
     ctx.save();
     ctx.translate(side > 0 ? -75 : w + 80, side > 0 ? 225 : 350);
@@ -186,15 +188,4 @@ function paint(canvas: HTMLCanvasElement): void {
     const r = 0.8 + random() * 3.8;
     oval(random() * w, y, r * 1.8, r * 0.72, "#ffc2c5bb", y > horizon ? 0 : random() * Math.PI);
   }
-}
-
-export function SakuraLake() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current!;
-    const observer = new ResizeObserver(() => paint(canvas));
-    observer.observe(canvas);
-    return () => observer.disconnect();
-  }, []);
-  return <canvas aria-hidden="true" ref={ref} style={{ width: "100%", height: "100%" }} />;
 }

@@ -1,6 +1,6 @@
-import { memo, useEffect, useRef } from "react";
+import { backdropRandom, fillOval, fillPath, type CanvasPaint } from "./backdrop-paint";
 
-function paint(canvas: HTMLCanvasElement): void {
+export function paintMemoryGarden(canvas: HTMLCanvasElement): void {
   const ctx = canvas.getContext("2d");
   if (!ctx || !canvas.clientHeight || !canvas.clientWidth) return;
   const area = canvas.clientHeight * canvas.clientWidth;
@@ -9,19 +9,10 @@ function paint(canvas: HTMLCanvasElement): void {
   canvas.height = Math.round(canvas.clientHeight * ratio);
   const width = 1000 * canvas.width / canvas.height;
   ctx.scale(canvas.height / 1000, canvas.height / 1000);
-  let seed = 1327;
-  const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const fill = (color: string | CanvasGradient, d: string) => {
-    ctx.fillStyle = color;
-    ctx.fill(new Path2D(d));
-  };
-  const oval = (color: string | CanvasGradient, x: number, y: number, rx: number,
-    ry = rx, tilt = 0) => {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, tilt, 0, Math.PI * 2);
-    ctx.fill();
-  };
+  const rand = backdropRandom(1327);
+  const fill = (color: CanvasPaint, d: string) => fillPath(ctx, d, color);
+  const oval = (color: CanvasPaint, x: number, y: number, rx: number, ry = rx, tilt = 0) =>
+    fillOval(ctx, x, y, rx, ry, color, tilt);
   const halo = (color: string, x: number, y: number, r: number) => {
     const light = ctx.createRadialGradient(x, y, 0, x, y, r);
     light.addColorStop(0, color);
@@ -202,14 +193,3 @@ function paint(canvas: HTMLCanvasElement): void {
     oval("#fff19c", x, y, 2.4 * scale);
   }
 }
-
-export const MemoryGarden = memo(function MemoryGarden() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current!;
-    const observer = new ResizeObserver(() => paint(canvas));
-    observer.observe(canvas);
-    return () => observer.disconnect();
-  }, []);
-  return <canvas aria-hidden="true" ref={ref} className="absolute inset-0 size-full" />;
-});
