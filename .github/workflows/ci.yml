@@ -26,7 +26,7 @@ jobs:
           test_pid=$!
 
           build_status=0
-          npm run build || build_status=$?
+          nice -n 10 npm run build || build_status=$?
           test_status=0
           wait "$test_pid" || test_status=$?
 
