@@ -2,6 +2,7 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
+import { socialImage, twitterCard } from "@/lib/social-preview";
 import { Toaster } from "@/components/ui/toaster";
 import { ToolsProvider } from '@/lib/tools-context';
 import { ActivityProvider } from '@/lib/activity-tracker';
@@ -56,21 +57,13 @@ export const metadata: Metadata = {
     title: "Astraa - Free Online Utility Tools",
     description:
       "Free browser tools, arcade games and puzzles. No signup required.",
-    images: [
-      {
-        url: "/assets/astraa_banner.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Astraa - Free utility tools suite for developers and creators",
-      },
-    ],
+    images: [socialImage],
   },
   twitter: {
-    card: "summary_large_image",
+    ...twitterCard,
     creator: "@adityawaslost",
     title: "Astraa - Free Online Utility Tools",
     description: "Free browser tools, arcade games and puzzles.",
-    images: ["/assets/astraa_banner.jpg"],
   },
   alternates: {
     canonical: "https://www.astraa.tech",
