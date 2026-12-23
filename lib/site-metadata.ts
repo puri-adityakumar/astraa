@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/page-metadata";
 import { socialImage, twitterCard } from "@/lib/social-preview";
 
 /**
@@ -31,7 +32,8 @@ export const homeMetadata: Metadata = {
   },
 };
 
-export const base64Metadata: Metadata = {
+export const base64Metadata: Metadata = createPageMetadata({
+  path: "/tools/base64",
   title: "Base64 Encoder & Decoder",
   description:
     "Encode text or files to Base64 and decode Base64 back. URL-safe variant support, drag-and-drop, image preview — all in your browser.",
@@ -45,25 +47,12 @@ export const base64Metadata: Metadata = {
     "online base64 tool",
     "file to base64",
   ],
-  openGraph: {
-    images: [socialImage],
-    title: "Base64 Encoder & Decoder",
-    description:
-      "Encode and decode Base64 text or files instantly in your browser with URL-safe support.",
-    url: "/tools/base64",
-  },
-  twitter: {
-    ...twitterCard,
-    title: "Base64 Encoder & Decoder",
-    description:
-      "Encode and decode Base64 text or files instantly in your browser with URL-safe support.",
-  },
-  alternates: {
-    canonical: "/tools/base64",
-  },
-};
+  openGraphDescription:
+    "Encode and decode Base64 text or files instantly in your browser with URL-safe support.",
+});
 
-export const calculatorMetadata: Metadata = {
+export const calculatorMetadata: Metadata = createPageMetadata({
+  path: "/tools/calculator",
   title: "Scientific Calculator",
   description:
     "Perform complex math calculations with our free Google-style scientific calculator. Supports trigonometry, logarithms, and advanced operations in your browser.",
@@ -77,25 +66,12 @@ export const calculatorMetadata: Metadata = {
     "free calculator",
     "browser calculator",
   ],
-  openGraph: {
-    images: [socialImage],
-    title: "Scientific Calculator",
-    description:
-      "Free online scientific calculator with trigonometry, logarithms, and advanced math operations.",
-    url: "/tools/calculator",
-  },
-  twitter: {
-    ...twitterCard,
-    title: "Scientific Calculator",
-    description:
-      "Free online scientific calculator with trigonometry, logarithms, and advanced math operations.",
-  },
-  alternates: {
-    canonical: "/tools/calculator",
-  },
-};
+  openGraphDescription:
+    "Free online scientific calculator with trigonometry, logarithms, and advanced math operations.",
+});
 
-export const currencyMetadata: Metadata = {
+export const currencyMetadata: Metadata = createPageMetadata({
+  path: "/tools/currency",
   title: "Currency Converter",
   description:
     "Convert between supported currencies using online exchange rates. "
@@ -110,25 +86,12 @@ export const currencyMetadata: Metadata = {
     "USD to EUR",
     "currency calculator",
   ],
-  openGraph: {
-    images: [socialImage],
-    title: "Currency Converter",
-    description:
-      "Convert currencies with online exchange rates and look up crypto prices when available.",
-    url: "/tools/currency",
-  },
-  twitter: {
-    ...twitterCard,
-    title: "Currency Converter",
-    description:
-      "Convert currencies with online exchange rates and look up crypto prices when available.",
-  },
-  alternates: {
-    canonical: "/tools/currency",
-  },
-};
+  openGraphDescription:
+    "Convert currencies with online exchange rates and look up crypto prices when available.",
+});
 
-export const hashMetadata: Metadata = {
+export const hashMetadata: Metadata = createPageMetadata({
+  path: "/tools/hash",
   title: "Hash Generator",
   description:
     "Generate secure hash outputs including MD5, SHA-1, SHA-256, and SHA-512. Free online hashing tool for developers with instant client-side processing.",
@@ -142,25 +105,12 @@ export const hashMetadata: Metadata = {
     "checksum generator",
     "hash calculator",
   ],
-  openGraph: {
-    images: [socialImage],
-    title: "Hash Generator",
-    description:
-      "Generate MD5, SHA-1, SHA-256, and SHA-512 hashes instantly in your browser.",
-    url: "/tools/hash",
-  },
-  twitter: {
-    ...twitterCard,
-    title: "Hash Generator",
-    description:
-      "Generate MD5, SHA-1, SHA-256, and SHA-512 hashes instantly in your browser.",
-  },
-  alternates: {
-    canonical: "/tools/hash",
-  },
-};
+  openGraphDescription:
+    "Generate MD5, SHA-1, SHA-256, and SHA-512 hashes instantly in your browser.",
+});
 
-export const imageMetadata: Metadata = {
+export const imageMetadata: Metadata = createPageMetadata({
+  path: "/tools/image",
   title: "Image Resizer",
   description:
     "Upload and resize your images with multiple format options. Support for JPEG, PNG, and WebP formats with quality control. Free browser-based image tool.",
@@ -174,25 +124,12 @@ export const imageMetadata: Metadata = {
     "image tools",
     "resize image online",
   ],
-  openGraph: {
-    images: [socialImage],
-    title: "Image Resizer",
-    description:
-      "Resize and convert images to JPEG, PNG, or WebP with quality control. Free and private.",
-    url: "/tools/image",
-  },
-  twitter: {
-    ...twitterCard,
-    title: "Image Resizer",
-    description:
-      "Resize and convert images to JPEG, PNG, or WebP with quality control. Free and private.",
-  },
-  alternates: {
-    canonical: "/tools/image",
-  },
-};
+  openGraphDescription:
+    "Resize and convert images to JPEG, PNG, or WebP with quality control. Free and private.",
+});
 
-export const jsonMetadata: Metadata = {
+export const jsonMetadata: Metadata = createPageMetadata({
+  path: "/tools/json",
   title: "JSON Editor",
   description:
     "Edit, format, validate, repair and convert JSON in your browser. Tree view, YAML/CSV/Markdown converters, TypeScript and Zod generators. Handles up to 50 MB. 100% local.",
@@ -207,23 +144,11 @@ export const jsonMetadata: Metadata = {
     "json schema",
     "developer tools",
   ],
-  openGraph: {
-    images: [socialImage],
-    title: "JSON Editor",
-    description: "Edit, format, convert and generate types from JSON. 100% local, up to 50 MB.",
-    url: "/tools/json",
-  },
-  twitter: {
-    ...twitterCard,
-    title: "JSON Editor",
-    description: "Edit, format, convert and generate types from JSON. 100% local, up to 50 MB.",
-  },
-  alternates: {
-    canonical: "/tools/json",
-  },
-};
+  openGraphDescription: "Edit, format, convert and generate types from JSON. 100% local, up to 50 MB.",
+});
 
-export const markdownMetadata: Metadata = {
+export const markdownMetadata: Metadata = createPageMetadata({
+  path: "/tools/markdown",
   title: "Markdown Editor",
   description:
     "Write Markdown with live preview. Local-only file storage, math and diagram rendering, drag-drop images, and PDF export. Free browser-based tool.",
@@ -235,29 +160,16 @@ export const markdownMetadata: Metadata = {
     "live preview",
     "developer tools",
   ],
-  openGraph: {
-    images: [socialImage],
-    title: "Markdown Editor",
-    description:
-      "Write and preview Markdown in your browser, with math, diagrams, and PDF export.",
-    url: "/tools/markdown",
-  },
-  twitter: {
-    ...twitterCard,
-    title: "Markdown Editor",
-    description: "Write Markdown with live preview. Free, local, browser-based.",
-  },
-  alternates: {
-    canonical: "/tools/markdown",
-  },
-};
+  openGraphDescription:
+    "Write and preview Markdown in your browser, with math, diagrams, and PDF export.",
+  twitterDescription: "Write Markdown with live preview. Free, local, browser-based.",
+});
 
-const musicDescription =
-  "Plan a session with a Pomodoro timer, tasks, a generated lofi beat, Lofi Girl and soft noise.";
-
-export const musicMetadata: Metadata = {
+export const musicMetadata: Metadata = createPageMetadata({
+  path: "/tools/music",
   title: "Lofi Focus Studio",
-  description: musicDescription,
+  description:
+    "Plan a session with a Pomodoro timer, tasks, a generated lofi beat, Lofi Girl and soft noise.",
   keywords: [
     "pomodoro timer",
     "productivity tool",
@@ -270,23 +182,10 @@ export const musicMetadata: Metadata = {
     index: false,
     follow: true,
   },
-  openGraph: {
-    images: [socialImage],
-    title: "Lofi Focus Studio",
-    description: musicDescription,
-    url: "/tools/music",
-  },
-  twitter: {
-    ...twitterCard,
-    title: "Lofi Focus Studio",
-    description: musicDescription,
-  },
-  alternates: {
-    canonical: "/tools/music",
-  },
-};
+});
 
-export const passwordMetadata: Metadata = {
+export const passwordMetadata: Metadata = createPageMetadata({
+  path: "/tools/password",
   title: "Password Generator",
   description:
     "Create strong, secure passwords with customizable length and character options. Generate random passwords with uppercase, lowercase, numbers, and symbols instantly.",
@@ -300,25 +199,12 @@ export const passwordMetadata: Metadata = {
     "custom password",
     "password tool",
   ],
-  openGraph: {
-    images: [socialImage],
-    title: "Password Generator",
-    description:
-      "Generate strong, secure passwords with customizable options. Free and private.",
-    url: "/tools/password",
-  },
-  twitter: {
-    ...twitterCard,
-    title: "Password Generator",
-    description:
-      "Generate strong, secure passwords with customizable options. Free and private.",
-  },
-  alternates: {
-    canonical: "/tools/password",
-  },
-};
+  openGraphDescription:
+    "Generate strong, secure passwords with customizable options. Free and private.",
+});
 
-export const regexMetadata: Metadata = {
+export const regexMetadata: Metadata = createPageMetadata({
+  path: "/tools/regex",
   title: "Regex Tester",
   description:
     "Test and validate JavaScript regular expressions live in your browser. Capture-group highlights, replace mode, starter library, click-to-insert cheatsheet, and shareable URLs.",
@@ -332,25 +218,12 @@ export const regexMetadata: Metadata = {
     "online regex tool",
     "regex builder",
   ],
-  openGraph: {
-    images: [socialImage],
-    title: "Regex Tester",
-    description:
-      "Live JavaScript regex playground with capture-group highlights, replace mode, and shareable URLs.",
-    url: "/tools/regex",
-  },
-  twitter: {
-    ...twitterCard,
-    title: "Regex Tester",
-    description:
-      "Live JavaScript regex playground with capture-group highlights, replace mode, and shareable URLs.",
-  },
-  alternates: {
-    canonical: "/tools/regex",
-  },
-};
+  openGraphDescription:
+    "Live JavaScript regex playground with capture-group highlights, replace mode, and shareable URLs.",
+});
 
-export const snippetGeneratorMetadata: Metadata = {
+export const snippetGeneratorMetadata: Metadata = createPageMetadata({
+  path: "/tools/snippet-generator",
   title: "Code Snippet Generator",
   description:
     "Create beautiful, social-ready images from code snippets or screenshots. " +
@@ -364,28 +237,14 @@ export const snippetGeneratorMetadata: Metadata = {
     "carbon alternative",
     "ray.so alternative",
   ],
-  openGraph: {
-    images: [socialImage],
-    title: "Code Snippet Generator",
-    description: "Generate shareable code and screenshot images with gradient backgrounds.",
-    url: "/tools/snippet-generator",
-  },
-  twitter: {
-    ...twitterCard,
-    title: "Code Snippet Generator",
-    description: "Generate shareable code and screenshot images with gradient backgrounds.",
-  },
-  alternates: {
-    canonical: "/tools/snippet-generator",
-  },
-};
+  openGraphDescription: "Generate shareable code and screenshot images with gradient backgrounds.",
+});
 
-const sqlDescription =
-  "Format one SQL statement or check for basic syntax issues in your browser, without running SQL.";
-
-export const sqlMetadata: Metadata = {
+export const sqlMetadata: Metadata = createPageMetadata({
+  path: "/tools/sql",
   title: "SQL Formatter",
-  description: sqlDescription,
+  description:
+    "Format one SQL statement or check for basic syntax issues in your browser, without running SQL.",
   keywords: [
     "SQL formatter",
     "SQL beautifier",
@@ -397,23 +256,10 @@ export const sqlMetadata: Metadata = {
     "developer tools",
   ],
   robots: { index: false, follow: true },
-  openGraph: {
-    images: [socialImage],
-    title: "SQL Formatter",
-    description: sqlDescription,
-    url: "/tools/sql",
-  },
-  twitter: {
-    ...twitterCard,
-    title: "SQL Formatter",
-    description: sqlDescription,
-  },
-  alternates: {
-    canonical: "/tools/sql",
-  },
-};
+});
 
-export const textMetadata: Metadata = {
+export const textMetadata: Metadata = createPageMetadata({
+  path: "/tools/text",
   title: "Lorem Ipsum Generator",
   description:
     "Generate classic lorem ipsum by words, sentences, or paragraphs in your browser.",
@@ -426,25 +272,12 @@ export const textMetadata: Metadata = {
     "sample text",
     "lorem ipsum",
   ],
-  openGraph: {
-    images: [socialImage],
-    title: "Lorem Ipsum Generator",
-    description:
-      "Generate classic lorem ipsum placeholder text by words, sentences, or paragraphs.",
-    url: "/tools/text",
-  },
-  twitter: {
-    ...twitterCard,
-    title: "Lorem Ipsum Generator",
-    description:
-      "Generate classic lorem ipsum placeholder text by words, sentences, or paragraphs.",
-  },
-  alternates: {
-    canonical: "/tools/text",
-  },
-};
+  openGraphDescription:
+    "Generate classic lorem ipsum placeholder text by words, sentences, or paragraphs.",
+});
 
-export const unitsMetadata: Metadata = {
+export const unitsMetadata: Metadata = createPageMetadata({
+  path: "/tools/units",
   title: "Unit Converter",
   description:
     "Convert between different units of measurement including length, weight, temperature, and more. Free online unit conversion tool with metric and imperial support.",
@@ -460,23 +293,9 @@ export const unitsMetadata: Metadata = {
     "unit conversion calculator",
     "measurement tool",
   ],
-  openGraph: {
-    images: [socialImage],
-    title: "Unit Converter",
-    description:
-      "Convert length, weight, temperature, and more. Free online unit conversion tool.",
-    url: "/tools/units",
-  },
-  twitter: {
-    ...twitterCard,
-    title: "Unit Converter",
-    description:
-      "Convert length, weight, temperature, and more. Free online unit conversion tool.",
-  },
-  alternates: {
-    canonical: "/tools/units",
-  },
-};
+  openGraphDescription:
+    "Convert length, weight, temperature, and more. Free online unit conversion tool.",
+});
 
 /** Tool metadata keyed by the public /tools/<slug> folder name (14 slugs). */
 export const toolMetadataBySlug: Record<string, Metadata> = {
