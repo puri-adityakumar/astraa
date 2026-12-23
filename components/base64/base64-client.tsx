@@ -1,7 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type PropsWithChildren,
+} from "react";
 import { copyToClipboard } from "@/lib/clipboard";
 import { getUserFriendlyError, logError } from "@/lib/error-handler";
 import { useToolSettings } from "@/lib/stores/tool-settings";
@@ -17,8 +25,6 @@ import {
   type Base64Status,
 } from "@/lib/base64";
 import { convertBase64, type Base64Conversion } from "@/lib/base64/convert";
-import { fadeInUp, staggerContainer, staggerItem } from "@/lib/animations/variants";
-import { useReducedMotion } from "@/lib/animations/hooks";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import { Base64Choice } from "./base64-choice";
@@ -42,14 +48,12 @@ function byteLength(value: string): number {
   return value.length;
 }
 
-type Base64ClientVariant = "page" | "panel";
+type Base64ClientProps =
+  | { variant: "panel" }
+  | { variant?: "page"; Frame: ComponentType<PropsWithChildren> };
 
-interface Base64ClientProps {
-  variant?: Base64ClientVariant;
-}
-
-export function Base64Client({ variant = "page" }: Base64ClientProps) {
-  const compact = variant === "panel";
+export function Base64Client(props: Base64ClientProps) {
+  const compact = props.variant === "panel";
   const [mode, setMode] = useState<Base64Mode>("encode");
   const [inputType, setInputType] = useState<Base64InputType>("text");
   const [textInput, setTextInput] = useState("");
@@ -240,11 +244,6 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [handleCopy]);
 
-  const reduceMotion = useReducedMotion();
-  const containerVariants = reduceMotion ? {} : staggerContainer;
-  const itemVariants = reduceMotion ? {} : staggerItem;
-  const headerVariants = reduceMotion ? {} : fadeInUp;
-
   const workspace = (
     <Card className={cn(
       "min-w-0",
@@ -343,25 +342,6 @@ export function Base64Client({ variant = "page" }: Base64ClientProps) {
     );
   }
 
-  return (
-    <motion.div
-      className="mx-auto max-w-5xl space-y-6 pb-4 pt-[4.75rem] sm:space-y-8 lg:pt-20"
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-    >
-      <motion.header
-        className="space-y-2"
-        variants={headerVariants}
-      >
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Base64 Encoder &amp; Decoder
-        </h1>
-        <p className="text-base text-muted-foreground">
-          Encode or decode text and files.
-        </p>
-      </motion.header>
-      <motion.div variants={itemVariants}>{workspace}</motion.div>
-    </motion.div>
-  );
+  const { Frame } = props;
+  return <Frame>{workspace}</Frame>;
 }

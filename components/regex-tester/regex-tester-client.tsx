@@ -6,20 +6,14 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentType,
   type KeyboardEvent,
+  type PropsWithChildren,
 } from "react";
-import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import styles from "./workspace.module.css";
-import { ToolWorkspaceHeading } from "@/components/ui/tool-workspace-heading";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
-import {
-  fadeInUp,
-  staggerContainer,
-  staggerItem,
-} from "@/lib/animations/variants";
-import { useReducedMotion } from "@/lib/animations/hooks";
 import { PatternRow } from "./pattern-row";
 import type { PatternHighlightInputHandle } from "./pattern-highlight-input";
 import { TestStringArea, type TestStringAreaHandle } from "./test-string-area";
@@ -50,15 +44,16 @@ const EMPTY_MATCH_RESULT: SafeMatchResult = {
   hardTimeout: false,
 };
 
-type RegexTesterVariant = "page" | "panel";
+export type RegexPageFrameProps = PropsWithChildren<{
+  onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
+}>;
 
-interface RegexTesterClientProps {
-  /** "panel" drops the page container and heading for terminal panels. */
-  variant?: RegexTesterVariant;
-}
+type RegexTesterClientProps =
+  | { variant: "panel" }
+  | { variant?: "page"; Frame: ComponentType<RegexPageFrameProps> };
 
-export function RegexTesterClient({ variant = "page" }: RegexTesterClientProps) {
-  const compact = variant === "panel";
+export function RegexTesterClient(props: RegexTesterClientProps) {
+  const compact = props.variant === "panel";
   const pattern = useRegexTester((s) => s.pattern);
   const flags = useRegexTester((s) => s.flags);
   const testString = useRegexTester((s) => s.testString);
@@ -242,11 +237,6 @@ export function RegexTesterClient({ variant = "page" }: RegexTesterClientProps) 
     }
   };
 
-  const reduceMotion = useReducedMotion();
-  const containerVariants = reduceMotion ? {} : staggerContainer;
-  const itemVariants = reduceMotion ? {} : staggerItem;
-  const headerVariants = reduceMotion ? {} : fadeInUp;
-
   const workspace = (
     <Card
       data-regex-workspace
@@ -331,24 +321,11 @@ export function RegexTesterClient({ variant = "page" }: RegexTesterClientProps) 
     );
   }
 
+  const { Frame } = props;
   return (
-    <motion.div
-      onKeyDown={onKey}
-      className="mx-auto max-w-5xl pb-4 pt-[4.75rem] lg:pt-20
-        [@media(orientation:landscape)_and_(max-height:480px)]:pt-12"
-      variants={containerVariants}
-      initial="hidden"
-      animate="show"
-    >
-      <motion.div variants={headerVariants}
-        className="mb-4 [@media(max-height:600px)]:mb-2
-          [@media(max-height:600px)]:[&_header>p]:sr-only">
-        <ToolWorkspaceHeading title="Regex Tester">Test patterns and inspect matches.</ToolWorkspaceHeading>
-      </motion.div>
-      <motion.div variants={itemVariants}>
-        {workspace}
-        {keyboardHelp}
-      </motion.div>
-    </motion.div>
+    <Frame onKeyDown={onKey}>
+      {workspace}
+      {keyboardHelp}
+    </Frame>
   );
 }
