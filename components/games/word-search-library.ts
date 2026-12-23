@@ -1,12 +1,11 @@
-"use client";
+import {
+  backdropRandom, fillCircle, fillPath, verticalGradient, type CanvasPaint,
+} from "./backdrop-paint";
 
-import { useEffect, useRef } from "react";
-
-type Paint = string | CanvasGradient;
-
-function drawLibrary(canvas: HTMLCanvasElement): void {
-  const ctx = canvas.getContext("2d");
-  if (!ctx || !canvas.clientWidth || !canvas.clientHeight) return;
+export function paintWordSearchLibrary(canvas: HTMLCanvasElement): void {
+  const context = canvas.getContext("2d");
+  if (!context || !canvas.clientWidth || !canvas.clientHeight) return;
+  const ctx = context;
   const ratio = Math.min(devicePixelRatio, 2, 3000 / canvas.clientWidth);
   canvas.width = Math.round(canvas.clientWidth * ratio);
   canvas.height = Math.round(canvas.clientHeight * ratio);
@@ -14,40 +13,27 @@ function drawLibrary(canvas: HTMLCanvasElement): void {
   const w = canvas.width / scale;
   const h = canvas.height / scale;
   ctx.scale(scale, scale);
-  let seed = 113;
-  const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-
-  function gradient(y: number, height: number, ...colors: string[]) {
-    const paint = ctx!.createLinearGradient(0, y, 0, y + height);
-    colors.forEach((color, i) => paint.addColorStop(i / (colors.length - 1), color));
-    return paint;
-  }
-  function rect(x: number, y: number, width: number, height: number, paint: Paint) {
-    ctx!.fillStyle = paint;
-    ctx!.fillRect(x, y, width, height);
-  }
-  function circle(x: number, y: number, r: number, paint: Paint) {
-    ctx!.beginPath();
-    ctx!.arc(x, y, r, 0, Math.PI * 2);
-    ctx!.fillStyle = paint;
-    ctx!.fill();
-  }
-  function path(d: string, paint: Paint) {
-    ctx!.fillStyle = paint;
-    ctx!.fill(new Path2D(d));
+  const rand = backdropRandom(113);
+  const gradient = (y: number, height: number, ...colors: string[]) =>
+    verticalGradient(ctx, y, y + height, ...colors);
+  const circle = fillCircle.bind(null, ctx);
+  const path = fillPath.bind(null, ctx);
+  function rect(x: number, y: number, width: number, height: number, paint: CanvasPaint) {
+    ctx.fillStyle = paint;
+    ctx.fillRect(x, y, width, height);
   }
   function glow(x: number, y: number, r: number, color: string) {
-    const light = ctx!.createRadialGradient(x, y, 0, x, y, r);
+    const light = ctx.createRadialGradient(x, y, 0, x, y, r);
     light.addColorStop(0, color);
     light.addColorStop(1, "transparent");
     circle(x, y, r, light);
   }
   function star(x: number, y: number, size: number) {
-    ctx!.save();
-    ctx!.translate(x, y);
-    ctx!.scale(size, size);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size, size);
     path("M0 -1Q.08 -.09 .68 0Q.08 .09 0 1Q-.08 .09 -.68 0Q-.08 -.09 0 -1", "#ffedbf");
-    ctx!.restore();
+    ctx.restore();
   }
 
   const spines = ["#9b4139", "#854858", "#3b7970", "#c77b41", "#4c4b80", "#386383", "#813646"];
@@ -225,15 +211,4 @@ function drawLibrary(canvas: HTMLCanvasElement): void {
     if (i % 8 === 0) star(x, y, 4 + rand() * 6);
     else circle(x, y, rand() * 2, "#ffdb9dbe");
   }
-}
-
-export function WordSearchLibrary() {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const element = canvas.current!;
-    const observer = new ResizeObserver(() => drawLibrary(element));
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  return <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 size-full" />;
 }

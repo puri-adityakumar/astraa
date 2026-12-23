@@ -14,7 +14,7 @@ import {
 } from "@/lib/games/wayfinder/wayfinder-game";
 import { Arcade } from "@/components/games/arcade";
 import { WayfinderMap } from "./wayfinder-map";
-import { WayfinderValley } from "./wayfinder-valley";
+import { paintWayfinderValley } from "./wayfinder-valley";
 import type { Point, Survey } from "@/lib/games/wayfinder/wayfinder-game";
 import styles from "./wayfinder.module.css";
 
@@ -77,7 +77,7 @@ export function WayfinderClient() {
     <Arcade
       game="wayfinder"
       title="Wayfinder"
-      background={<WayfinderValley />}
+      paintBackdrop={paintWayfinderValley}
       score={score}
       playing={survey.phase === "playing" && !paused}
       finished={finished}

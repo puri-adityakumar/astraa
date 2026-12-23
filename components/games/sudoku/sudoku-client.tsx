@@ -12,7 +12,7 @@ import {
   isSolved, navigationTarget, rowOf, startRound, undoEdit,
 } from "@/lib/games/sudoku/sudoku-game";
 import { Arcade } from "@/components/games/arcade";
-import { SakuraLake } from "./sakura-lake";
+import { paintSakuraLake } from "./sakura-lake";
 import styles from "./sudoku.module.css";
 import type { KeyboardEvent } from "react";
 
@@ -144,7 +144,7 @@ export function SudokuClient() {
     <Arcade
       game="sudoku"
       title="Sudoku"
-      background={<SakuraLake />}
+      paintBackdrop={paintSakuraLake}
       score={score}
       playing={playing && !solved}
       finished={solved}

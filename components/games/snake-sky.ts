@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { backdropRandom } from "./backdrop-paint";
 
-function paint(canvas: HTMLCanvasElement): void {
+export function paintSnakeSky(canvas: HTMLCanvasElement): void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const scale = Math.max(1.5, canvas.clientWidth / 640);
@@ -8,8 +8,7 @@ function paint(canvas: HTMLCanvasElement): void {
   const h = canvas.height = Math.round(canvas.clientHeight / scale);
   if (!w || !h) return;
   const horizon = Math.round(h * 0.65);
-  let seed = 421;
-  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const rand = backdropRandom(421);
   const rect = (x: number, y: number, width: number, height: number, color: string) => {
     ctx.fillStyle = color;
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height));
@@ -77,18 +76,4 @@ function paint(canvas: HTMLCanvasElement): void {
       if (rand() < .19) pine(px, y + 6, h * (.1 + rand() * .31) * (1 - x / (w * .35)), "#060a22");
     }
   }
-}
-
-export function SnakeSky() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current!;
-    const observer = new ResizeObserver(() => paint(canvas));
-    observer.observe(canvas);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <canvas ref={ref} aria-hidden="true" className="absolute inset-0 size-full"
-      style={{ imageRendering: "pixelated" }} />
-  );
 }

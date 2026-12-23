@@ -1,8 +1,6 @@
-"use client";
+import { backdropRandom, fillOval, verticalGradient } from "./backdrop-paint";
 
-import { useEffect, useRef } from "react";
-
-function drawValley(canvas: HTMLCanvasElement): void {
+export function paintWayfinderValley(canvas: HTMLCanvasElement): void {
   const ctx = canvas.getContext("2d");
   if (!ctx || !canvas.clientHeight || !canvas.clientWidth) return;
   const scale = Math.min(devicePixelRatio, 2400 / canvas.clientWidth, 1600 / canvas.clientHeight);
@@ -11,19 +9,9 @@ function drawValley(canvas: HTMLCanvasElement): void {
   const w = 1000 * canvas.width / canvas.height;
   ctx.scale(canvas.height / 1000, canvas.height / 1000);
 
-  let seed = 4702;
-  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const gradient = (top: number, bottom: number, ...colors: string[]) => {
-    const fill = ctx.createLinearGradient(0, top, 0, bottom);
-    colors.forEach((color, i) => fill.addColorStop(i / (colors.length - 1), color));
-    return fill;
-  };
-  const oval = (x: number, y: number, a: number, b: number, color: string, angle = 0) => {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.ellipse(x, y, a, b, angle, 0, Math.PI * 2);
-    ctx.fill();
-  };
+  const rand = backdropRandom(4702);
+  const gradient = verticalGradient.bind(null, ctx);
+  const oval = fillOval.bind(null, ctx);
   const glow = (x: number, y: number, radius: number, color: string) => {
     const halo = ctx.createRadialGradient(x, y, 0, x, y, radius);
     halo.addColorStop(0, color);
@@ -175,15 +163,4 @@ function drawValley(canvas: HTMLCanvasElement): void {
     glow(x, y, size * 7, "#ffc94170");
     oval(x, y, size, size, "#fff3a4");
   }
-}
-
-export function WayfinderValley() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current!;
-    const observer = new ResizeObserver(() => drawValley(canvas));
-    observer.observe(canvas);
-    return () => observer.disconnect();
-  }, []);
-  return <canvas aria-hidden="true" className="absolute inset-0 size-full" ref={ref} />;
 }

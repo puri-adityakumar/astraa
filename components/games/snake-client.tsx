@@ -7,7 +7,7 @@ import { useSnakeGame } from "@/lib/games/snake/useSnakeGame";
 import type { Direction } from "@/lib/games/snake/types";
 import { Arcade } from "./arcade";
 import { SnakeArena } from "./snake-arena";
-import { SnakeSky } from "./snake-sky";
+import { paintSnakeSky } from "./snake-sky";
 import styles from "./arcade.module.css";
 
 const KEYS: Record<string, Direction> = {
@@ -28,7 +28,7 @@ export function SnakeClient() {
   return (
     <Arcade game="snake" title="Snake" score={score} moves={moves} playing={phase === "playing"}
       finished={phase === "won" || phase === "wall" || phase === "self"}
-      background={<SnakeSky />}
+      paintBackdrop={paintSnakeSky}
       guide="Collect diamonds. Avoid walls and your tail."
       endTitle={phase === "won" ? "Board cleared!" : "Game over"}
       result={`${score} ${score === 1 ? "point" : "points"} · ${reason}`}

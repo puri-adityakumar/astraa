@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { ChevronLeft, Maximize, Minimize, Pause, Play, RotateCcw } from "lucide-react";
 
 import type { GameId, Ticket } from "@/lib/games/leaderboard";
@@ -23,7 +23,8 @@ type Props = {
   finished: boolean;
   moves: string;
   guide: string;
-  background: ReactNode;
+  paintBackdrop: (canvas: HTMLCanvasElement, anchor: HTMLElement | null) => void;
+  backdropAnchor?: RefObject<HTMLElement | null>;
   children: (controls: Controls) => ReactNode;
   onStart: (seed: number, ticket: Ticket) => void;
   onPause: () => void;
@@ -64,11 +65,12 @@ function readBest(key: string): number {
 }
 
 export function Arcade({
-  game, title, score, playing, finished, moves, guide, background, children,
+  game, title, score, playing, finished, moves, guide, paintBackdrop, backdropAnchor, children,
   onStart, onPause, onResume, onRestart = onStart, tools, again = "Play again",
   replay, result, endTitle = "Round complete", pad, onKeyDown,
 }: Props) {
   const area = useRef<HTMLElement>(null);
+  const backdrop = useRef<HTMLCanvasElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
   const restartDialog = useRef<HTMLDialogElement>(null);
   const ranking = useRanking(game);
@@ -89,6 +91,16 @@ export function Arcade({
   const interrupt = useEffectEvent(() => {
     if (playing) onPause();
   });
+
+  useEffect(() => {
+    const canvas = backdrop.current;
+    if (!canvas) return;
+    const anchor = backdropAnchor?.current ?? null;
+    const observer = new ResizeObserver(() => paintBackdrop(canvas, anchor));
+    observer.observe(canvas);
+    if (anchor) observer.observe(anchor);
+    return () => observer.disconnect();
+  }, [paintBackdrop, backdropAnchor]);
 
   useEffect(() => {
     if (!playing) return;
@@ -217,7 +229,12 @@ export function Arcade({
           pause();
         } else if (active) onKeyDown?.(event);
       }}>
-      <div className={styles.backdrop} aria-hidden>{background}</div>
+      <div className={styles.backdrop} aria-hidden>
+        <canvas ref={backdrop} aria-hidden="true"
+          className={game === "sudoku" ? undefined : "absolute inset-0 size-full"}
+          style={snake ? { imageRendering: "pixelated" } : game === "sudoku"
+            ? { width: "100%", height: "100%" } : undefined} />
+      </div>
       <h1 className="sr-only">{title}</h1>
       <div className={snake ? styles.layout : styles.arcade}>
         <header className={styles.hud}>
