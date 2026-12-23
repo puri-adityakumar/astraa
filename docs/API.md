@@ -342,7 +342,8 @@ Neon connection or Vercel Analytics access is needed.
 
 - `POST /api/presence`: same-origin, `X-Astraa-Presence: 1`, no body or referrer.
   A visible Web or Terminal tab checks in on mount or return and every two minutes,
-  also refreshing at UTC midnight. Web Locks serialize tabs where available.
+  also refreshing at UTC midnight. Browsers without Web Locks skip check-ins rather
+  than risk counting simultaneous fresh tabs as separate visitors.
   `astraa:presence` in localStorage caches only the public response and refresh time,
   not a visitor identifier. Hidden tabs stop. Without storage, checks may be more frequent.
 - A successful check-in returns `{ today, active }` with `private, no-store`.

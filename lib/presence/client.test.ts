@@ -19,7 +19,10 @@ beforeEach(() => {
   page.visibilityState = "visible";
   const store = new Map<string, string>();
   vi.stubGlobal("document", page);
-  vi.stubGlobal("navigator", { cookieEnabled: true });
+  vi.stubGlobal("navigator", {
+    cookieEnabled: true,
+    locks: { request: (_name: string, enter: () => Promise<unknown>) => enter() },
+  });
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => store.get(key),
     setItem: (key: string, value: string) => store.set(key, value),
@@ -37,6 +40,13 @@ afterEach(() => {
 });
 
 describe("visible visits", () => {
+  it("skips concurrent fresh tabs when the browser cannot coordinate check-ins", async () => {
+    vi.stubGlobal("navigator", { cookieEnabled: true });
+    stop.push(observePresence(update), observePresence(update));
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(request).not.toHaveBeenCalled();
+  });
+
   it("shares a bodyless, referrer-free measurement between tabs and reloads", async () => {
     stop.push(observePresence(update));
     await vi.advanceTimersByTimeAsync(1000);

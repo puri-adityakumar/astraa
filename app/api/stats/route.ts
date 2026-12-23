@@ -76,7 +76,8 @@ let githubRequest: Promise<GitHubStats> | undefined;
 async function readTotal(request: NextRequest): Promise<number | null> {
   const redis = getRedis();
   if (!redis || !(await checkRateLimit(request)).success) return null;
-  return redis.get<number>(REDIS_KEYS.VISITOR_COUNT);
+  const total = await redis.get<unknown>(REDIS_KEYS.VISITOR_COUNT);
+  return typeof total === "number" && Number.isSafeInteger(total) && total > 0 ? total : null;
 }
 
 export async function GET(request: NextRequest) {

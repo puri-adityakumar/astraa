@@ -69,7 +69,8 @@ Export anything you want to keep first.
   does not add tool inputs or results to analytics events.
 - **Visitor counter.** When Upstash Redis is configured, the Web home page shows how many
   browsers visited since midnight UTC and how many were visible in the past five minutes.
-  A visible Web or Terminal tab sends a check-in about every two minutes. It sends no tool
+  A visible Web or Terminal tab checks in about every two minutes on browsers that support
+  Web Locks, which coordinate tabs to avoid counting one browser twice. It sends no tool
   input, page address or referrer. A random `astraa_presence` cookie, sent only to the
   check-in endpoint, lets tabs and reloads count once. Redis keeps a hash of this value
   and the latest check-in time, not a browsing history. The identifier changes daily;

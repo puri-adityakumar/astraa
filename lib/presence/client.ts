@@ -61,6 +61,7 @@ async function refresh(): Promise<Snapshot | null> {
 }
 
 export function observePresence(update: (counts: PresenceCounts | null) => void): () => void {
+  if (!navigator.locks) return () => {};
   let timer: ReturnType<typeof setTimeout>;
   let stopped = false;
   let pending = false;
@@ -70,9 +71,7 @@ export function observePresence(update: (counts: PresenceCounts | null) => void)
     pending = true;
     let result: Snapshot | null;
     try {
-      result = navigator.locks
-        ? await navigator.locks.request(SNAPSHOT, refresh)
-        : await refresh();
+      result = await navigator.locks.request(SNAPSHOT, refresh);
     } catch {
       result = { counts: null, until: nextRefresh(Date.now()) };
     }
