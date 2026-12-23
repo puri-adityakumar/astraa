@@ -66,7 +66,8 @@ Export anything you want to keep first.
 - **Vercel Web Analytics and Speed Insights.** Astraa includes both in production builds of Web and
   Terminal. When the deployment serves those scripts, Web Analytics measures visits without
   analytics cookies, and Speed Insights measures page performance, such as load time. Astraa
-  does not add tool inputs or results to analytics events.
+  does not add tool inputs or results to analytics events. The Web home page can show
+  aggregate visitor estimates by UTC day and hour. It does not publish individual visits.
 - **GitHub statistics.** Requests for star and contributor counts are rate-limited
   using an IP address when available. Astraa uses a temporary hash in server memory for
   these limits.
