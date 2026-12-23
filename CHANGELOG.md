@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Astraa opens in Web by default and remembers your last switch between Web and Terminal.
 - Rebuilt the Web landing page with real product screens, a dithered sun, tool tiles that fall and react to the mouse, an arcade section, and new copy. Every effect respects reduced-motion preferences.
 - Rebuilt the Web footer in a compact two-row layout, scoped to full footer on home/directory/info pages and a slim one-line footer on individual tool and game pages.
 - Simplified the floating subpage navbar to brand, search, and back navigation.

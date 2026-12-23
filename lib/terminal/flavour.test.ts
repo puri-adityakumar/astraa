@@ -7,9 +7,9 @@ import {
 describe("terminalRewritePath", () => {
   it.each([
     ["/", "/terminal"],
-    ["/tools", "/terminal"],
-    ["/tools/", "/terminal"],
-  ])("maps the home and tools index %s to /terminal", (path, expected) => {
+    ["/tools", "/terminal/tools"],
+    ["/tools/", "/terminal/tools"],
+  ])("maps the home and tools index %s to %s", (path, expected) => {
     expect(terminalRewritePath(path)).toBe(expected);
   });
 

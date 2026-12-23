@@ -14,9 +14,10 @@
 - Next.js server pages in `app/(site)/` supply metadata and render clients from `components/`.
   Put reusable logic and types in `lib/`. Register tools in `lib/tools.ts` and games in
   `lib/games.ts`. Keep existing public URLs and saved data compatible.
-- `proxy.ts` defaults to Terminal on `/`, `/tools` and shared tool routes. The
-  `astraa_flavour=legacy` cookie selects Web. Use `/legacy` to switch to Web and
-  **Switch to Terminal** to return. Arcade, Image, Markdown, Snippet and Music are Web-only.
+- `proxy.ts` defaults to Web on `/`, `/tools` and shared tool routes. Only
+  `astraa_flavour=terminal` selects Terminal. **Switch to Terminal** on the Web home page
+  and Terminal's `/legacy` command or **Switch to Web** save the choice (`terminal` or
+  `legacy`). Web-only pages like Arcade, Image, Markdown, Snippet and Music never change it.
 - Add commands with tests under `lib/terminal/commands/`. Update `registry.ts` and
   `slugs.ts` in `lib/terminal/`. Keep command history in memory and Terminal UI in
   `components/terminal/`. For panels, map clients in `panel-clients.tsx` and use

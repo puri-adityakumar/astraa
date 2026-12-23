@@ -7,7 +7,7 @@
  * otherwise. Fragment navigation on the Regex route can lack panel state.
  */
 import type { Metadata } from "next";
-import { homeMetadata, toolMetadataBySlug } from "@/lib/site-metadata";
+import { homeMetadata, toolMetadataBySlug, toolsMetadata } from "@/lib/site-metadata";
 import { isTerminalToolSlug, type TerminalToolSlug } from "./slugs";
 import type { ToolSlug } from "./types";
 
@@ -102,7 +102,8 @@ export function popstatePanel(state: unknown, pathname?: string, timeOrigin?: nu
   if (pathname === "/tools/regex") {
     return { panel: "regex", pushed: false, title: toolDocTitle("regex") };
   }
-  return { panel: null, pushed: false, title: homeDocTitle() };
+  const title = pathname === "/tools" ? metadataTitle(toolsMetadata.title) : homeDocTitle();
+  return { panel: null, pushed: false, title };
 }
 
 export function initialPanel(

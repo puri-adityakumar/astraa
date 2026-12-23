@@ -123,6 +123,10 @@ describe("popstatePanel", () => {
     expect(popstatePanel(null).pushed).toBe(false);
   });
 
+  it("restores the directory title when returning to /tools", () => {
+    expect(popstatePanel(null, "/tools").title).toBe("Tools | Astraa");
+  });
+
   it("keeps the Regex inspector on native fragment history entries", () => {
     const next = popstatePanel(null, "/tools/regex");
     expect(next).toEqual({
