@@ -1,152 +1,118 @@
-<p align="center">
-  <img src=".github/assets/astraa.jpg" alt="astraa" />
-</p>
-<p align="center">
-  <img src="https://img.shields.io/badge/Next.js-16-black?style=for-the-badge" alt="Next.js" />
-  <img src="https://img.shields.io/badge/TypeScript-5-blue?style=for-the-badge" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge" alt="Tailwind CSS" />
-  <img src="https://img.shields.io/badge/Radix_UI-Primitives-success?style=for-the-badge" alt="Radix UI" />
-  <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License" />
-</p>
-
-<h2 align="center">
-  Astraa (अस्त्र) browser-based utility toolkit that brings together a collection of powerful tools and games in one place.
-</h2 >
-
-
+![Astraa — Browser toolkit. A pixel toolbox with a pencil, ruler and spanner.](docs/assets/readme-banner.png)
 
 <p align="center">
-  <a href="https://astraa.notion.site/roadmap">
-    <img src="https://img.shields.io/badge/Roadmap-Notion-000000?logo=notion&style=for-the-badge" alt="Roadmap" />
-  </a>
-  <a href="https://astraa.notion.site/roadmap">
-    <img src="https://img.shields.io/badge/Docs-Notion-000000?logo=notion&style=for-the-badge" alt="Docs" />
-  </a>
-  <a href="https://astraa.notion.site/">
-    <img src="https://img.shields.io/badge/Blog-Notion-000000?logo=notion&style=for-the-badge" alt="Blog" />
-  </a>
-  <a href="https://x.com/adityawaslost">
-    <img src="https://img.shields.io/badge/Follow-000000?logo=x&style=for-the-badge" alt="Community" />
-  </a>
+  <a href="https://astraadottech.vercel.app/"><strong>Open Astraa</strong></a> ·
+  <a href="#quick-start">Run locally</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-## Quick Start
+# Astraa (अस्त्र)
 
-### Prerequisites
-- **Node.js**: 20.20.2 for the verified local build
-- **Package manager**: npm, using the checked-in lockfile
+Format a JSON response, resize a screenshot or convert miles to kilometres without
+leaving your browser. Astraa brings **14 tools and 6 games** into one tab. It's free,
+open source and doesn't require an account.
 
-### Installation
+This guide follows `main`. The [live site](https://astraadottech.vercel.app/) may
+not include [unreleased changes](CHANGELOG.md#unreleased) yet.
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/puri-adityakumar/astraa.git
-   cd astraa
-   ```
+## Web and Terminal
 
-2. **Install dependencies**
-   ```bash
-   npm ci --ignore-scripts --no-audit --no-fund
-   ```
+**Terminal** opens by default. Try a calculation or a slash command in Astraa's prompt:
 
-3. **Start the development server**
-   ```bash
-   npm run dev
-   ```
+```text
+› 2 + 2
+  4
 
-Open [http://localhost:3000](http://localhost:3000) to view the app.
-
-## Terminal and Web
-
-The home page and supported tool pages open in **Terminal** by default. Type an expression or a slash
-command at the prompt. Quick results stay in the transcript; editors and other workspaces
-open when requested. **Web** offers graphical controls for the same tools. Most tool inputs
-stay in your browser, but features such as online rates and the Terminal Browser use the network.
-
-### Slash commands
-
-| Command | Aliases | Example | What happens |
-|---------|---------|---------|--------------|
-| `/calculator` | `/calc` | `2 + 2` · `/calc --deg sin(90)` | Inline math; no Terminal keypad |
-| `/units` | `/unit`, `/convert` | `/units 10 km to mi` | Inline answer `10 km = 6.2137 mi` |
-| `/base64` | `/b64` | `/base64 hello` · `/base64 decode aGVsbG8=` | Encodes/decodes Base64 inline |
-| `/hash` | — | `/hash hello` · `/hash md5 hello` | Inline digest (sha256 by default) |
-| `/regex` | `/re` | `/regex /\d+/g a1b22c333` | Match count and matches inline |
-| `/json` | — | `/json {"a":1}` | Validates and pretty-prints JSON inline |
-| `/password` | `/pw`, `/pass` | `/password --length 24` · `/pw --pin 6` | Generates a masked result, with explicit reveal and copy |
-| `/currency` | `/fx` | `/currency 100 USD to EUR` | Inline online fiat quote; use `/currency --open` for comparisons or crypto |
-| `/text` | `/lorem` | `/text 50 words` · `/text 3 paragraphs` | Generates lorem ipsum placeholder text locally |
-| `/sql` | — | `/sql format select id from samples` · `/sql --open` | Formats or checks a supported statement without executing it |
-| `/browser` | `/web` | `/browser` · `/browser example.com` | Opens a web page in the side browser panel; bare hosts get `https://` |
-| `/help` | — | `/help` · `/help calculator` | Lists every command with usage |
-| `/about` | `about` | `/about` | Shows the version, creator, license and GitHub repository |
-| `/tools` | — | `/tools` | Opens the Tools tray (also `Ctrl/Cmd+B`) |
-| `/clear` | — | `/clear` | Clears the screen (also `Ctrl+L`) |
-| `/theme` | — | `/theme dracula` | Lists or switches the colour scheme |
-| `/legacy` | — | `/legacy` | Switches to Web |
-
-Bare quick commands and invalid input give inline guidance without replacing an active editor.
-Use `--open` for the Units, Base64, Hash, Regex, JSON, Currency, Lorem and SQL workspaces.
-Use `/help <command>` for examples. Tab completes a command or flag; Enter runs it.
-
-### Web-only features
-
-Arcade, Image Resizer, Code Snippet Generator, Markdown Viewer and Music (Lofi Focus Studio)
-are available in Web. Their direct links work without changing your saved interface.
-Use `/legacy` to switch to Web, or open `/arcade` for Snake, Dino Jump, Memory, Sudoku,
-Word Search and Wayfinder. Old `/games` links redirect to the corresponding Arcade pages.
-See [the API guide](docs/API.md) for optional PostgreSQL rankings and replay verification.
-
-### Responsive layout
-
-Menu opens Tools, Help and shortcuts, themes and the Web switch. Look at the top right on
-desktop or below the prompt on phones. When space is short, Menu moves up to the header.
-Press `Escape` to dismiss an open menu, tray or panel.
-
-### Colour schemes
-
-Use `/theme list` to see the Terminal palettes, including Firecrawl, Supabase, Vercel,
-Foldout, Cobalt and Paper. Switch with `/theme <name>`, or run `/theme` to open the Theme tray.
-Panels inherit the active palette.
-
-### Fonts
-
-Three Geist families, all served locally: **Geist Pixel** for the ASTRAA logo and banner,
-**Geist Sans** for interface text, and **Geist Mono** for the prompt, commands and output.
-
-### Cookies and privacy
-
-The terminal persists only two cookies, both set client-side for one year:
-`astraa_flavour` remembers which interface you chose, and `astraa_term_theme` remembers your
-colour scheme. Command history and scrollback stay in memory until you reload or close the tab.
-Individual tools can save work in the browser. For example, Lofi keeps the timer, tasks,
-volume and mute locally and does not start audio when you return. See `/privacy` for details.
-
-### Switching interfaces
-
-Use **Switch to Web** or type `/legacy` in Terminal; use **Switch to Terminal** to go back.
-The same tool URL follows the preference stored in `astraa_flavour`.
-
-## Development
-
-```bash
-npm run dev        # Start development server
-npm run build      # Production build
-npm start          # Start production server
-npm run lint       # Run ESLint
-npm test           # Run unit tests (Vitest)
-npm run test:watch # Run tests in watch mode
+› /units 10 km to mi
+  10 km = 6.2137 mi
 ```
 
-The dev server listens on [http://localhost:3000](http://localhost:3000) by default; pass a
-different port with `npm run dev -- -p 3210` if port 3000 is taken.
+Type `/json --open` for the full editor, or `/help` to explore. Press **Tab** to
+complete a command or flag and **Enter** to run it.
 
-## Contributing
+**Web** gives you a searchable toolkit with graphical controls. Choose
+**Menu → Switch to Web** or type `/legacy`. Use **Switch to Terminal** to go back.
+Your browser remembers the interface for shared tools. `/web` is an alias for the
+Terminal Browser, not the switch.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+### What you can do
 
----
+- **Calculate and convert.** Use the calculator, convert units or look up exchange rates.
+- **Work with code.** Inspect JSON as a tree, test a regular expression, format SQL
+  without executing it, or encode and decode Base64.
+- **Generate text and check files.** Create placeholder text, generate a password or
+  PIN, or compute a file hash.
+- **Create and focus in Web.** Resize an image, turn a code snippet into a shareable
+  image, preview Markdown or start a timer in Lofi Focus Studio.
+- **Play in Web.** Open `/arcade` for Snake, Dino Jump, Wayfinder, Memory, Sudoku
+  and Word Search. You can play locally without setting up rankings.
 
-<p align="center">
-  <i>"If you find astraa useful, consider sponsoring the project ❤️"</i>
-</p>
+<details>
+<summary>Terminal command reference</summary>
+
+Use `/help json` for a command's examples. Add `--open` to `/units`, `/currency`,
+`/base64`, `/hash`, `/regex`, `/json`, `/text` or `/sql` to open its workspace.
+
+| Try this | Also works | Result |
+| --- | --- | --- |
+| `/calc --deg sin(90)` | `/calculator` | Calculate in degrees |
+| `/units 100 c to f` | `/unit`, `/convert` | Convert temperature |
+| `/currency 100 USD to EUR` | `/fx` | Look up a fiat quote online |
+| `/base64 hello` | `/b64` | Encode text |
+| `/hash hello` | | Compute a SHA-256 digest |
+| `/regex /\d+/g a1b22` | `/re` | Find digit sequences |
+| `/json {"a":1}` | | Pretty-print JSON |
+| `/sql format select id from samples` | | Format a statement |
+| `/password --length 24` | `/pw`, `/pass` | Generate a masked password |
+| `/text 50 words` | `/lorem` | Generate placeholder text |
+| `/browser example.com` | `/web` | Open a site in the browser panel |
+
+Use `/tools` (**Ctrl/Cmd+B**) to browse tools, `/theme list` to see palettes,
+`/theme paper` to try one and `/about` for version and project details.
+`/clear` (**Ctrl+L**) clears the screen. **Escape** closes an open menu, tray or panel.
+
+</details>
+
+### Where your data goes
+
+Most tools process input in your browser. Some editors save drafts on this device;
+Terminal history clears on reload. Keep sensitive text out of the prompt and check
+what a shared Regex link contains. Exchange rates, external pages and online rankings
+use the network. Read the [privacy notes](app/%28site%29/privacy/privacy-policy.md).
+
+## Quick start
+
+Use **Node.js 24** and npm. No `.env.local`, database or API key is needed to get started.
+
+```bash
+git clone https://github.com/puri-adityakumar/astraa.git
+cd astraa
+npm ci
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000). If that port is busy, run
+`npm run dev -- -p 3210` and open [localhost:3210](http://localhost:3210).
+
+Astraa uses Next.js, React and TypeScript. See the [documentation index](docs/README.md)
+for the project layout, [optional services](docs/API.md) and development guides.
+
+## Contribute
+
+Found a confusing command, a keyboard trap or a missing example? A short reproduction
+or a documentation fix is a good first contribution.
+
+1. [Search issues](https://github.com/puri-adityakumar/astraa/issues) or
+   [open one](https://github.com/puri-adityakumar/astraa/issues/new/choose).
+2. Describe your approach and wait for assignment before starting work.
+3. Follow the [contributing guide](CONTRIBUTING.md) for setup, checks and the target branch.
+
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+[Report security concerns privately](docs/SECURITY.md#reporting-a-vulnerability).
+
+## License and credits
+
+Created by [Aditya Kumar Puri](https://github.com/puri-adityakumar) with help from
+[Astraa's contributors](https://github.com/puri-adityakumar/astraa/graphs/contributors).
+Distributed under the [MIT License](LICENSE).
+[Sponsor the project](https://github.com/sponsors/puri-adityakumar).

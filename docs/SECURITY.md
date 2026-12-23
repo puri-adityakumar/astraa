@@ -1,4 +1,19 @@
-# Security headers
+# Astraa security
+
+## Reporting a vulnerability
+
+Please don't publish vulnerability details in a GitHub issue, pull request or
+comment. Email Astraa's maintainer at
+[kumar.adityapuri@gmail.com](mailto:kumar.adityapuri@gmail.com) instead.
+
+Describe the affected page or command, what you observed and the potential
+impact. Include the site URL or local commit, browser and steps to reproduce
+with sample data. Omit credentials, cookies, private files and personal details.
+
+For ordinary bugs, use [GitHub Issues](https://github.com/puri-adityakumar/astraa/issues).
+For conduct concerns, see the [Code of Conduct](../CODE_OF_CONDUCT.md#enforcement).
+
+## Security headers
 
 Astraa sends a Content-Security-Policy on every route. The policy keeps executable
 code and network connections on explicit origins, allows local `blob:` previews and
@@ -11,7 +26,7 @@ APIs and WebSockets; outside those development exemptions, HTTP is not allowed f
 scripts, styles, fonts, media, workers, or connections.
 The intentionally scheme-scoped `https:` frame source covers the terminal browser
 panel (an explicit user-facing arbitrary HTTPS browser surface) as well as the
-embedded dino game (`chromedino.com`) and the GitHub sponsors button iframe;
+optional YouTube player in Lofi Focus Studio and the GitHub Sponsors button;
 framing arbitrary HTTPS origins is inherent to that wildcard.
 Production also permits the narrower `wasm-unsafe-eval` capability required by
 Shiki's bundled Oniguruma WebAssembly engine. `unsafe-eval` is enabled only for the
