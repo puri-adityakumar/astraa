@@ -9,8 +9,9 @@
 # Astraa (अस्त्र)
 
 Astraa is a free, open-source browser toolkit with **14 tools and 6 games**.
-Format JSON, test a regex, resize an image or start a focus timer in one tab.
-Most tools run locally in your browser. No account required.
+Check an API response, resize a screenshot for a pull request or start a focus
+session without switching sites. Most tools process your input on your device.
+No account required.
 
 ## Quick start
 
@@ -25,35 +26,56 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). No API keys needed to get started.
 
-## Screenshots
+## Features
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/assets/landing/json-dark.webp">
-    <img width="75%" src="public/assets/landing/json-light.webp"
-      alt="JSON Editor with formatted data and a tree preview">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/assets/landing/lofi-dark.webp">
-    <img width="22.4%" src="public/assets/landing/lofi-light.webp"
-      alt="Lofi Focus Studio with a timer, tasks and music controls">
-  </picture>
-  <br>
-  <img width="32.2%" src="public/assets/landing/memory.webp" alt="Memory">
-  <img width="32.2%" src="public/assets/landing/snake.webp" alt="Snake">
-  <img width="32.2%" src="public/assets/landing/sudoku.webp" alt="Sudoku">
+  <a href="https://astraadottech.vercel.app/explore">
+    <picture>
+      <source media="(max-width: 600px)" srcset="public/assets/readme-features-mobile.png">
+      <img src="public/assets/readme-features.png" width="100%"
+        alt="Explore Astraa. Code: JSON, Regex, SQL, Base64 and Hash.
+        Create: Image Resizer, Snippets, Markdown and Lorem Ipsum.
+        Everyday: Calculator, Units, Currency, Passwords and Lofi Focus Studio.
+        Arcade: Snake, Dino Jump, Wayfinder, Memory, Sudoku and Word Search.">
+    </picture>
+  </a>
 </p>
 
-## Contribute
+**Inspect an API response.** Paste JSON into the editor and expand nested fields
+in **Tree**. To make a spreadsheet, try `[{"item":"pencil","qty":3}]` and choose
+**Convert → CSV**. Each object becomes a row.
 
-[Find an issue](https://github.com/puri-adityakumar/astraa/issues), share your approach
-and wait for assignment. See the [contributing guide](CONTRIBUTING.md) for details.
+**Illustrate a bug report.** Turn a code sample into an image with the Snippet
+Generator. For a screenshot, lock the aspect ratio in Image Resizer, change the
+width and download a PNG, JPEG or WebP.
 
----
+**Plan a focus session.** Add a task in Lofi Focus Studio, start a 25-minute
+timer and choose a beat or background noise. There's time for a round of Memory
+in the five-minute break.
+
+### Using Astraa locally
+
+- **Find a tool:** open [Explore](http://localhost:3000/explore) to browse the full collection.
+- **Configure optional services:** fiat rates need internet access but no key. See
+  [setup instructions](CONTRIBUTING.md#optional-services) for crypto quotes, visitor
+  counts and Arcade rankings. Games work without a database in practice mode.
+- **Keep your work:** some editors save drafts in your browser. Export your work before
+  clearing site data. See [privacy notes](app/%28site%29/privacy/privacy-policy.md).
+
+[![Contribute](public/assets/readme-contribute.png)](CONTRIBUTING.md)
+
+Found a bug or have an idea for a tool?
+[Open an issue](https://github.com/puri-adityakumar/astraa/issues/new/choose)
+with a small example and the result you expected. To work on it, share your approach
+and wait for assignment. The [contributing guide](CONTRIBUTING.md) covers the project
+layout, checks and pull request process.
+
+For questions, reach **Aditya Kumar Puri** on [X](https://x.com/adityawaslost) or
+[by email](mailto:kumar.adityapuri@gmail.com).
+[Report security concerns privately](.github/SECURITY.md).
 
 <p align="center">
   Made by Aditya Kumar Puri and contributors · <a href="LICENSE">MIT License</a>
 </p>
-<p align="center">
-  <a href="https://github.com/sponsors/puri-adityakumar"><strong>Sponsor this project</strong></a>
-</p>
+
+[![Sponsor us on GitHub Sponsors](public/assets/readme-sponsor.png)](https://github.com/sponsors/puri-adityakumar)

@@ -60,6 +60,10 @@ and a pooled connection for the app. On Vercel, scope the pair above to Producti
 For Preview, use a separate database and secret with `ARCADE_PREVIEW_DATABASE_URL` and
 `ARCADE_PREVIEW_TICKET_SECRET`, or leave both unset for practice mode.
 
+For integration tests, set `ARCADE_TEST_DATABASE_URL` in your shell to a separate,
+disposable PostgreSQL database whose login can create schemas. Without it, `npm test`
+skips the PostgreSQL cases.
+
 ## Find the code
 
 | If you're changing… | Start here |
