@@ -13,6 +13,18 @@ export function getRedis(): Redis | null {
   }
   const url = process.env.KV_REST_API_URL;
   const token = process.env.KV_REST_API_TOKEN;
-  client = url && token ? new Redis({ url, token }) : null;
+  if (!url || !token || process.env.VERCEL_ENV === "preview") {
+    return null;
+  }
+  try {
+    client = new Redis({
+      url,
+      token,
+      retry: { retries: 0 },
+      signal: () => AbortSignal.timeout(1500),
+    });
+  } catch {
+    client = null;
+  }
   return client;
 }

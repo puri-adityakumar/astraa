@@ -9,6 +9,7 @@ import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ReplayGuard } from "@/components/replay-guard";
+import { PresenceProvider } from "@/components/presence-provider";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.astraa.tech"),
@@ -141,7 +142,7 @@ export default function RootLayout({
         <TooltipProvider>
           <ToolsProvider>
             <ActivityProvider>
-              {children}
+              <PresenceProvider>{children}</PresenceProvider>
               <ReplayGuard />
               <Toaster />
               {process.env.NODE_ENV === "production" && (

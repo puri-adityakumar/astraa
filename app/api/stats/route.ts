@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { logError } from "@/lib/error-handler";
-import { createRateLimiter, type RateLimitConfig } from "@/lib/rate-limit";
+import { createRateLimiter, localRequestLimit, type RateLimitConfig } from "@/lib/rate-limit";
 import { getRedis, REDIS_KEYS } from "@/lib/redis";
 
 // Cache GitHub data for 5 minutes
@@ -68,35 +68,35 @@ const STATS_RATE_LIMIT: RateLimitConfig = {
   prefix: "astraa:ratelimit:stats",
 };
 
-const checkRateLimit = createRateLimiter(STATS_RATE_LIMIT);
+const checkRateLimit = createRateLimiter(STATS_RATE_LIMIT, () => "total-cache-fill");
+const allow = localRequestLimit(STATS_RATE_LIMIT.limit);
+let cachedTotal: { value: Promise<number | null>; until: number } | undefined;
+let githubRequest: Promise<GitHubStats> | undefined;
+
+async function readTotal(request: NextRequest): Promise<number | null> {
+  const redis = getRedis();
+  if (!redis || !(await checkRateLimit(request)).success) return null;
+  const total = await redis.get<unknown>(REDIS_KEYS.VISITOR_COUNT);
+  return typeof total === "number" && Number.isSafeInteger(total) && total > 0 ? total : null;
+}
 
 export async function GET(request: NextRequest) {
-  const { success } = await checkRateLimit(request);
-  if (!success) {
+  if (!allow(request)) {
     return NextResponse.json({ error: "Too many requests, please try again later." }, {
       status: 429,
       headers: { "Retry-After": "60" },
     });
   }
 
-  // Fetch Redis visitor count and GitHub stats in parallel
-  const redis = getRedis();
-  const [visitorsResult, githubResult] = await Promise.allSettled([
-    redis ? redis.get<number>(REDIS_KEYS.VISITOR_COUNT) : Promise.resolve(0),
-    getGitHubStats(),
-  ]);
-
-  const visitors = visitorsResult.status === "fulfilled" ? visitorsResult.value || 0 : 0;
-  const github = githubResult.status === "fulfilled"
-    ? githubResult.value
-    : EMPTY_STATS;
-
-  if (visitorsResult.status === "rejected") {
-    logError(visitorsResult.reason, { context: "stats visitor count read" });
+  if (!cachedTotal || cachedTotal.until <= Date.now()) {
+    cachedTotal = {
+      value: readTotal(request).catch(() => null),
+      until: Date.now() + 60_000,
+    };
   }
-
-  return NextResponse.json({
-    visitors,
-    ...github,
+  githubRequest ??= getGitHubStats().finally(() => {
+    githubRequest = undefined;
   });
+  const [visitors, github] = await Promise.all([cachedTotal.value, githubRequest]);
+  return NextResponse.json({ visitors, ...github });
 }

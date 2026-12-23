@@ -1,4 +1,5 @@
 import { Ratelimit } from "@upstash/ratelimit";
+import { createHmac, randomBytes } from "node:crypto";
 
 import { logError } from "@/lib/error-handler";
 import { getRedis } from "@/lib/redis";
@@ -107,6 +108,15 @@ function durationString(ms: number): `${number} ${"ms" | "s" | "m" | "h" | "d" |
 
 const MEMORY_MAX_BUCKETS = 10_000;
 
+export function localRequestLimit(limit: number): (request: Request) => boolean {
+  const window = new MemoryFixedWindow(limit, 60_000, MEMORY_MAX_BUCKETS);
+  const salt = randomBytes(32);
+  return (request) => {
+    const bucket = createHmac("sha256", salt).update(clientIdentifier(request)).digest("hex");
+    return window.check(bucket);
+  };
+}
+
 /**
  * Builds the rate-limit check for one endpoint. With Upstash configured it
  * limits against Redis (atomic, shared across server instances) and fails
@@ -117,6 +127,7 @@ const MEMORY_MAX_BUCKETS = 10_000;
  */
 export function createRateLimiter(
   config: RateLimitConfig,
+  identify = clientIdentifier,
 ): (request: Request) => Promise<RateLimitResult> {
   const memory = new MemoryFixedWindow(config.limit, config.windowMs, MEMORY_MAX_BUCKETS);
   const redis = getRedis();
@@ -129,7 +140,7 @@ export function createRateLimiter(
     : null;
 
   return async (request) => {
-    const identifier = clientIdentifier(request);
+    const identifier = identify(request);
     if (!upstash) {
       return { success: memory.check(identifier), backend: "memory" };
     }
@@ -139,8 +150,10 @@ export function createRateLimiter(
       // success: true and reason: "timeout" — an unverified check. Failing
       // closed there keeps the quota protected during Redis slowdowns.
       return { success: success && reason !== "timeout", backend: "upstash" };
-    } catch (error) {
-      logError(error, { context: "stats rate limit check failed closed" });
+    } catch {
+      logError(new Error("Rate limiter unavailable"), {
+        context: "stats rate limit check failed closed",
+      });
       return { success: false, backend: "upstash" };
     }
   };
