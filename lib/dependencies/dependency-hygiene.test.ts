@@ -25,7 +25,6 @@ const BUILD_TOOLING = [
   "postcss",
   "tailwindcss",
   "tailwindcss-animate",
-  "@eslint/eslintrc",
   "@tailwindcss/typography",
   "@types/js-yaml",
   "@types/node",
@@ -33,13 +32,13 @@ const BUILD_TOOLING = [
   "@types/react",
   "@types/react-dom",
   "@types/three",
-  "@vitejs/plugin-react",
   "typescript",
   "vitest",
 ];
 
-/** Dependencies removed by issue #106 (dead or only used by deleted ui components). */
+/** Dead, orphaned or redundant direct dependencies. */
 const REMOVED_DEPENDENCIES = [
+  "@eslint/eslintrc",
   "@hookform/resolvers",
   "@radix-ui/react-accordion",
   "@radix-ui/react-aspect-ratio",
@@ -54,6 +53,7 @@ const REMOVED_DEPENDENCIES = [
   "@radix-ui/react-separator",
   "@radix-ui/react-toggle",
   "@radix-ui/react-toggle-group",
+  "@vitejs/plugin-react",
   "embla-carousel-react",
   "focus-trap-react",
   "input-otp",
@@ -155,8 +155,8 @@ describe("dependency hygiene (issue #106)", () => {
 
   it("does not resurrect removed dead or orphaned dependencies", () => {
     for (const name of REMOVED_DEPENDENCIES) {
-      expect(pkg.dependencies[name], `${name} was removed by issue #106`).toBeUndefined();
-      expect(pkg.devDependencies[name], `${name} was removed by issue #106`).toBeUndefined();
+      expect(pkg.dependencies[name], `${name} must not be a direct dependency`).toBeUndefined();
+      expect(pkg.devDependencies[name], `${name} must not be a direct devDependency`).toBeUndefined();
     }
   });
 
