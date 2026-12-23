@@ -8,6 +8,7 @@ declare module "dom-to-image-more" {
     copyDefaultStyles?: boolean;
     quality?: number;
     filter?: (node: Node) => boolean;
+    onclone?: (clone: HTMLElement) => void;
     bgcolor?: string;
   }
 
