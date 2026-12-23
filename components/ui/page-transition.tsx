@@ -8,9 +8,7 @@
 import { motion, AnimatePresence } from "framer-motion"
 import { usePathname } from "next/navigation"
 import { useReducedMotion } from "@/lib/animations/hooks"
-import { useState, type ReactNode } from "react"
-import { cn } from "@/lib/utils";
-import styles from "./page-transition.module.css";
+import { ReactNode } from "react"
 
 interface PageTransitionProps {
   children: ReactNode
@@ -25,8 +23,6 @@ interface PageTransitionProps {
 export function PageTransition({ children, type = "fade", className }: PageTransitionProps) {
   const pathname = usePathname()
   const shouldReduce = useReducedMotion()
-  const [entryPath, setEntryPath] = useState<string | null>(pathname);
-  if (entryPath !== null && entryPath !== pathname) setEntryPath(null);
 
   if (shouldReduce || type === "none") {
     return <>{children}</>
@@ -56,14 +52,14 @@ export function PageTransition({ children, type = "fade", className }: PageTrans
   const selectedVariant = variants[type]
 
   return (
-    <AnimatePresence mode="wait" initial={type !== "fade" || pathname === "/"}>
+    <AnimatePresence mode="wait">
       <motion.div
         key={pathname}
         initial={selectedVariant.initial}
         animate={selectedVariant.animate}
         exit={selectedVariant.exit}
         transition={selectedVariant.transition}
-        className={cn(className, type === "fade" && entryPath && entryPath !== "/" && styles.entry)}
+        className={className}
       >
         {children}
       </motion.div>
