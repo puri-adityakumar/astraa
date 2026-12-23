@@ -62,6 +62,7 @@ type ScrollFadeAreaProps = {
   "aria-label"?: string;
   role?: string;
   tabIndex?: number;
+  observeMutations?: boolean;
 };
 
 export function ScrollFadeArea({
@@ -71,6 +72,7 @@ export function ScrollFadeArea({
   "aria-label": ariaLabel,
   role,
   tabIndex,
+  observeMutations = true,
 }: ScrollFadeAreaProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const reducedMotion = useReducedMotion();
@@ -91,13 +93,13 @@ export function ScrollFadeArea({
     resize.observe(el);
     const content = el.firstElementChild;
     if (content) resize.observe(content);
-    const mutation = new MutationObserver(sync);
-    mutation.observe(el, { childList: true, subtree: true, characterData: true });
+    const mutation = observeMutations ? new MutationObserver(sync) : undefined;
+    mutation?.observe(el, { childList: true, subtree: true, characterData: true });
     return () => {
       resize.disconnect();
-      mutation.disconnect();
+      mutation?.disconnect();
     };
-  }, [sync]);
+  }, [sync, observeMutations]);
 
   const mask = getScrollMask(edges);
 
