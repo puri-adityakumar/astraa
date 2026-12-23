@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { socialImage, twitterCard } from "@/lib/social-preview";
 
 /**
  * Shared SEO metadata for the legacy site pages and the terminal flavour.
@@ -14,14 +15,14 @@ export const homeMetadata: Metadata = {
     "Astraa offers free browser tools for calculations, passwords, hashing, Markdown, and images. "
     + "Play arcade games and puzzles in Web. Currency conversion uses online rates.",
   openGraph: {
+    images: [socialImage],
     title: "Astraa - Free Online Utility Tools",
     description:
       "Free browser tools, arcade games and puzzles for developers and creators.",
     url: "/",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary_large_image",
+    ...twitterCard,
     title: "Astraa - Free Online Utility Tools",
     description: "Free browser tools, arcade games and puzzles. No signup required.",
   },
@@ -45,14 +46,14 @@ export const base64Metadata: Metadata = {
     "file to base64",
   ],
   openGraph: {
+    images: [socialImage],
     title: "Base64 Encoder & Decoder",
     description:
       "Encode and decode Base64 text or files instantly in your browser with URL-safe support.",
     url: "/tools/base64",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Base64 Encoder & Decoder",
     description:
       "Encode and decode Base64 text or files instantly in your browser with URL-safe support.",
@@ -77,14 +78,14 @@ export const calculatorMetadata: Metadata = {
     "browser calculator",
   ],
   openGraph: {
+    images: [socialImage],
     title: "Scientific Calculator",
     description:
       "Free online scientific calculator with trigonometry, logarithms, and advanced math operations.",
     url: "/tools/calculator",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Scientific Calculator",
     description:
       "Free online scientific calculator with trigonometry, logarithms, and advanced math operations.",
@@ -110,14 +111,14 @@ export const currencyMetadata: Metadata = {
     "currency calculator",
   ],
   openGraph: {
+    images: [socialImage],
     title: "Currency Converter",
     description:
       "Convert currencies with online exchange rates and look up crypto prices when available.",
     url: "/tools/currency",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Currency Converter",
     description:
       "Convert currencies with online exchange rates and look up crypto prices when available.",
@@ -142,14 +143,14 @@ export const hashMetadata: Metadata = {
     "hash calculator",
   ],
   openGraph: {
+    images: [socialImage],
     title: "Hash Generator",
     description:
       "Generate MD5, SHA-1, SHA-256, and SHA-512 hashes instantly in your browser.",
     url: "/tools/hash",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Hash Generator",
     description:
       "Generate MD5, SHA-1, SHA-256, and SHA-512 hashes instantly in your browser.",
@@ -174,14 +175,14 @@ export const imageMetadata: Metadata = {
     "resize image online",
   ],
   openGraph: {
+    images: [socialImage],
     title: "Image Resizer",
     description:
       "Resize and convert images to JPEG, PNG, or WebP with quality control. Free and private.",
     url: "/tools/image",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Image Resizer",
     description:
       "Resize and convert images to JPEG, PNG, or WebP with quality control. Free and private.",
@@ -207,13 +208,13 @@ export const jsonMetadata: Metadata = {
     "developer tools",
   ],
   openGraph: {
+    images: [socialImage],
     title: "JSON Editor",
     description: "Edit, format, convert and generate types from JSON. 100% local, up to 50 MB.",
     url: "/tools/json",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "JSON Editor",
     description: "Edit, format, convert and generate types from JSON. 100% local, up to 50 MB.",
   },
@@ -235,14 +236,14 @@ export const markdownMetadata: Metadata = {
     "developer tools",
   ],
   openGraph: {
+    images: [socialImage],
     title: "Markdown Editor",
     description:
       "Write and preview Markdown in your browser, with math, diagrams, and PDF export.",
     url: "/tools/markdown",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Markdown Editor",
     description: "Write Markdown with live preview. Free, local, browser-based.",
   },
@@ -270,13 +271,13 @@ export const musicMetadata: Metadata = {
     follow: true,
   },
   openGraph: {
+    images: [socialImage],
     title: "Lofi Focus Studio",
     description: musicDescription,
     url: "/tools/music",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Lofi Focus Studio",
     description: musicDescription,
   },
@@ -300,14 +301,14 @@ export const passwordMetadata: Metadata = {
     "password tool",
   ],
   openGraph: {
+    images: [socialImage],
     title: "Password Generator",
     description:
       "Generate strong, secure passwords with customizable options. Free and private.",
     url: "/tools/password",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Password Generator",
     description:
       "Generate strong, secure passwords with customizable options. Free and private.",
@@ -332,14 +333,14 @@ export const regexMetadata: Metadata = {
     "regex builder",
   ],
   openGraph: {
+    images: [socialImage],
     title: "Regex Tester",
     description:
       "Live JavaScript regex playground with capture-group highlights, replace mode, and shareable URLs.",
     url: "/tools/regex",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Regex Tester",
     description:
       "Live JavaScript regex playground with capture-group highlights, replace mode, and shareable URLs.",
@@ -364,13 +365,13 @@ export const snippetGeneratorMetadata: Metadata = {
     "ray.so alternative",
   ],
   openGraph: {
+    images: [socialImage],
     title: "Code Snippet Generator",
     description: "Generate shareable code and screenshot images with gradient backgrounds.",
     url: "/tools/snippet-generator",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Code Snippet Generator",
     description: "Generate shareable code and screenshot images with gradient backgrounds.",
   },
@@ -397,13 +398,13 @@ export const sqlMetadata: Metadata = {
   ],
   robots: { index: false, follow: true },
   openGraph: {
+    images: [socialImage],
     title: "SQL Formatter",
     description: sqlDescription,
     url: "/tools/sql",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "SQL Formatter",
     description: sqlDescription,
   },
@@ -426,14 +427,14 @@ export const textMetadata: Metadata = {
     "lorem ipsum",
   ],
   openGraph: {
+    images: [socialImage],
     title: "Lorem Ipsum Generator",
     description:
       "Generate classic lorem ipsum placeholder text by words, sentences, or paragraphs.",
     url: "/tools/text",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Lorem Ipsum Generator",
     description:
       "Generate classic lorem ipsum placeholder text by words, sentences, or paragraphs.",
@@ -460,14 +461,14 @@ export const unitsMetadata: Metadata = {
     "measurement tool",
   ],
   openGraph: {
+    images: [socialImage],
     title: "Unit Converter",
     description:
       "Convert length, weight, temperature, and more. Free online unit conversion tool.",
     url: "/tools/units",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Unit Converter",
     description:
       "Convert length, weight, temperature, and more. Free online unit conversion tool.",

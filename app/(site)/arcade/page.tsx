@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { socialImage, twitterCard } from "@/lib/social-preview";
 import { availableGames, indexableGames } from "@/lib/games";
 import { GamesClient } from "@/components/games/games-client";
 
@@ -12,13 +13,13 @@ export const metadata: Metadata = {
   description,
   keywords: ["Astraa Arcade", "browser games", "online games", "free games"],
   openGraph: {
+    images: [socialImage],
     title: "Arcade",
     description,
     url: "/arcade",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Arcade",
     description,
   },

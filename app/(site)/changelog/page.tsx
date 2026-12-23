@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Metadata } from "next";
+import { socialImage, twitterCard } from "@/lib/social-preview";
 
 import { latestReleasedVersion, parseChangelog } from "@/lib/web/changelog";
 import { ChangelogClient } from "@/components/changelog/changelog-client";
@@ -11,12 +12,13 @@ export const metadata: Metadata = {
   title: "Changelog",
   description,
   openGraph: {
+    images: [socialImage],
     title: "Changelog",
     description,
     url: "/changelog",
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Changelog",
     description,
   },

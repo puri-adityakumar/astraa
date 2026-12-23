@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ReactMarkdown from "react-markdown";
 import type { Metadata } from "next";
+import { socialImage } from "@/lib/social-preview";
 
 const description =
   "See what Astraa keeps in your browser and when it uses online services, cookies, or analytics.";
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
   title: "Privacy Policy",
   description,
   openGraph: {
+    images: [socialImage],
     title: "Privacy Policy",
     description,
     url: "/privacy",

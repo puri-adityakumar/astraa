@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { socialImage, twitterCard } from "@/lib/social-preview";
 import { ToolsClient } from "@/components/tools/tools-client";
 
 export const metadata: Metadata = {
@@ -8,13 +9,13 @@ export const metadata: Metadata = {
     + "resizing images. Currency conversion uses online rates.",
   keywords: ["utility tools", "developer tools", "online tools", "free tools"],
   openGraph: {
+    images: [socialImage],
     title: "Tools",
     description: "Free utility tools for developers and creators.",
     url: "/tools",
-    images: ["/assets/astraa_banner.jpg"],
   },
   twitter: {
-    card: "summary",
+    ...twitterCard,
     title: "Tools",
     description: "Free utility tools for developers.",
   },

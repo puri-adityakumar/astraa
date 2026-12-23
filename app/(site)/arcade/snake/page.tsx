@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { socialImage } from "@/lib/social-preview";
 import { gameRobots } from "@/lib/games";
 import { SnakeClient } from "@/components/games/snake-client";
 
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
     "Eat diamonds to grow, avoid collisions, and see how much of the board you can fill.",
   robots: gameRobots("/arcade/snake"),
   openGraph: {
+    images: [socialImage],
     title: "Snake",
     description: "Steer, collect diamonds, and fill the board. Play with keyboard or touch.",
     url: "/arcade/snake",
