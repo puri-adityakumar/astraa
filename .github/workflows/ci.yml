@@ -19,8 +19,16 @@ jobs:
 
       - run: npm ci
 
-      - name: Unit tests
-        run: npm test
+      - name: Unit tests and build
+        shell: bash
+        run: |
+          npm test &
+          test_pid=$!
 
-      - name: Build
-        run: npm run build
+          build_status=0
+          npm run build || build_status=$?
+          test_status=0
+          wait "$test_pid" || test_status=$?
+
+          printf 'Unit tests exit code: %s; build exit code: %s\n' "$test_status" "$build_status"
+          (( test_status == 0 && build_status == 0 ))
