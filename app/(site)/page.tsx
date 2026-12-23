@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { GeistPixelSquare } from "@/lib/fonts/geist-pixel";
 import { homeMetadata } from "@/lib/site-metadata";
 import { cn } from "@/lib/utils";
+import { LaunchWelcome } from "@/components/welcome/launch-welcome";
 import {
   ArcadeSection,
   ClosingSection,
@@ -19,6 +20,7 @@ export const metadata: Metadata = homeMetadata;
 export default function Home() {
   return (
     <div className={cn(GeistPixelSquare.variable, "overflow-x-clip")}>
+      <LaunchWelcome />
       <div data-tile-scene className="relative">
         <HeroSection />
         <ToolsSection />
