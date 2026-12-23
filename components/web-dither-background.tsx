@@ -26,13 +26,22 @@ export function WebDitherBackground(): React.JSX.Element {
     const ctx = offscreen.getContext("2d");
     if (!ctx) return;
 
+    let currentUrl: string | undefined;
+    let lastDraw: { width: number; height: number; isDark: boolean } | undefined;
+    let stopped = false;
+
     const draw = (): void => {
       const width = Math.max(1, Math.ceil(window.innerWidth / CELL_SIZE_PX));
       const height = Math.max(1, Math.ceil(window.innerHeight / CELL_SIZE_PX));
+      const isDark = document.documentElement.classList.contains("dark");
+      if (lastDraw?.width === width && lastDraw.height === height && lastDraw.isDark === isDark) {
+        return;
+      }
+      const drawState = { width, height, isDark };
+      lastDraw = drawState;
       offscreen.width = width;
       offscreen.height = height;
 
-      const isDark = document.documentElement.classList.contains("dark");
       const imageData = ctx.createImageData(width, height);
       renderBayerDither(
         imageData.data,
@@ -41,7 +50,14 @@ export function WebDitherBackground(): React.JSX.Element {
         isDark ? DARK_DITHER_PALETTE : LIGHT_DITHER_PALETTE,
       );
       ctx.putImageData(imageData, 0, 0);
-      layer.style.backgroundImage = `url("${offscreen.toDataURL("image/png")}")`;
+      offscreen.toBlob((blob) => {
+        if (stopped || lastDraw !== drawState) return;
+        const previousUrl = currentUrl;
+        currentUrl = blob ? URL.createObjectURL(blob) : undefined;
+        const image = currentUrl ?? offscreen.toDataURL("image/png");
+        layer.style.backgroundImage = `url("${image}")`;
+        if (previousUrl) URL.revokeObjectURL(previousUrl);
+      });
     };
 
     draw();
@@ -60,6 +76,9 @@ export function WebDitherBackground(): React.JSX.Element {
     window.addEventListener("resize", onResize, { passive: true });
 
     return () => {
+      stopped = true;
+      layer.style.removeProperty("background-image");
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
       if (resizeTimer) clearTimeout(resizeTimer);
       observer.disconnect();
       window.removeEventListener("resize", onResize);

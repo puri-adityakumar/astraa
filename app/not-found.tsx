@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { SiteChrome } from "@/components/site-chrome";
+import { FallbackSiteChrome } from "@/components/fallback-site-chrome";
 
 export default function NotFound() {
   return (
-    <SiteChrome>
+    <FallbackSiteChrome>
       <div className="min-h-[70vh] flex flex-col items-center justify-center gap-6">
         <h1 className="text-9xl font-bold font-mono">404</h1>
         <p className="text-xl text-muted-foreground">
@@ -16,6 +16,6 @@ export default function NotFound() {
           Go back home
         </Link>
       </div>
-    </SiteChrome>
+    </FallbackSiteChrome>
   );
 }

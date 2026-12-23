@@ -21,6 +21,7 @@ function lightToward(canvas: HTMLElement, mouse: { x: number; y: number }) {
 /** A dithered sun whose lit side follows the mouse. */
 export function DitherSun({ className }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const imageRef = useRef<ImageData | null>(null);
   const mouse = useRef<{ x: number; y: number } | null>(null);
   const light = useRef(REST);
   const reducedMotion = useReducedMotion();
@@ -39,7 +40,7 @@ export function DitherSun({ className }: { className?: string }) {
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
     const size = Math.max(1, Math.round(canvas.clientWidth / CELL_PX));
-    if (canvas.width !== size) {
+    if (canvas.width !== size || canvas.height !== size) {
       canvas.width = size;
       canvas.height = size;
     }
@@ -48,7 +49,8 @@ export function DitherSun({ className }: { className?: string }) {
       x: light.current.x + (aim.x - light.current.x) * 0.12,
       y: light.current.y + (aim.y - light.current.y) * 0.12,
     };
-    const image = context.createImageData(size, size);
+    if (imageRef.current?.width !== size) imageRef.current = context.createImageData(size, size);
+    const image = imageRef.current;
     renderSun(image.data, size, isDarkTheme() ? DARK_SUN_PALETTE : LIGHT_SUN_PALETTE, {
       ...light.current,
       time,

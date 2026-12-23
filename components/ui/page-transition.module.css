@@ -1,0 +1,10 @@
+@media (prefers-reduced-motion: no-preference) {
+  .entry {
+    animation: enter 300ms ease-in-out;
+  }
+}
+
+@keyframes enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
