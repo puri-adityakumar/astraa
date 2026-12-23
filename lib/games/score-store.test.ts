@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { GAME_IDS } from "./leaderboard";
 import { getLeaders, postScore } from "./score-store";
@@ -30,6 +30,45 @@ describe.skipIf(!url)("PostgreSQL arcade rankings", () => {
   afterAll(async () => {
     await sql`DROP SCHEMA ${sql(schema)} CASCADE`;
     await sql.end();
+  });
+
+  it("shares reads across pools and only invalidates after committed changes", async () => {
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("VERCEL_ENV", schema);
+    vi.stubEnv("RUNTIME_CACHE_DISABLE_BUILD_CACHE", "true");
+    const statements: string[] = [];
+    const workers = Array.from({ length: 4 }, () => postgres(url!, {
+      connection: { search_path: schema },
+      fetch_types: false,
+      prepare: false,
+      debug: (_, query) => { statements.push(query); },
+    }));
+    const burst = () => Promise.all(workers.flatMap((worker) =>
+      Array.from({ length: 10 }, () => getLeaders(worker, "snake"))));
+    const entry = { name: "BEST", score: 5 };
+    const run = receipt();
+    try {
+      expect(await burst()).toEqual(Array(40).fill([]));
+      expect(statements).toHaveLength(1);
+      expect(statements[0]).toMatch(/SELECT name, score FROM arcade_scores/);
+      await burst();
+      expect(statements).toHaveLength(1);
+
+      const writer = workers[0]!;
+      expect((await postScore(writer, "snake", entry, run))?.accepted).toBe(true);
+      statements.length = 0;
+      expect(await burst()).toEqual(Array(40).fill([entry]));
+      expect(statements).toHaveLength(1);
+      expect((await postScore(writer, "snake", entry, receipt()))?.accepted).toBe(false);
+      expect(await postScore(writer, "snake", entry, run)).toBeNull();
+      statements.length = 0;
+      expect(await burst()).toEqual(Array(40).fill([entry]));
+      expect(statements).toHaveLength(0);
+    } finally {
+      vi.unstubAllEnvs();
+      await Promise.all(workers.map((worker) => worker.end()));
+      await sql`TRUNCATE arcade_scores, arcade_redemptions`;
+    }
   });
 
   it.each(GAME_IDS)("maintains nine independent %s scores under contention", async (game) => {
