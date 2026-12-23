@@ -3,7 +3,7 @@ name: Bug report
 about: Describe something that doesn't work as expected in Astraa
 ---
 
-<!-- For security concerns, follow docs/SECURITY.md instead of posting publicly. -->
+<!-- For security concerns, follow .github/SECURITY.md instead of posting publicly. -->
 <!-- Use sample input. Remove private text, URLs, tokens and personal details. -->
 
 ## What went wrong?
