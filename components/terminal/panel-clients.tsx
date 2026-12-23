@@ -5,7 +5,7 @@ import { logError } from "@/lib/error-handler";
 import type { PanelSlug } from "@/lib/terminal/types";
 
 /** Props panel variants of tool clients accept. */
-export type PanelClientProps = { variant?: "page" | "panel" };
+export type PanelClientProps = { variant: "panel" };
 
 /**
  * Loading placeholder shown while a panel's client chunk downloads. The
