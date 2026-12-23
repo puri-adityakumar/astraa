@@ -7,28 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-24
+
 ### Added
 
-- Dedicated `/changelog` page backed by `CHANGELOG.md` in Keep a Changelog format.
-- Illustrated Foldout icons for all six arcade games, with subtle hover and focus motion that respects reduced-motion preferences.
-- Contribution section on the home page (`/#contribute`), alongside the standalone `/contribute` page.
-- Live GitHub star badge in the landing header backed by `/api/stats`.
-- Lofi Focus Studio music player: a generated "Night Desk" lofi beat with a dithered visualizer inspired by Windows Media Player's Battery, white, pink and brown noise made in the browser, and an optional click-to-load Lofi Girl YouTube player.
-- Working Terminal prompt on the Web landing page: type a command or a sum and get the real answer without leaving the page.
+- Try a Terminal command on the Web home page. Enter `/calc 6 * 7` to get `42` without switching.
+- A skippable welcome tour introduces 2.0 once per browser on the Web or Terminal home page.
+- Browse releases by version at `/changelog`.
+- All six Arcade games have illustrated icons and leaderboards for qualifying scores.
+- Lofi Focus Studio adds the “Night Desk” beat, a visualizer, white, pink and
+  brown noise, and an optional Lofi Girl player that loads YouTube only when you choose it.
+- The Web home page adds a GitHub star badge in the header and a dedicated Contribute section.
 
 ### Changed
 
-- Astraa opens in Web by default and remembers your last switch between Web and Terminal.
-- Rebuilt the Web landing page with real product screens, a dithered sun, tool tiles that fall and react to the mouse, an arcade section, and new copy. Every effect respects reduced-motion preferences.
-- Rebuilt the Web footer in a compact two-row layout, scoped to full footer on home/directory/info pages and a slim one-line footer on individual tool and game pages.
-- Simplified the floating subpage navbar to brand, search, and back navigation.
-- Removed redundant per-page `Last updated` dates and boilerplate local-processing subtitles across tool pages.
-- Lofi Focus Studio now uses a two-column card with the timer and tasks on the left and the music player on the right; the Night Desk beat replaces the Still Air loop.
+- Astraa opens in Web by default and remembers your choice. Select Switch to Terminal on the
+  home page, then use `/legacy` or Switch to Web to return. Visiting Arcade keeps your choice.
+- The Web home page features a dithered sun, tool previews, interactive tiles and Arcade.
+  Tool and game pages have more compact navigation and footers.
+- Terminal brings tools, themes and keyboard shortcuts together in one Menu.
+- Lofi Focus Studio puts the timer and tasks alongside the music player on wider screens.
+- JSON Editor and Markdown Viewer reuse work when editing a document. Terminal defers rendering
+  offscreen command history.
 
 ### Removed
 
-- Dropped the external Notion `roadmap` and `changelog` footer links in favor of the built-in `/changelog` page.
-- Dropped the old hero's WebGL background and the `postprocessing` dependency it needed.
+- The footer no longer links to the external Notion roadmap and changelog.
 
 ## [1.2.1] - 2026-12-16
 

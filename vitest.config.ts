@@ -5,6 +5,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
+    setupFiles: ["next/dist/server/node-environment-baseline.js"],
     include: ["lib/**/*.test.ts"],
     maxWorkers: "100%",
   },
