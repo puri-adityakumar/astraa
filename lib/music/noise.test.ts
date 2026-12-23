@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { NOISE_KINDS, NOISE_RATE, NOISE_SECONDS, renderNoise, renderNoiseStereo, seededRandom } from "./noise";
+import {
+  NOISE_KINDS, NOISE_RATE, NOISE_SECONDS, renderNoise, renderNoiseStereo, seededRandom,
+} from "./noise";
 
 function rms(data: Float32Array): number {
   let sum = 0;
@@ -20,9 +22,12 @@ describe("generated noise", () => {
     for (const kind of NOISE_KINDS) {
       const a = renderNoise(kind, length, seededRandom(7));
       const b = renderNoise(kind, length, seededRandom(7));
-      expect(a).toEqual(b);
-      expect(rms(a)).toBeGreaterThan(0.15);
-      expect(rms(a)).toBeLessThanOrEqual(0.2001);
+      expect(b, kind).toHaveLength(a.length);
+      const mismatch = a.findIndex((value, i) => !Object.is(value, b[i]));
+      expect(mismatch, `${kind}: first differing sample (-1 means identical)`).toBe(-1);
+      const loudness = rms(a);
+      expect(loudness, kind).toBeGreaterThan(0.15);
+      expect(loudness, kind).toBeLessThanOrEqual(0.2001);
       expect(a.reduce((top, value) => Math.max(top, Math.abs(value)), 0))
         .toBeLessThanOrEqual(0.95);
     }
@@ -52,6 +57,6 @@ describe("generated noise", () => {
     const [left, right] = renderNoiseStereo("pink");
     expect(left).toHaveLength(NOISE_RATE * NOISE_SECONDS);
     expect(right).toHaveLength(left.length);
-    expect(left).not.toEqual(right);
+    expect(left.some((value, i) => !Object.is(value, right[i]))).toBe(true);
   });
 });

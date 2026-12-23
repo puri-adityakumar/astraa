@@ -6,6 +6,7 @@ export default defineConfig({
     globals: true,
     environment: "node",
     include: ["lib/**/*.test.ts"],
+    maxWorkers: "100%",
   },
   resolve: {
     alias: {
