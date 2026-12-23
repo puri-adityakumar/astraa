@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
 export interface SiteStats {
-  visitors: number | null;
   stars: number;
   contributors: number;
   faces?: { id: number; login: string }[];
@@ -9,10 +8,9 @@ export interface SiteStats {
 
 function isSiteStats(value: unknown): value is SiteStats {
   if (typeof value !== "object" || value === null) return false;
-  const { visitors, stars, contributors } = value as Record<string, unknown>;
+  const { stars, contributors } = value as Record<string, unknown>;
   const faces = "faces" in value ? value.faces : undefined;
-  return (visitors === null || typeof visitors === "number")
-    && [stars, contributors].every((count) => typeof count === "number")
+  return [stars, contributors].every((count) => typeof count === "number")
     && (faces === undefined || (Array.isArray(faces) && faces.every(
       (face) => Number.isSafeInteger(face?.id) && typeof face.login === "string",
     )));
@@ -33,7 +31,7 @@ function loadSiteStats(): Promise<SiteStats | null> {
   return inFlight;
 }
 
-/** Visitor, star and contributor counts from /api/stats; null until loaded or on failure. */
+/** GitHub stats from /api/stats; null until loaded or on failure. */
 export function useSiteStats(): SiteStats | null {
   const [stats, setStats] = useState<SiteStats | null>(null);
 

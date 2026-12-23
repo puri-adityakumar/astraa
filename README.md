@@ -57,8 +57,8 @@ in the five-minute break.
 
 - **Find a tool:** open [Explore](http://localhost:3000/explore) to browse the full collection.
 - **Configure optional services:** fiat rates need internet access but no key. See
-  [setup instructions](CONTRIBUTING.md#optional-services) for crypto quotes, visitor
-  counts and Arcade rankings. Games work without a database in practice mode.
+  [setup instructions](CONTRIBUTING.md#optional-services) for crypto quotes and Arcade
+  rankings. Games work without a database in practice mode.
 - **Keep your work:** some editors save drafts in your browser. Export your work before
   clearing site data. See [privacy notes](app/%28site%29/privacy/privacy-policy.md).
 

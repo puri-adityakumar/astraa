@@ -8,8 +8,6 @@ import {
   TERM_THEME_COOKIE_MAX_AGE,
   TERM_THEME_COOKIE_NAME,
   TERM_THEMES,
-  VISITED_COOKIE_MAX_AGE,
-  VISITED_COOKIE_NAME,
   isTermTheme,
   parseFlavour,
   parseTermTheme,
@@ -21,13 +19,11 @@ describe("cookie constants", () => {
   it("uses the mission cookie names", () => {
     expect(FLAVOUR_COOKIE_NAME).toBe("astraa_flavour");
     expect(TERM_THEME_COOKIE_NAME).toBe("astraa_term_theme");
-    expect(VISITED_COOKIE_NAME).toBe("astraa_visited");
   });
 
   it("uses the mission max-ages", () => {
     expect(FLAVOUR_COOKIE_MAX_AGE).toBe(31536000);
     expect(TERM_THEME_COOKIE_MAX_AGE).toBe(31536000);
-    expect(VISITED_COOKIE_MAX_AGE).toBe(60 * 60 * 24);
   });
 });
 

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { logError } from "@/lib/error-handler";
-import { createRateLimiter, localRequestLimit, type RateLimitConfig } from "@/lib/rate-limit";
-import { getRedis, REDIS_KEYS } from "@/lib/redis";
+import { localRequestLimit } from "@/lib/rate-limit";
 
 // Cache GitHub data for 5 minutes
 interface GitHubStats {
@@ -59,26 +58,8 @@ async function getGitHubStats() {
   }
 }
 
-// Public, unauthenticated endpoint: cap each client at 30 reads per minute so
-// a scripted flood cannot burn Upstash and GitHub quota. Far above any
-// legitimate page-load and manual-refresh pattern.
-const STATS_RATE_LIMIT: RateLimitConfig = {
-  limit: 30,
-  windowMs: 60_000,
-  prefix: "astraa:ratelimit:stats",
-};
-
-const checkRateLimit = createRateLimiter(STATS_RATE_LIMIT, () => "total-cache-fill");
-const allow = localRequestLimit(STATS_RATE_LIMIT.limit);
-let cachedTotal: { value: Promise<number | null>; until: number } | undefined;
+const allow = localRequestLimit(30);
 let githubRequest: Promise<GitHubStats> | undefined;
-
-async function readTotal(request: NextRequest): Promise<number | null> {
-  const redis = getRedis();
-  if (!redis || !(await checkRateLimit(request)).success) return null;
-  const total = await redis.get<unknown>(REDIS_KEYS.VISITOR_COUNT);
-  return typeof total === "number" && Number.isSafeInteger(total) && total > 0 ? total : null;
-}
 
 export async function GET(request: NextRequest) {
   if (!allow(request)) {
@@ -88,15 +69,8 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  if (!cachedTotal || cachedTotal.until <= Date.now()) {
-    cachedTotal = {
-      value: readTotal(request).catch(() => null),
-      until: Date.now() + 60_000,
-    };
-  }
   githubRequest ??= getGitHubStats().finally(() => {
     githubRequest = undefined;
   });
-  const [visitors, github] = await Promise.all([cachedTotal.value, githubRequest]);
-  return NextResponse.json({ visitors, ...github });
+  return NextResponse.json(await githubRequest);
 }
