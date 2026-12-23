@@ -66,7 +66,10 @@ export function Scrollback({ entries, privateResult, onRun }: {
   onRun: RunExample;
 }) {
   return (
-    <ul className={privateResult ? "space-y-6 [@media(max-height:400px)]:space-y-2" : "space-y-6"}>
+    <ul className={cn(
+      "term-scrollback space-y-6",
+      privateResult && "[@media(max-height:400px)]:space-y-2",
+    )}>
       {entries.map((entry) => (
         <Entry
           key={entry.id}
