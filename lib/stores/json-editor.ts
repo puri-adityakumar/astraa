@@ -41,8 +41,8 @@ type Actions = {
   togglePath: (path: string) => void;
   setConvertFormat: (f: ConvertFormat) => void;
   setGenerateFormat: (f: GenerateFormat) => void;
-  format: () => void;
-  minify: () => void;
+  format: () => boolean;
+  minify: () => boolean;
   sortKeysAction: () => boolean;
   applyPatchAt: (path: string, op: PatchOp, value?: JsonValue) => void;
   reset: () => void;
@@ -51,6 +51,7 @@ type Actions = {
 export type JsonEditorStore = JsonEditorState & Actions & {
   treeRevision: number;
   draftReady: boolean;
+  parsedText: string | null;
 };
 
 export function documentState(state: JsonEditorState): "pending" | "empty" | "invalid" | "valid" {
@@ -64,8 +65,25 @@ function replaceText(state: JsonEditorStore, text: string) {
   return {
     text,
     treeRevision: state.parsedAt > 0 ? state.treeRevision + 1 : state.treeRevision,
-    ...(text !== state.text && { parsedAt: 0, diagnostics: [] }),
+    ...(text !== state.text && { parsedAt: 0, diagnostics: [], parsedText: null }),
   };
+}
+
+function readDocument(state: JsonEditorStore): JsonValue {
+  if (state.parsedText === state.text && documentState(state) === "valid") {
+    return state.parsedValue;
+  }
+  return parseJson(state.text);
+}
+
+function formatDocument(state: JsonEditorStore, indent: IndentOption | 0, sortKeys: boolean) {
+  if (!state.draftReady) return false;
+  try {
+    state.setText(serialize(readDocument(state), { indent, sortKeys }));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const initialState: JsonEditorState = {
@@ -97,6 +115,7 @@ export const useJsonEditor = create<JsonEditorStore>()(
       ...initialState,
       treeRevision: 0,
       draftReady: false,
+      parsedText: null,
       setText: (text, source) => {
         const state = get();
         if (!state.draftReady || text !== state.text || source === "file") {
@@ -107,8 +126,10 @@ export const useJsonEditor = create<JsonEditorStore>()(
       setIndent: (indent) => set({ indent }),
       setSortKeys: (sortKeys) => set({ sortKeys }),
       setFilename: (filename) => set({ filename }),
-      setParseResult: (parsedValue, diagnostics) =>
-        set({ parsedValue, diagnostics, parsedAt: get().parsedAt + 1 }),
+      setParseResult: (parsedValue, diagnostics) => {
+        const { text, parsedAt } = get();
+        set({ parsedValue, diagnostics, parsedAt: parsedAt + 1, parsedText: text });
+      },
       setExpanded: (expanded) => set({ expanded }),
       togglePath: (path) => {
         const expanded = get().expanded;
@@ -121,31 +142,17 @@ export const useJsonEditor = create<JsonEditorStore>()(
       setConvertFormat: (convertFormat) => set({ convertFormat }),
       setGenerateFormat: (generateFormat) => set({ generateFormat }),
       format: () => {
-        if (!get().draftReady) return;
-        const { text, indent, sortKeys } = get();
-        try {
-          const value = parseJson(text);
-          get().setText(serialize(value, { indent, sortKeys }));
-        } catch {
-          return;
-        }
+        const state = get();
+        return formatDocument(state, state.indent, state.sortKeys);
       },
-      minify: () => {
-        if (!get().draftReady) return;
-        try {
-          const value = parseJson(get().text);
-          get().setText(serialize(value, { indent: 0, sortKeys: false }));
-        } catch {
-          return;
-        }
-      },
+      minify: () => formatDocument(get(), 0, false),
       sortKeysAction: () => {
-        if (!get().draftReady) return false;
-        const { text, indent } = get();
+        const state = get();
+        if (!state.draftReady) return false;
         try {
-          const value = parseJson(text);
-          const sorted = serialize(value, { indent, sortKeys: true });
-          set({ ...replaceText(get(), sorted), sortKeys: true });
+          const value = readDocument(state);
+          const sorted = serialize(value, { indent: state.indent, sortKeys: true });
+          set({ ...replaceText(state, sorted), sortKeys: true });
           return true;
         } catch {
           return false;
@@ -155,13 +162,14 @@ export const useJsonEditor = create<JsonEditorStore>()(
         const { parsedValue, indent, sortKeys } = get();
         if (documentState(get()) !== "valid") return;
         const next = applyPatch(parsedValue, path, op, value);
-        set({ text: serialize(next, { indent, sortKeys }), parsedValue: next });
+        set({ text: serialize(next, { indent, sortKeys }), parsedValue: next, parsedText: null });
       },
       reset: () => {
-        const { text, parsedAt, parsedValue, diagnostics } = get();
+        const { text, parsedAt, parsedValue, diagnostics, parsedText } = get();
         set({
           ...initialState,
           treeRevision: get().treeRevision + 1,
+          parsedText: text === initialState.text ? parsedText : null,
           ...(text === initialState.text && { parsedAt, parsedValue, diagnostics }),
         });
       },
@@ -173,6 +181,7 @@ export const useJsonEditor = create<JsonEditorStore>()(
       merge: (saved, current) => ({
         ...current,
         ...(saved as JsonEditorState | undefined),
+        parsedText: null,
         draftReady: true,
       }),
       partialize: (state) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { documentState, useJsonEditor } from "@/lib/stores/json-editor";
 import { MAX_PERSIST_BYTES } from "@/lib/json/defaults";
@@ -9,6 +10,14 @@ function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
   return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+const encoder = new TextEncoder();
+
+function documentSize(text: string) {
+  let lines = 1;
+  for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) lines++;
+  return { lines, bytes: encoder.encode(text).length };
 }
 
 /**
@@ -22,8 +31,7 @@ export function StatusBar() {
   const diagnostics = useJsonEditor((s) => s.diagnostics);
   const state = useJsonEditor(documentState);
   const { lastMessage } = useJsonTerminal();
-  const lines = text.split("\n").length;
-  const bytes = new Blob([text]).size;
+  const { lines, bytes } = useMemo(() => documentSize(text), [text]);
 
   return (
     <div
