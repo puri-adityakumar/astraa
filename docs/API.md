@@ -27,7 +27,9 @@ graph LR
     CryptoRoute --> Crypto
 ```
 
-**Two internal API routes** return server-side data: `/api/stats` serves visitor count, GitHub stars, and contributor count, and `/api/crypto-price` serves cryptocurrency prices using the server-only CoinGecko credential. All other data flows through client-side calls or server actions.
+`/api/stats` serves home visits and GitHub data. `/api/presence` records a visible
+visit and returns daily and recent counts. `/api/crypto-price` serves cryptocurrency
+prices using the server-only CoinGecko credential. Arcade rankings are described below.
 
 ## Currency Exchange API
 
@@ -331,28 +333,44 @@ KV_REST_API_URL=your_redis_url
 KV_REST_API_TOKEN=your_redis_token
 ```
 
+Use a **read/write** Redis REST token, not a read-only token or a Vercel API token.
+Scope both server variables to Production. Vercel previews skip Redis; use a separate
+disposable store for local tests, never production credentials. No schema, scheduler,
+Neon connection or Vercel Analytics access is needed.
+
 ### Usage
 
-Redis is used directly in `proxy.ts` (Node runtime) — it may import from `lib/`, but the client is instantiated inline behind a guarded factory so missing env means "skip counting", never an error:
+- `POST /api/presence`: same-origin, `X-Astraa-Presence: 1`, no body or referrer.
+  A visible Web or Terminal tab checks in on mount or return and every two minutes,
+  also refreshing at UTC midnight. Web Locks serialize tabs where available.
+  `astraa:presence` in localStorage caches only the public response and refresh time,
+  not a visitor identifier. Hidden tabs stop. Without storage, checks may be more frequent.
+- A successful check-in returns `{ today, active }` with `private, no-store`.
+  A random, HttpOnly, same-site cookie scoped to `/api/presence` identifies a browser
+  for the UTC day. One Redis Lua script updates a daily sorted set of hashed IDs and
+  last-seen times, counts members and counts scores newer than five minutes ago.
+  Until 00:05 UTC it also checks yesterday's set and removes returning members from it
+  to avoid double counting. Both the old cookie and key expire at that cutoff.
+  These are estimates of visible browsers, not people or proof of interaction. Clearing
+  cookies, blocked storage, non-JS clients and automated traffic can affect counts.
+- No configuration: `204` and no timer. Failed provider: `503`; rate limited: `429`.
+  Unavailable counts are hidden, never replaced with a zero or a generated number.
+  Only the Web landing page displays the two counters.
+- `GET /api/stats` independently serves five-minute GitHub data. The older `visitors`
+  home total still uses `proxy.ts` and the 24-hour `astraa_visited` cookie. Its read
+  is cached for a minute per worker, including failures (`null`), with a shared cap
+  of 30 fills per minute. Both endpoints allow 30 requests per minute per client per
+  worker, using a temporary keyed hash in memory. This is not a global abuse guarantee.
 
-```typescript
-// proxy.ts
-import { Redis } from "@upstash/redis"
+### Budget
 
-function createVisitorRedis(): Redis | null {
-  const url = process.env.KV_REST_API_URL
-  const token = process.env.KV_REST_API_TOKEN
-  if (!url || !token) {
-    return null
-  }
-  return new Redis({ url, token })
-}
-```
-
-### Use Cases
-
-- Visitor counting on home page (24-hour dedup cookie)
-- Stats API (`/api/stats`) returns visitor count alongside GitHub data
+[Upstash Free](https://upstash.com/docs/redis/overall/billing) currently lists
+500,000 commands/month, 250 MB storage and 10 GB bandwidth. Each check-in costs one
+REST round trip but **five** commands (`EVAL` plus four calls), six or seven during
+the midnight overlap. At 30 check-ins/hour that is roughly 150 commands per visible
+browser-hour, before the older home total, rate limits and other uses of the database.
+Monitor the shared quota. Exhaustion hides counts; a free database does not imply
+unlimited capacity. No polling jobs run on the server.
 
 ## Error Handling
 

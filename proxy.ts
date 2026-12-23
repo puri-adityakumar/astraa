@@ -21,7 +21,12 @@ function withVisitorCount(
   if (request.nextUrl.pathname !== "/") {
     return response;
   }
-  if (request.cookies.get(VISITED_COOKIE_NAME)) {
+  if (
+    request.cookies.get(VISITED_COOKIE_NAME) ||
+    request.headers.has("next-router-prefetch") ||
+    request.headers.get("purpose") === "prefetch" ||
+    !getRedis()
+  ) {
     return response;
   }
   response.cookies.set(VISITED_COOKIE_NAME, "true", {
@@ -36,8 +41,8 @@ function withVisitorCount(
     }
     try {
       await redis.incr(REDIS_KEYS.VISITOR_COUNT);
-    } catch (error) {
-      console.error("Failed to increment visitor count:", error);
+    } catch {
+      console.error("Failed to increment visitor count");
     }
   });
   return response;

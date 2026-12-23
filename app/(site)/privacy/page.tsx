@@ -43,7 +43,7 @@ export default function PrivacyPolicy() {
           Astraa connects to online services.
         </p>
         <p className="mt-4 font-mono text-xs text-muted-foreground">
-          Last updated <time dateTime="2026-12-15">December 15, 2026</time>
+          Last updated <time dateTime="2026-12-23">December 23, 2026</time>
         </p>
       </header>
 
