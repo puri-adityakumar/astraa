@@ -1,7 +1,7 @@
 "use client";
 
 import { ChartNoAxesColumn, Star, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 import { useSiteStats } from "@/hooks/use-site-stats";
 import { cn } from "@/lib/utils";
@@ -99,7 +99,12 @@ function Trend({ snapshot, series }: { snapshot: VisitorSnapshot; series: Series
               const index = Math.floor((e.clientX - box.left) / box.width * points.length);
               inspect(points[index]?.key);
             }}
-            className="absolute inset-0 size-full cursor-crosshair opacity-0"
+            style={{ "--column": `${100 / points.length}%` } as CSSProperties}
+            className={cn(
+              "absolute inset-0 size-full cursor-crosshair appearance-none opacity-0",
+              "[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-px",
+              "[&::-webkit-slider-thumb]:w-[var(--column)] [&::-moz-range-thumb]:w-[var(--column)]",
+            )}
           />
         )}
       </div>
@@ -133,8 +138,8 @@ export function Growth() {
   const visitors = series === "days" || series === "hours";
   const day = snapshot.checkedAt.slice(0, 10);
   const counts = {
-    stars: stats?.stars || snapshot.stars[day],
-    contributors: stats?.contributors || snapshot.contributors[day],
+    stars: snapshot.stars[day] ?? (stats?.stars || undefined),
+    contributors: snapshot.contributors[day] ?? (stats?.contributors || undefined),
     days: snapshot.days[day],
   };
   return (
@@ -194,9 +199,11 @@ export function Growth() {
                 <span className="font-pixel text-3xl sm:text-5xl">
                   {count == null ? "—" : formatCount(count)}
                 </span>
-                {key === "days" && (
-                  <span className="sr-only">Estimated for {day} UTC, partial</span>
-                )}
+                <span className="sr-only">
+                  {key === "days" ? `Estimated for ${day} UTC, partial`
+                    : snapshot[key][day] != null ? `Recorded ${day} UTC`
+                    : count == null ? "Unavailable" : "Current GitHub total"}
+                </span>
               </Tag>
             );
           })}
