@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - All six Arcade games have illustrated icons and leaderboards for qualifying scores.
 - Lofi Focus Studio adds the “Night Desk” beat, a visualizer, white, pink and
   brown noise, and an optional Lofi Girl player that loads YouTube only when you choose it.
-- The Web home page shows GitHub stars and ways to contribute.
+- The Web home page adds a GitHub star badge in the header and a dedicated Contribute section.
 
 ### Changed
 
