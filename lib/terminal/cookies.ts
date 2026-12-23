@@ -39,9 +39,8 @@ export const TERM_THEME_COOKIE_MAX_AGE = 31536000;
 const FLAVOUR_COOKIE_ATTRIBUTES = "path=/; max-age=31536000; samesite=lax";
 const TERM_THEME_COOKIE_ATTRIBUTES = "path=/; max-age=31536000; samesite=lax";
 
-/** Missing and garbage values resolve to the default flavour (terminal). */
 export function parseFlavour(value: string | undefined | null): Flavour {
-  return value === FLAVOUR_LEGACY ? FLAVOUR_LEGACY : FLAVOUR_TERMINAL;
+  return value === FLAVOUR_TERMINAL ? FLAVOUR_TERMINAL : FLAVOUR_LEGACY;
 }
 
 export function isTermTheme(value: unknown): value is TermTheme {

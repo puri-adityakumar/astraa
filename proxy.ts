@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { FLAVOUR_COOKIE_NAME, FLAVOUR_LEGACY, parseFlavour } from "@/lib/terminal/cookies";
+import { FLAVOUR_COOKIE_NAME, FLAVOUR_TERMINAL, parseFlavour } from "@/lib/terminal/cookies";
 import { terminalRewritePath } from "@/lib/terminal/flavour";
 
 export function proxy(request: NextRequest): NextResponse {
@@ -17,21 +17,18 @@ export function proxy(request: NextRequest): NextResponse {
     return NextResponse.redirect(url, 308);
   }
 
-  // Flavour routing: without the legacy cookie, /, /tools and registered
-  // /tools/<slug> pages render the terminal routes while the address bar
-  // keeps the public URL. Everything else falls through unchanged.
   const rewritePath = terminalRewritePath(pathname);
-  const flavour = parseFlavour(
-    request.cookies.get(FLAVOUR_COOKIE_NAME)?.value,
-  );
+  if (rewritePath === null) return NextResponse.next();
 
-  if (rewritePath !== null && flavour !== FLAVOUR_LEGACY) {
+  const flavour = parseFlavour(request.cookies.get(FLAVOUR_COOKIE_NAME)?.value);
+  const headers = { "Cache-Control": "private, no-cache, no-store, must-revalidate" };
+  if (flavour === FLAVOUR_TERMINAL) {
     const url = request.nextUrl.clone();
     url.pathname = rewritePath;
-    return NextResponse.rewrite(url);
+    return NextResponse.rewrite(url, { headers });
   }
 
-  return NextResponse.next();
+  return NextResponse.next({ headers });
 }
 
 export const config = {

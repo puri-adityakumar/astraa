@@ -103,8 +103,10 @@ npm run build
 For faster iteration use `npm run test:watch`. To try the production build locally,
 stop the development server and run `npm start` after building.
 
-- **Shared tools:** try the same URL in both interfaces. In Terminal, use `/legacy`
-  for Web. In Web, use **Switch to Terminal**. Check the prompt and panel where applicable.
+- **Shared tools:** check `/`, `/tools` and a tool link in a fresh browser (Web). Choose
+  **Switch to Terminal** on the home page, then try the links again. Visit a Web-only page
+  and confirm the next shared link still opens Terminal. Run `/legacy` and refresh to verify
+  Web stays selected. Check the prompt and panel where applicable.
 - **UI changes:** test keyboard navigation, narrow and wide screens, light and dark themes,
   and reduced motion. Include screenshots with sample data.
 - **Documentation:** preview the rendered Markdown and check links, anchors and examples.

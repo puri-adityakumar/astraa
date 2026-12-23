@@ -32,6 +32,17 @@ export const homeMetadata: Metadata = {
   },
 };
 
+export const toolsMetadata: Metadata = createPageMetadata({
+  path: "/tools",
+  title: "Tools",
+  description:
+    "Explore free browser tools for calculations, passwords, hashing, editing Markdown, and "
+    + "resizing images. Currency conversion uses online rates.",
+  keywords: ["utility tools", "developer tools", "online tools", "free tools"],
+  openGraphDescription: "Free utility tools for developers and creators.",
+  twitterDescription: "Free utility tools for developers.",
+});
+
 export const base64Metadata: Metadata = createPageMetadata({
   path: "/tools/base64",
   title: "Base64 Encoder & Decoder",

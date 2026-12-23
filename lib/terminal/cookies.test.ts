@@ -28,8 +28,8 @@ describe("cookie constants", () => {
 });
 
 describe("parseFlavour", () => {
-  it.each([undefined, null, ""])("defaults to terminal for %s", (value) => {
-    expect(parseFlavour(value)).toBe(FLAVOUR_TERMINAL);
+  it.each([undefined, null, ""])("defaults to Web for %s", (value) => {
+    expect(parseFlavour(value)).toBe(FLAVOUR_LEGACY);
   });
 
   it("parses the terminal value", () => {
@@ -40,10 +40,10 @@ describe("parseFlavour", () => {
     expect(parseFlavour("legacy")).toBe(FLAVOUR_LEGACY);
   });
 
-  it.each(["banana", "LEGACY", "Legacy", " terminal", "terminal ", "middleware"])(
-    "treats garbage value %s as terminal",
+  it.each(["banana", "LEGACY", "Legacy", "TERMINAL", " terminal", "terminal ", "middleware"])(
+    "treats garbage value %s as Web",
     (value) => {
-      expect(parseFlavour(value)).toBe(FLAVOUR_TERMINAL);
+      expect(parseFlavour(value)).toBe(FLAVOUR_LEGACY);
     },
   );
 });

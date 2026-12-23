@@ -55,6 +55,10 @@ in the five-minute break.
 
 ### Using Astraa locally
 
+- **Choose an interface:** Astraa opens in Web by default. On the home page, choose
+  **Switch to Terminal** and try `/calc 6 * 7`. Use `/legacy` or **Menu → Switch to Web**
+  to return. A cookie remembers your choice on this site for up to a year. Visiting a
+  Web-only page like Arcade doesn't change it.
 - **Find a tool:** open [Explore](http://localhost:3000/explore) to browse the full collection.
 - **Configure optional services:** fiat rates need internet access but no key. See
   [setup instructions](CONTRIBUTING.md#optional-services) for crypto quotes and Arcade

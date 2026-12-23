@@ -19,7 +19,8 @@ function normalizePath(pathname: string): string {
  */
 export function terminalRewritePath(pathname: string): string | null {
   const path = normalizePath(pathname);
-  if (path === "/" || path === "/tools") return "/terminal";
+  if (path === "/") return "/terminal";
+  if (path === "/tools") return "/terminal/tools";
   if (path.startsWith("/tools/")) {
     const slug = path.slice("/tools/".length);
     if (isTerminalToolSlug(slug)) {
