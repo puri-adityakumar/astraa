@@ -2,7 +2,7 @@
 
 You can help by reproducing a bug, improving keyboard navigation, clarifying a command
 or contributing a tool. Please follow our [Code of Conduct](CODE_OF_CONDUCT.md).
-For potential vulnerabilities, use the [private reporting instructions](docs/SECURITY.md)
+For potential vulnerabilities, use the [private reporting instructions](.github/SECURITY.md)
 instead of a public issue.
 
 ## Start with an issue
@@ -47,9 +47,18 @@ and screenshots.
 
 - **Crypto quotes:** `COINGECKO_API_KEY` enables the server-side price lookup.
 - **Visitor counting:** `KV_REST_API_URL` and `KV_REST_API_TOKEN` connect Upstash Redis.
-- **Arcade rankings:** use a local PostgreSQL database and a local ticket secret.
-  Follow the [setup guide](docs/API.md#arcade-rankings-postgresql). Without these
-  settings the games run in practice mode.
+- **Arcade rankings:** without a database and ticket secret, all six games run in practice mode.
+
+To enable rankings, apply [db/arcade.sql](db/arcade.sql) as the owner of a dedicated
+PostgreSQL database. Give the app a separate login with schema usage and only `SELECT`,
+`INSERT`, `UPDATE` and `DELETE` on `arcade_scores` and `arcade_redemptions`. Set
+`ARCADE_DATABASE_URL` to that login's connection string and `ARCADE_TICKET_SECRET` to
+an independent random secret (at least 32 characters). Restart the dev server.
+
+Use a local database for development. On Neon, use a direct owner connection for setup
+and a pooled connection for the app. On Vercel, scope the pair above to Production only.
+For Preview, use a separate database and secret with `ARCADE_PREVIEW_DATABASE_URL` and
+`ARCADE_PREVIEW_TICKET_SECRET`, or leave both unset for practice mode.
 
 ## Find the code
 

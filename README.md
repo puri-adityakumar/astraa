@@ -1,4 +1,4 @@
-![Astraa — Browser toolkit. A pixel toolbox with a pencil, ruler and spanner.](docs/assets/readme-banner.png)
+![Astraa — A pixel toolbox with a pencil, ruler and spanner.](public/assets/readme-banner.png)
 
 <p align="center">
   <a href="https://astraadottech.vercel.app/"><strong>Open Astraa</strong></a> ·
@@ -8,16 +8,17 @@
 
 # Astraa (अस्त्र)
 
-Format a JSON response, resize a screenshot or convert miles to kilometres without
-leaving your browser. Astraa brings **14 tools and 6 games** into one tab. It's free,
-open source and doesn't require an account.
+Format a JSON response, resize a screenshot or convert kilometres to miles in your
+browser. Astraa is a free, open-source toolkit with **14 tools and 6 games**.
+No account required.
 
 This guide follows `main`. The [live site](https://astraadottech.vercel.app/) may
 not include [unreleased changes](CHANGELOG.md#unreleased) yet.
 
 ## Web and Terminal
 
-**Terminal** opens by default. Try a calculation or a slash command in Astraa's prompt:
+**Terminal** opens by default. Type a calculation or command in Astraa's prompt
+and press **Enter**:
 
 ```text
 › 2 + 2
@@ -27,13 +28,13 @@ not include [unreleased changes](CHANGELOG.md#unreleased) yet.
   10 km = 6.2137 mi
 ```
 
-Type `/json --open` for the full editor, or `/help` to explore. Press **Tab** to
-complete a command or flag and **Enter** to run it.
+Try `/json {"a":1}` for an inline result or `/json --open` to work with a file.
+Use `/help` to explore and **Tab** to complete a command or flag.
 
-**Web** gives you a searchable toolkit with graphical controls. Choose
-**Menu → Switch to Web** or type `/legacy`. Use **Switch to Terminal** to go back.
-Your browser remembers the interface for shared tools. `/web` is an alias for the
-Terminal Browser, not the switch.
+**Web** lets you search all 14 tools, use graphical controls and play in the Arcade.
+Choose **Menu → Switch to Web** or type `/legacy`. The `/web` command opens the
+Terminal Browser instead. Choose **Switch to Terminal** to return. Your browser
+remembers your choice for the 10 tools available in both interfaces.
 
 ### What you can do
 
@@ -82,7 +83,7 @@ use the network. Read the [privacy notes](app/%28site%29/privacy/privacy-policy.
 
 ## Quick start
 
-Use **Node.js 24** and npm. No `.env.local`, database or API key is needed to get started.
+Use **Node.js 24** and npm. You can skip `.env.local` for a first run.
 
 ```bash
 git clone https://github.com/puri-adityakumar/astraa.git
@@ -94,8 +95,14 @@ npm run dev
 Open [localhost:3000](http://localhost:3000). If that port is busy, run
 `npm run dev -- -p 3210` and open [localhost:3210](http://localhost:3210).
 
-Astraa uses Next.js, React and TypeScript. See the [documentation index](docs/README.md)
-for the project layout, [optional services](docs/API.md) and development guides.
+**Check your setup:** enter `/json validate null` in Astraa. You should see `Valid JSON`.
+
+Fiat rates need internet access but no key. Games work in practice mode without a database.
+For crypto quotes, visitor counts or Arcade rankings, see the
+[optional setup guide](CONTRIBUTING.md#optional-services) and [`.env.sample`](.env.sample).
+
+To check the Next.js, React and TypeScript project, run `npm run lint`, `npm test`
+and `npm run build`.
 
 ## Contribute
 
@@ -108,7 +115,7 @@ or a documentation fix is a good first contribution.
 3. Follow the [contributing guide](CONTRIBUTING.md) for setup, checks and the target branch.
 
 Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
-[Report security concerns privately](docs/SECURITY.md#reporting-a-vulnerability).
+[Report security concerns privately](.github/SECURITY.md#reporting-a-vulnerability).
 
 ## License and credits
 
