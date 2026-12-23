@@ -1,5 +1,6 @@
 import { useSnippetGenerator } from "@/lib/stores/snippet-generator";
 import { fitCodeCanvas, SnippetCodeFitError } from "./code-composition";
+import { groupCaptureTokens } from "./export-tokens";
 import type { ExportSize } from "./capture";
 
 export type { ExportSize };
@@ -58,13 +59,16 @@ export async function exportSnippet(
         throw new SnippetCodeFitError("Snippet code cannot fit legibly");
       }
       const { width, height } = target.getBoundingClientRect();
+      const tokens = groupCaptureTokens(target);
       const options = {
         ...base,
         width,
         height,
         copyDefaultStyles: false,
         filter: (child: Node) =>
-          !(child instanceof HTMLElement && child.hasAttribute("data-snippet-editor")),
+          !tokens?.skip(child)
+          && !(child instanceof HTMLElement && child.hasAttribute("data-snippet-editor")),
+        ...(tokens && { onclone: tokens.restore }),
       };
       if (!size) {
         const blob = await toBlob(target, { ...options, scale });
