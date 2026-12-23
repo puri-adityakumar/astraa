@@ -17,7 +17,7 @@ Development guidelines, workflows, and best practices for Astraa.
 astraa/
 ├── app/                      # Next.js App Router pages
 │   ├── layout.tsx            # Root layout
-│   ├── (site)/               # Legacy flavour (classic UI)
+│   ├── (site)/               # Web (internally called legacy)
 │   │   ├── page.tsx          # Landing page
 │   │   ├── tools/            # Tool pages (password, hash, currency, text, image,
 │   │   │                     #   units, calculator, json, sql, music, …)
@@ -32,7 +32,7 @@ astraa/
 │   ├── not-found.tsx         # 404 page
 │   ├── robots.ts             # robots.txt generation
 │   ├── sitemap.ts            # sitemap.xml generation
-│   └── api/                  # API routes (stats endpoint)
+│   └── api/                  # Stats, crypto prices and Arcade rankings
 ├── components/               # React components
 │   ├── ui/                   # Shadcn/UI components
 │   ├── home/                 # Landing page components
@@ -85,7 +85,7 @@ astraa/
 Server components in `app/` render client components from `components/`.
 
 ```typescript
-// app/tools/password/page.tsx (Server Component)
+// app/(site)/tools/password/page.tsx (Server Component)
 import { Metadata } from "next"
 import { PasswordGenerator } from "@/components/password/password-generator"
 
@@ -397,14 +397,8 @@ npm start
 
 ### Environment Variables
 
-```bash
-# .env.local (development) — see .env.sample
-NEXT_PUBLIC_ENV=dev
-KV_REST_API_URL=your_redis_url
-KV_REST_API_TOKEN=your_redis_token
-# SENTRY_AUTH_TOKEN=your_sentry_token  # optional
-COINGECKO_API_KEY=your_coingecko_key  # optional, server-only, never NEXT_PUBLIC_
-```
+No configuration is required for the [quick start](../README.md#quick-start).
+See [optional services](../CONTRIBUTING.md#optional-services) and [`.env.sample`](../.env.sample).
 
 ### Deployment Platforms
 
@@ -440,7 +434,7 @@ import { ToolIcon } from "lucide-react"
 2. **Create page:**
 
 ```typescript
-// app/tools/new-tool/page.tsx
+// app/(site)/tools/new-tool/page.tsx
 import { Metadata } from "next"
 import { NewToolClient } from "@/components/new-tool/new-tool-client"
 
@@ -579,19 +573,8 @@ npm run lint -- --fix
 
 ### Git Workflow
 
-```bash
-# Create feature branch
-git checkout -b feat/new-tool
-
-# Make changes and commit
-git add .
-git commit -m "feat(tools): add new tool"
-
-# Push and create PR targeting development branch
-git push origin feat/new-tool
-```
-
-**PRs must target the `development` branch** and must be assigned to an issue before submitting.
+Wait for issue assignment before you start. See the [contribution guide](../CONTRIBUTING.md)
+for fork setup, the current upstream base branch and the pull request checklist.
 
 Commit message format (Conventional Commits with scope):
 - `feat(scope):` New feature

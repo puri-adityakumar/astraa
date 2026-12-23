@@ -1,20 +1,20 @@
 ## Summary
 
-<!-- What does this PR do? Keep it brief. -->
+<!-- What problem does this solve, and what changed? -->
 
-## Changes
+## Linked issue
 
-- 
-
-## Linked Issue
-
+<!-- Link the issue assigned to you. -->
 Closes #
+
+## Verification
+
+<!-- Include commands, results and gaps. For UI work, add screenshots with sample data. -->
 
 ## Checklist
 
-- [ ] Target branch is `development` (not `main`)
-- [ ] Tests pass locally (`npm test`)
-- [ ] Build succeeds (`npm run build`)
-- [ ] Tested on mobile and desktop
-- [ ] Tested in dark and light themes
-- [ ] Follows project conventions (double quotes, semicolons, 2-space indent)
+- [ ] Targeted `development` if available, otherwise `main`
+- [ ] Ran `npm run lint`, `npm test` and `npm run build`
+- [ ] Checked affected interfaces (both Web and Terminal for shared tools)
+- [ ] For UI changes, checked mobile, desktop, keyboard, light and dark themes
+- [ ] For docs, checked the rendered page, links and examples

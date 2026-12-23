@@ -1,240 +1,121 @@
-# Contributing to astraa
+# Contributing to Astraa
 
-Thank you for your interest in contributing to astraa! We appreciate your help in making this project better.
+You can help by reproducing a bug, improving keyboard navigation, clarifying a command
+or contributing a tool. Please follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+For potential vulnerabilities, use the [private reporting instructions](docs/SECURITY.md)
+instead of a public issue.
 
-## Before You Start
+## Start with an issue
 
-1. **Find or create an issue** - Search [existing issues](https://github.com/puri-adityakumar/astraa/issues) first
-2. **Wait to be assigned** - Comment on the issue and wait for assignment before starting work
-   - Assignment priority: Issue creator first, then first volunteer commenter
-   - **Submitting a PR without assignment will result in rejection**
-3. **Discuss approach** - Align on implementation details before coding
+1. Search [open issues](https://github.com/puri-adityakumar/astraa/issues) and
+   [pull requests](https://github.com/puri-adityakumar/astraa/pulls) for related work.
+2. If nothing matches, [open an issue](https://github.com/puri-adityakumar/astraa/issues/new/choose).
+   For a bug, include the Web or Terminal view, browser, steps, expected result and
+   actual result. Use sample data, not real passwords, personal files or private URLs.
+3. To work on it, comment with your proposed approach and **wait for assignment before
+   starting**. The issue creator has first priority, then the first volunteer.
+   Pull requests without an assigned issue are not accepted.
 
-## Commit Message Guidelines
+## Set up your fork
 
-We use [Conventional Commits](https://www.conventionalcommits.org/) for clear and consistent commit history.
+Fork [Astraa](https://github.com/puri-adityakumar/astraa/fork) on GitHub. Use
+**Node.js 24** and npm with the checked-in lockfile.
 
-### Format
-
-```
-<type>(<scope>): <description>
-
-[optional body]
-
-[optional footer]
-```
-
-### Types
-
-| Type | Description |
-|------|-------------|
-| `feat` | A new feature |
-| `fix` | A bug fix |
-| `docs` | Documentation only changes |
-| `style` | Code style changes (formatting, semicolons, etc.) |
-| `refactor` | Code change that neither fixes a bug nor adds a feature |
-| `perf` | Performance improvements |
-| `test` | Adding or updating tests |
-| `chore` | Maintenance tasks, dependency updates, etc. |
-| `ci` | CI/CD configuration changes |
-| `build` | Build system or external dependency changes |
-
-### Examples
+Check [upstream branches](https://github.com/puri-adityakumar/astraa/branches) first.
+The project convention is to target `development` when it exists. Currently upstream
+uses `main`, so the example below branches from `upstream/main`. If `development`
+is available, use `upstream/development` instead. Replace `YOUR-USERNAME` with your GitHub login.
 
 ```bash
-feat(calculator): add scientific mode
-fix(image-resizer): correct aspect ratio calculation
-docs: update README with new features
-style(navbar): fix spacing issues
-refactor(tools): simplify tool registration logic
-chore: update dependencies
-```
-
-### Rules
-
-- Use lowercase for type and description
-- Keep the first line under 72 characters
-- Use imperative mood ("add" not "added" or "adds")
-- Don't end the description with a period
-
-## Pull Request Requirements
-
-### Must Have
-
-- **Target branch** - All PRs must be made to the `development` branch
-- **Linked issue** - Reference the issue in your PR (e.g., "Closes #123")
-- **Valid title** - Use Conventional Commits format (see above)
-- **Passing checks** - All CI checks must pass
-
-### Standards
-
-- **Surgical PRs** - One clear objective per PR
-- **Clean code** - Elegant, well-reasoned implementation
-- **Meaningful changes** - No low-effort, cosmetic, or trivial edits
-- **No duplicate work** - Check if someone else already opened a PR
-
-## Local Development
-
-### Prerequisites
-
-- Node.js 18+
-- npm or pnpm
-
-### Setup
-
-```bash
-# Clone the repository
-git clone https://github.com/puri-adityakumar/astraa.git
+git clone https://github.com/YOUR-USERNAME/astraa.git
 cd astraa
-
-# Install dependencies
-npm install
-
-# Copy environment variables
-cp .env.sample .env.local
-
-# Start development server
+git remote add upstream https://github.com/puri-adityakumar/astraa.git
+git fetch upstream
+git switch --no-track -c fix/units-label upstream/main
+npm ci
 npm run dev
 ```
 
-### Environment Variables
+Open [localhost:3000](http://localhost:3000). Pick a branch name that describes your change.
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `NEXT_PUBLIC_ENV` | Yes | `dev` shows WIP features for testing, `prod` shows "Coming Soon" cards |
-| `SENTRY_AUTH_TOKEN` | Optional | Sentry error tracking token (unused: Sentry telemetry retired, integration commented out) |
+### Optional services
 
-### Available Commands
+Skip configuration for ordinary development. If your change needs an integration,
+copy [`.env.sample`](.env.sample) to `.env.local` in a fresh checkout and fill in
+only the values you need. Keep credentials server-side and out of commits, logs
+and screenshots.
+
+- **Crypto quotes:** `COINGECKO_API_KEY` enables the server-side price lookup.
+- **Visitor counting:** `KV_REST_API_URL` and `KV_REST_API_TOKEN` connect Upstash Redis.
+- **Arcade rankings:** use a local PostgreSQL database and a local ticket secret.
+  Follow the [setup guide](docs/API.md#arcade-rankings-postgresql). Without these
+  settings the games run in practice mode.
+
+## Find the code
+
+| If you're changing… | Start here |
+| --- | --- |
+| A Web tool | [Web routes](app/%28site%29/tools) and its client in [components](components) |
+| Tool logic or tests | [lib](lib), alongside the relevant `*.test.ts` files |
+| A command or panel | [Terminal commands](lib/terminal/commands) and [Terminal UI](components/terminal) |
+| A game | [Game registry](lib/games.ts) and [Arcade routes](app/%28site%29/arcade) |
+| Which interface opens | [proxy.ts](proxy.ts) and [Terminal routes](app/terminal) |
+
+### Add or change a tool
+
+1. For a new tool, register its name, description, path and icon in [lib/tools.ts](lib/tools.ts).
+   Add `app/(site)/tools/<slug>/page.tsx` with metadata and render the client component.
+2. Keep UI state in the client and reusable logic in `lib/<tool>/`. Test the logic,
+   including boundary and error cases. Reuse existing [UI primitives](components/ui).
+3. For a Terminal command, add the command and tests under `lib/terminal/commands/`,
+   register it in the [command registry](lib/terminal/registry.ts) and update the
+   [slug lists](lib/terminal/slugs.ts). Keep Web-only tools in the Web-only list.
+4. If the command opens a panel, map the same client in
+   [panel-clients.tsx](components/terminal/panel-clients.tsx). Use `variant="panel"`
+   for the panel and the default page variant for Web. Don't fork shared tool logic.
+
+Use strict TypeScript, double quotes, semicolons and two-space indentation. Match local
+patterns for `cn()`, `useReducedMotion()` and [error handling](lib/error-handler.ts).
+Keep controls labelled and keyboard accessible. If you use an AI assistant, review its
+output and run the same checks as for a hand-written change.
+
+## Check your change
 
 ```bash
-npm run dev        # Start dev server (http://localhost:3000)
-npm run build      # Production build
-npm start          # Start production server
-npm run lint       # Run ESLint
-npm test           # Run unit tests (Vitest)
-npm run test:watch # Run tests in watch mode
+npm run lint
+npm test
+npm run build
 ```
 
-### Testing
+[CI](.github/workflows/ci.yml) runs `npm ci`, `npm test` and `npm run build` on Node.js 20.
+For faster iteration use `npm run test:watch`. To try the production build locally,
+stop the development server and run `npm start` after building.
 
-Unit tests cover pure utility functions in `lib/` (calculator, hash, password, unit conversions, error handler).
+- **Shared tools:** try the same URL in both interfaces. In Terminal, use `/legacy`
+  for Web. In Web, use **Switch to Terminal**. Check the prompt and panel where applicable.
+- **UI changes:** test keyboard navigation, narrow and wide screens, light and dark themes,
+  and reduced motion. Include screenshots with sample data.
+- **Documentation:** preview the rendered Markdown and check links, anchors and examples.
 
-**Before submitting a PR:**
-1. Run `npm test` and ensure all tests pass
-2. Run `npm run build` to verify the production build succeeds
-3. If you modify a function in `lib/`, add or update its tests in the corresponding `.test.ts` file
-4. Manually verify your changes across mobile/desktop and dark/light themes
+## Open a pull request
 
-Test files are co-located with source files (e.g., `lib/calculator/calculator-utils.test.ts`). CI runs tests and build automatically on every PR.
+Keep each pull request focused on one issue. Use [Conventional Commits](https://www.conventionalcommits.org/)
+for commits and the pull request title, for example:
 
-## Using AI Agents (Claude Code)
-
-This project includes a `CLAUDE.md` file that provides context to AI coding agents like [Claude Code](https://claude.ai/code).
-
-**If you use Claude Code or similar AI agents to contribute:**
-
-1. Run `/init` at the start of your session so the agent reads `CLAUDE.md` and understands the project conventions (code style, architecture patterns, naming, etc.)
-2. The agent will follow the project's double-quote, semicolon, 2-space indent formatting automatically
-3. Verify AI-generated code still follows the server page → client component pattern described below
-4. Always review AI output before committing — don't blindly trust generated code
-
-## Project Structure
-
-```
-astraa/
-├── app/                 # Next.js App Router pages
-│   ├── tools/          # Tool pages (server components)
-│   ├── games/          # Game pages
-│   └── api/            # API routes
-├── components/         # React components (client components)
-│   └── ui/             # Shadcn/UI primitives
-├── lib/                # Utilities, logic, stores
-│   ├── stores/         # Zustand stores (IndexedDB-persisted)
-│   ├── animations/     # Framer Motion variants and hooks
-│   └── games/          # Game logic hooks
-├── hooks/              # Custom React hooks
-├── types/              # TypeScript type definitions
-└── proxy.ts             # Proxy (flavour routing + visitor counting)
+```text
+fix(units): clarify the temperature label
+test(json): cover empty input
+docs(terminal): explain command completion
 ```
 
-### Core Architecture Pattern
+Use a lowercase type and imperative description, under 72 characters with no final
+period. Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `chore`, `ci`, `build`.
 
-Server component pages render client components — this is the standard for all tools and games:
+Push your branch to your fork (`git push -u origin HEAD`), then open a pull request
+against the [upstream base](#set-up-your-fork). Fill in the
+[template](.github/pull_request_template.md), link your assigned issue with `Closes #123`,
+and describe your checks and any gaps. Address review comments on the same branch and
+make sure CI passes. A merge into `main` does not by itself mean a change is live.
 
-```
-app/tools/[tool]/page.tsx          → Server component (metadata + renders client)
-components/[tool]/[tool]-client.tsx → Client component ("use client", UI logic)
-lib/[tool]/                        → Pure logic, no React
-```
-
-## Adding a New Tool
-
-1. Register in `lib/tools.ts` — add to appropriate `ToolCategory` with `name`, `description`, `path`, `icon`
-2. Create `app/tools/[tool-name]/page.tsx` with metadata
-3. Create `components/[tool-name]/[tool-name]-client.tsx` with `"use client"`
-4. Add tool logic to `lib/[tool-name]/` if needed
-
-## Development Tips
-
-- **State persistence** uses IndexedDB (primary) with localStorage fallback — not plain localStorage
-- **WIP features** are controlled by `NEXT_PUBLIC_ENV` in `.env.local` — set to `dev` to see them
-- **Animations** must respect `useReducedMotion()` from `lib/animations/hooks.ts`
-- **Error handling** — use `getUserFriendlyError()` and `logError()` from `lib/error-handler.ts`, not raw try/catch with console.error
-- **Styling** — use `cn()` from `lib/utils` for conditional Tailwind classes, not string concatenation
-- **No `any`** — TypeScript strict mode is on, prefer `unknown` and narrow types
-
-## Review Process
-
-- Maintainers will review your PR
-- Address feedback promptly - PRs with unaddressed comments may be closed
-- Feel free to recreate a PR once issues are resolved
-
-## Release Process
-
-### Merging Development to Main
-
-When merging the `development` branch to `main`, follow this convention:
-
-**PR Title Format:**
-```
-release(v<VERSION>): merge development to main
-```
-
-**Examples:**
-- `release(v0.1.0): merge development to main`
-- `release(v0.2.0): merge development to main`
-- `release(v1.0.0): merge development to main`
-
-**PR Description Template:**
-```markdown
-## Version: v<VERSION>
-
-### Summary
-Merging development branch to main for release v<VERSION>
-
-### Key Changes
-- List major changes (features, fixes, improvements)
-
-### Checklist
-- [ ] All CI checks passing
-- [ ] Tested on mobile and desktop
-- [ ] Build successful
-- [ ] `CHANGELOG.md` updated
-- [ ] Documentation updated (if needed)
-```
-
-**Versioning:**
-- Use [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`
-- `v0.x.x` = Pre-release (alpha/beta)
-- `v1.0.0` = First stable production release
-- Increment:
-  - `MAJOR` for breaking changes
-  - `MINOR` for new features
-  - `PATCH` for bug fixes
-
-## Getting Help
-
-- **X (Twitter)**: [@adityawaslost](https://x.com/adityawaslost)
-- **Email**: kumar.adityapuri@gmail.com
-
-Thank you for contributing to astraa!
+For help, ask on the relevant issue or contact [Aditya](mailto:kumar.adityapuri@gmail.com).
+See the [MIT License](LICENSE) for the project's terms.
