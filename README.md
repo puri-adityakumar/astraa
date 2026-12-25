@@ -1,7 +1,7 @@
 ![Astraa — A pixel toolbox with a pencil, ruler and spanner.](public/assets/readme-banner.png)
 
 <p align="center">
-  <a href="https://astraadottech.vercel.app/"><strong>Open Astraa</strong></a> ·
+  <a href="https://www.astraa.tech/"><strong>Open Astraa</strong></a> ·
   <a href="#quick-start">Run locally</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
@@ -29,7 +29,7 @@ Open [localhost:3000](http://localhost:3000). No API keys needed to get started.
 ## Features
 
 <p align="center">
-  <a href="https://astraadottech.vercel.app/explore">
+  <a href="https://www.astraa.tech/explore">
     <picture>
       <source media="(max-width: 600px)" srcset="public/assets/readme-features-mobile.png">
       <img src="public/assets/readme-features.png" width="100%"

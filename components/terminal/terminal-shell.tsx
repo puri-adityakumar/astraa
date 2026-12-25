@@ -7,6 +7,7 @@ import {
   navigateBrowser,
   type BrowserHistory,
 } from "@/lib/terminal/browser-history";
+import { homeMetadata, toolMetadataBySlug, toolsMetadata } from "@/lib/site-metadata";
 import { inlineExample } from "@/lib/terminal/help";
 import { appendHistoryEntry } from "@/lib/terminal/history";
 import { outputToLiveText } from "@/lib/terminal/live-text";
@@ -26,6 +27,7 @@ import {
 } from "@/lib/terminal/scrollback";
 import { isCommandOnly, type OutputBlock, type ToolSlug } from "@/lib/terminal/types";
 import { cn } from "@/lib/utils";
+import { PageStructuredData } from "@/components/page-structured-data";
 import { SkipLink } from "@/components/skip-link";
 import { TERM_COLUMN } from "./column";
 import { BrowserPanel } from "./browser-panel";
@@ -42,6 +44,7 @@ import { useTerminalTheme } from "./terminal-theme";
 
 interface TerminalShellProps {
   initialTool?: ToolSlug;
+  directory?: boolean;
 }
 
 let transcript: {
@@ -83,7 +86,7 @@ function isRichTextTarget(target: EventTarget | null): boolean {
  * Submitted lines run through the command registry; everything stays
  * in memory — nothing here persists.
  */
-export function TerminalShell({ initialTool }: TerminalShellProps) {
+export function TerminalShell({ initialTool, directory }: TerminalShellProps) {
   const [trayTab, setTrayTab] = useState<TrayTab | null>(null);
   const [entries, setEntries] = useState<ScrollbackEntry[]>(() => transcript?.entries ?? []);
   const [privateResult, setPrivateResult] = useState<PrivateResult | null>(null);
@@ -453,6 +456,7 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
   }, [route, handleSubmit]);
 
   const activeSlug = browser !== null ? "browser" : panel;
+  const metadata = route ? toolMetadataBySlug[route] : directory ? toolsMetadata : homeMetadata;
 
   return (
     <div
@@ -460,6 +464,7 @@ export function TerminalShell({ initialTool }: TerminalShellProps) {
       data-sheet={sheet || undefined}
       className="term-shell relative flex overflow-hidden bg-term-bg text-term-fg"
     >
+      {metadata && <PageStructuredData metadata={metadata} />}
       <div ref={workspaceRef} className="flex min-w-0 flex-1 flex-col">
         <SkipLink />
         <header className="term-header flex h-14 shrink-0 items-center px-5">
