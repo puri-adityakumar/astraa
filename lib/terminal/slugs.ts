@@ -21,6 +21,7 @@ export const WEB_ONLY_TOOLS = [
   { slug: "image", label: "Image Resizer", aliases: ["img"] },
   { slug: "snippet-generator", label: "Code Snippet Generator", aliases: ["snippet", "snippets"] },
   { slug: "markdown", label: "Markdown Viewer", aliases: ["md"] },
+  { slug: "latex", label: "LaTeX Editor", aliases: [] },
   { slug: "music", label: "Music (Lofi Focus Studio)", aliases: ["lofi"] },
 ] as const;
 

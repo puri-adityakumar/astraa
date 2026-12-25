@@ -50,6 +50,9 @@ the tab. Use the editor instead if you do not want the SQL echoed in the prompt.
 - **Saved on this browser.** Astraa uses IndexedDB, with localStorage as a fallback, for preferences,
   tool settings, usage counts and some tool content. For example, JSON drafts, Regex work,
   Snippet code and saved Markdown files can stay on this browser across reloads.
+- **LaTeX Editor.** Source, filenames, images, compiler logs and PDFs stay on your device.
+  One draft, including its images, is saved in this browser. Use **File → Clear draft** to
+  remove it. The offline cache stores the editor, compiler, fonts and packages, not your draft.
 - **Temporary work.** The Terminal keeps command history and scrollback in memory, not in its
   saved preferences. Reloading or closing the tab clears that history. The JSON editor can
   also use tab-scoped storage to recover a small pending draft on reload.
