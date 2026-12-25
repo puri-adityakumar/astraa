@@ -8,6 +8,7 @@ const EXPECTED_SLUGS = [
   "hash",
   "image",
   "json",
+  "latex",
   "markdown",
   "music",
   "password",

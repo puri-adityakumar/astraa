@@ -7,6 +7,7 @@ export const SENSITIVE_REPLAY_ROUTES = [
   "/tools/password",
   "/tools/hash",
   "/tools/text",
+  "/tools/latex",
 ] as const;
 
 /** Strips trailing slashes so "/tools/password/" compares equal to "/tools/password". */

@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-const FULL_BLEED_PATHS = new Set(["/", "/tools/markdown"]);
+const FULL_BLEED_PATHS = new Set(["/", "/tools/markdown", "/tools/latex"]);
 
 export function SiteMain({ children }: { children: ReactNode }) {
   const pathname = usePathname();

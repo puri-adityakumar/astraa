@@ -64,6 +64,14 @@ const nextConfig = {
         ],
       },
       {
+        source: "/tools/latex/runtime/compiler.js",
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'" }],
+      },
+      {
+        source: "/tools/latex/offline.js",
+        headers: [{ key: "Service-Worker-Allowed", value: "/tools/latex" }],
+      },
+      {
         source: "/_next/static/(.*)",
         headers: [
           {

@@ -1,0 +1,77 @@
+Astraa LaTeX Editor — local runtime and redistribution
+====================================================
+
+Paths below are relative to /tools/latex/. The source archives and license
+texts are available separately; the editor does not load them to compile.
+
+Compiler
+--------
+runtime/compiler.js is a separate program distributed under GPL-3.0-or-later,
+without warranty. It bundles the pdfTeX port tstex by lsd-cat, 0.1.0
+(https://github.com/lsd-cat/tstex, 5f4a3178d00229ae2ea1f976e7659a09b9b7aaac),
+with Astraa's memory-only worker adapter in place of the upstream HTTP worker.
+No changes were made to the engine itself.
+
+License: /tools/latex/runtime/GPL.txt
+Corresponding source:
+  /tools/latex/tstex-source.tar.gz     (engine src, license, tsconfig and npm metadata)
+  /tools/latex/runtime/compiler.ts.txt (save as lib/latex/compiler.ts)
+  /tools/latex/runtime/build.txt       (save as scripts/latex-runtime.mjs)
+
+To rebuild from source, extract the archive under node_modules/@lsd-cat/tstex,
+run tsc -p tsconfig.browser.json there using its pinned TypeScript version,
+then run node scripts/latex-runtime.mjs at the project root with esbuild
+0.28.2 and pdfjs-dist 5.4.624 installed. Astraa's npm ci instead installs
+the matching published tstex JavaScript; npm run build runs this same script.
+
+Preview and editor
+------------------
+PDF.js (Mozilla and contributors), pdfjs-dist 5.4.624, Apache License 2.0:
+/tools/latex/runtime/Apache.txt and https://github.com/mozilla/pdf.js
+CodeMirror (Marijn Haverbeke and contributors), MIT:
+/tools/latex/runtime/CodeMirror.txt
+
+Starter: public/tools/latex/starter.bin
+---------------------------------------
+Astraa's selection from the above tstex revision's bundles/minimal (TeX Live
+2026) contains the pdfLaTeX format and unmodified package and font files,
+not a full TeX distribution. The generated pdftex.map is limited to bundled
+fonts. The wrapper disables EPS conversion and uses the Computer Modern math
+bullet in OT1 text (no TS1 font download). Original author notices are
+retained in the files. Upstream authors
+do not support this selection. Full LaTeX and package sources:
+
+  /tools/latex/latex-source.tar.xz (base, tools, float, including LPPL,
+    manifests and float.dtx; no generated documentation PDFs)
+  https://mirrors.ctan.org/macros/latex/base.zip
+  https://mirrors.ctan.org/macros/latex/required/ (tools, amsmath, graphics)
+  https://mirrors.ctan.org/macros/latex/contrib/ (booktabs, geometry, xcolor,
+    float, fancyhdr, graphics-cfg, graphics-def)
+  https://ctan.org/pkg/iftex
+  https://ctan.org/pkg/l3kernel and https://ctan.org/pkg/l3backend
+
+LaTeX Project, American Mathematical Society and individual package authors:
+LaTeX Project Public License 1.3c (or later where allowed), including packages
+offering earlier LPPL versions or later at the recipient's option.
+https://www.latex-project.org/lppl/lppl-1-3c.txt
+
+Computer Modern metrics (Donald Knuth, freely redistributable unchanged;
+original names reserved). Computer Modern Type 1 and AMS symbol fonts:
+Copyright 1997, 2009 American Mathematical Society, SIL Open Font License 1.1,
+including reserved names: /tools/latex/OFL.txt. AMS LaTeX support files are
+redistributable unchanged under their included notices. Additional AMS symbol
+metrics and outlines come from https://mirrors.ctan.org/fonts/amsfonts.zip.
+
+Reproduction
+------------
+Use Node 24 on Linux. Run node scripts/latex-starter.mjs PATH_TO_TSTEX PATH_TO_AMSFONTS
+with the pinned checkout and the extracted amsfonts directory. Gunzip starter.bin:
+the first line is a JSON list of [relative path, byte length], followed by those
+files concatenated in order. For the source archives, git archive the pinned
+tstex src, package.json, package-lock.json, tsconfig.json, tsconfig.browser.json,
+README.md and LICENSE, and tar the CTAN base, tools and float sources without
+the generated PDFs. Input ZIP SHA-256:
+  amsfonts aaab3930b952128b7ed65260144493eb3d88cb063b50da1f90272e23c7e08ba2
+  base     f47fe2da5d6e442a030fab647abda831d3a47dfdc7a8e47b80f397efbfab1526
+  tools    3a29cba2d2598723a6d8cce7c97338d56338bd2a34586fa6b5f65765e75682ea
+  float    790c2f861702967856515a8cb6a81b72b373d251a87b3a3020af624d48a8d74f

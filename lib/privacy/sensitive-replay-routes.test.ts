@@ -10,6 +10,7 @@ describe("sensitive-replay-routes", () => {
       "/tools/password",
       "/tools/hash",
       "/tools/text",
+      "/tools/latex",
     ]);
   });
 
