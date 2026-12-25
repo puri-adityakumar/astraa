@@ -16,5 +16,6 @@ await Promise.all([
   ["node_modules/@lsd-cat/tstex/LICENSE", "GPL.txt"],
   ["node_modules/@codemirror/legacy-modes/LICENSE", "CodeMirror.txt"],
   ["node_modules/pdfjs-dist/LICENSE", "Apache.txt"],
+  ["node_modules/pdfjs-dist/build/pdf.min.mjs", "pdf.mjs"],
   ["node_modules/pdfjs-dist/build/pdf.worker.min.mjs", "pdf.worker.mjs"],
 ].map(([from, file]) => copyFile(from, `${out}/${file}`)));

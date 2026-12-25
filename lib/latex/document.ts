@@ -136,7 +136,11 @@ export function imageName(name: string, images: ImageFile[]): string {
   return candidate;
 }
 
-export function imageSnippet(source: string, name: string, position: number) {
+export function imageSnippet(
+  source: string,
+  name: string,
+  position: number,
+): { from: number; insert: string }[] | null {
   const begin = source.indexOf("\\begin{document}");
   if (begin < 0) return null;
   const start = begin + "\\begin{document}".length;
@@ -150,20 +154,49 @@ export function imageSnippet(source: string, name: string, position: number) {
   return [...packageLine, { from, insert }];
 }
 
+export class ImageInputError extends Error {}
+
+function pixelCount(bytes: Uint8Array, png: boolean): number {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (png) {
+    if (bytes.length < 24 || view.getUint32(12) !== 0x49484452) return 0;
+    return view.getUint32(16) * view.getUint32(20);
+  }
+  let offset = 2;
+  while (offset < bytes.length && bytes[offset] === 0xff) {
+    while (bytes[offset] === 0xff) offset++;
+    if (offset + 3 > bytes.length) break;
+    const marker = bytes[offset++]!;
+    if (marker === 0xda || marker === 0xd9) break;
+    const size = view.getUint16(offset);
+    if (size < 2 || offset + size > bytes.length) break;
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      if (size < 8) break;
+      return view.getUint16(offset + 3) * view.getUint16(offset + 5);
+    }
+    offset += size;
+  }
+  return 0;
+}
+
 export async function readImage(file: File, images: ImageFile[]): Promise<ImageFile> {
   const size = images.reduce((n, image) => n + Math.floor(image.data.length * 0.75), 0);
   if (size + file.size > IMAGE_LIMIT || images.length >= 12) {
-    throw new Error("Use up to 12 images, 5 MB total.");
+    throw new ImageInputError("Use up to 12 images, 5 MB total.");
   }
-  if (!/\.(png|jpe?g)$/i.test(file.name)) throw new Error("Choose a PNG or JPEG image.");
-  const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-  const magic = /\.png$/i.test(file.name)
+  if (!/\.(png|jpe?g)$/i.test(file.name)) throw new ImageInputError("Choose a PNG or JPEG image.");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const png = /\.png$/i.test(file.name);
+  const magic = png
     ? [137, 80, 78, 71, 13, 10, 26, 10] : [255, 216, 255];
-  if (!magic.every((b, i) => b === header[i])) throw new Error("Invalid PNG or JPEG file.");
+  const declared = magic.every((b, i) => b === bytes[i]) ? pixelCount(bytes, png) : 0;
+  if (!declared) throw new ImageInputError("Invalid PNG or JPEG file.");
+  const tooLarge = "Resize the image to 12 megapixels or less.";
+  if (declared > 12_000_000) throw new ImageInputError(tooLarge);
   const bitmap = await createImageBitmap(file);
   const pixels = bitmap.width * bitmap.height;
   bitmap.close();
-  if (pixels > 12_000_000) throw new Error("Resize the image to 12 megapixels or less.");
+  if (pixels > 12_000_000) throw new ImageInputError(tooLarge);
   const data = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Could not read this image."));

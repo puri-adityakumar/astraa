@@ -6,7 +6,13 @@ export type Compiled = { bytes: Uint8Array<ArrayBuffer>; draft: Draft };
 type Result = { pdf: Uint8Array<ArrayBuffer> } | { log: string } | { error: string };
 type Status = "Loading compiler" | "Editing" | "Compiling" | "Compiled" | "Stopped" | "Error";
 
-export function useCompiler(draft: Draft) {
+export function useCompiler(draft: Draft): {
+  pdf: Compiled | undefined;
+  issue: Diagnostic | undefined;
+  status: Status;
+  compileNow: () => void;
+  stop: () => void;
+} {
   const [pdf, setPdf] = useState<Compiled>();
   const [issue, setIssue] = useState<Diagnostic>();
   const [status, setStatus] = useState<Status>("Loading compiler");

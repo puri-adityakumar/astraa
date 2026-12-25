@@ -41,4 +41,18 @@ describe("local figures", () => {
     await expect(readImage(new File([new Uint8Array(5242881)], "big.jpg"), []))
       .rejects.toThrow("5 MB");
   });
+
+  it("checks PNG and progressive JPEG dimensions before allocating a bitmap", async () => {
+    const png = new Uint8Array([
+      137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82,
+      0, 0, 15, 161, 0, 0, 11, 184,
+    ]);
+    const jpeg = new Uint8Array([
+      255, 216, 255, 224, 0, 4, 0, 0, 255, 194, 0, 8, 8, 11, 184, 15, 161, 1,
+    ]);
+    await expect(readImage(new File([png], "large.png"), [])).rejects.toThrow("12 megapixels");
+    await expect(readImage(new File([jpeg], "large.jpeg"), [])).rejects.toThrow("12 megapixels");
+    await expect(readImage(new File([jpeg.slice(0, 12)], "bad.jpg"), []))
+      .rejects.toThrow("Invalid");
+  });
 });

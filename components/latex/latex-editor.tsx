@@ -9,9 +9,10 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { useReducedMotion } from "@/lib/animations/hooks";
-import { imageSnippet, readImage, TABLE } from "@/lib/latex/document";
+import { getUserFriendlyError, logError } from "@/lib/error-handler";
+import { ImageInputError, imageSnippet, readImage, TABLE } from "@/lib/latex/document";
 import { cacheEditor } from "@/lib/latex/offline";
-import { recoverDraft, saveDraft, updateDraft, useLatex } from "@/lib/stores/latex";
+import { flushDraft, recoverDraft, saveDraft, updateDraft, useLatex } from "@/lib/stores/latex";
 import { useToolSettings } from "@/lib/stores/tool-settings";
 import { cn } from "@/lib/utils";
 import { FoldoutTile } from "@/components/home/foldout-tile";
@@ -28,9 +29,14 @@ export function LatexEditor(): React.JSX.Element {
   useEffect(() => {
     void recoverDraft();
     useToolSettings.getState().updateToolUsage("/tools/latex");
-    window.addEventListener("pagehide", saveDraft);
+    const onVisibility = () => {
+      if (document.hidden) flushDraft();
+    };
+    window.addEventListener("pagehide", flushDraft);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      window.removeEventListener("pagehide", saveDraft);
+      window.removeEventListener("pagehide", flushDraft);
+      document.removeEventListener("visibilitychange", onVisibility);
       void saveDraft();
     };
   }, []);
@@ -124,7 +130,10 @@ function Workspace(): React.JSX.Element {
       }
       view.focus();
     } catch (e) {
-      setWarning(e instanceof Error && e.constructor === Error ? e.message : "Cannot read image.");
+      if (e instanceof ImageInputError) return setWarning(e.message);
+      const failure = new Error("Cannot read local image file.");
+      logError(failure);
+      setWarning(getUserFriendlyError(failure).message);
     }
   }
 

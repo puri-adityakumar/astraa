@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, FileText, Minus, Plus, Scaling } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { PDF_VIEWER, PDF_WORKER } from "@/lib/latex/offline";
 import { Button } from "@/components/ui/button";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFWorker, RenderTask } from "pdfjs-dist";
 import type { Compiled } from "./use-compiler";
@@ -22,6 +23,7 @@ export function Preview({ pdf, onDisplay, empty }: Props): React.JSX.Element {
   const [loaded, setLoaded] = useState<{ doc: PDFDocumentProxy; pdf: Compiled }>();
   const pages = loaded?.doc.numPages ?? 1;
   const current = Math.min(page, pages);
+  const inactive = error || !loaded || loaded.pdf !== pdf;
 
   useEffect(() => () => {
     worker.current?.destroy();
@@ -42,9 +44,10 @@ export function Preview({ pdf, onDisplay, empty }: Props): React.JSX.Element {
     let active = true;
     async function load(result: Compiled) {
       try {
-        const viewer = await import("pdfjs-dist");
+        const viewer: typeof import("pdfjs-dist") =
+          await import(/* webpackIgnore: true */ PDF_VIEWER);
         if (!active) return;
-        viewer.GlobalWorkerOptions.workerSrc = "/tools/latex/runtime/pdf.worker.mjs";
+        viewer.GlobalWorkerOptions.workerSrc = PDF_WORKER;
         worker.current ??= new viewer.PDFWorker({ verbosity: 0 });
         task = viewer.getDocument({
           worker: worker.current,
@@ -117,19 +120,19 @@ export function Preview({ pdf, onDisplay, empty }: Props): React.JSX.Element {
           PDF<span className="-ml-1 hidden min-[1100px]:inline">preview</span>
         </span>
         <Button variant="ghost" className="size-11 p-0" aria-label="Previous page"
-          disabled={current === 1} onClick={() => turn(-1)}><ChevronLeft /></Button>
+          disabled={inactive || current === 1} onClick={() => turn(-1)}><ChevronLeft /></Button>
         <span className="whitespace-nowrap text-xs tabular-nums">{current} / {pages}</span>
         <Button variant="ghost" className="size-11 p-0" aria-label="Next page"
-          disabled={current === pages} onClick={() => turn(1)}><ChevronRight /></Button>
+          disabled={inactive || current === pages} onClick={() => turn(1)}><ChevronRight /></Button>
         <span className="mx-1 h-4 border-l" />
         <Button variant="ghost" className="size-11 p-0" aria-label="Zoom out"
-          disabled={zoom <= 50} onClick={() => setZoom(zoom - 25)}><Minus /></Button>
+          disabled={inactive || zoom <= 50} onClick={() => setZoom(zoom - 25)}><Minus /></Button>
         <Button variant="ghost" className="h-11 min-w-11 px-1 text-xs tabular-nums"
-          aria-label="Fit width" title="Fit width" onClick={() => setZoom(100)}>
+          aria-label="Fit width" title="Fit width" disabled={inactive} onClick={() => setZoom(100)}>
           {zoom === 100 ? <><Scaling /> Fit</> : `${zoom}%`}
         </Button>
         <Button variant="ghost" className="size-11 p-0" aria-label="Zoom in"
-          disabled={zoom >= 250} onClick={() => setZoom(zoom + 25)}><Plus /></Button>
+          disabled={inactive || zoom >= 250} onClick={() => setZoom(zoom + 25)}><Plus /></Button>
       </div>
       <div ref={frame} tabIndex={0} aria-label="PDF preview"
         className="relative min-h-0 flex-1 overflow-auto overscroll-contain bg-muted p-3

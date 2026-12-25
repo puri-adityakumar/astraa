@@ -1,4 +1,6 @@
 const ROUTE = "/tools/latex";
+export const PDF_VIEWER = `${ROUTE}/runtime/pdf.mjs`;
+export const PDF_WORKER = `${ROUTE}/runtime/pdf.worker.mjs`;
 let priming: Promise<boolean> | undefined;
 
 export function cacheEditor(): Promise<boolean> {
@@ -27,21 +29,12 @@ async function prepare(): Promise<boolean> {
       });
     }
     const assets = new Set([
-      `${ROUTE}/starter.bin`, `${ROUTE}/runtime/compiler.js`, `${ROUTE}/runtime/pdf.worker.mjs`,
-      "/assets/foldout/tools.svg", "/assets/foldout/mark.svg", "/fonts/FunnelDisplay-SemiBold.woff2",
+      `${ROUTE}/starter.bin`, `${ROUTE}/runtime/compiler.js`, PDF_VIEWER, PDF_WORKER,
+      "/assets/foldout/tools.svg", "/assets/foldout/mark.svg",
+      "/fonts/FunnelDisplay-SemiBold.woff2",
       "/fonts/ibm-plex-mono-latin-400.woff2",
       "/fonts/ibm-plex-mono-latin-500.woff2",
     ]);
-    const entries = performance.getEntriesByType("resource");
-    const start = entries.find((e) => e.name.endsWith(`${ROUTE}/starter.bin`))?.startTime ?? 0;
-    for (const entry of entries) {
-      if (entry.startTime < start) continue;
-      const url = new URL(entry.name);
-      if (url.origin === location.origin && url.pathname.startsWith("/_next/static/") &&
-          /\.(js|css|woff2)$/.test(url.pathname)) {
-        assets.add(url.pathname + url.search);
-      }
-    }
     const shell = await fetch(ROUTE);
     if (!shell.ok || !shell.headers.get("content-type")?.includes("text/html")) return false;
     const html = await shell.clone().text();
