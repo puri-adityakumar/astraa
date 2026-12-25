@@ -81,7 +81,7 @@ const STEPS = [
   },
 ];
 
-export function ContributeSection() {
+export function ContributeSection({ heading = "h2" }: { heading?: "h1" | "h2" }) {
   const [contributors, setContributors] = useState<Contributor[]>([]);
   const [status, setStatus] = useState<"loading" | "loaded" | "unavailable">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -123,6 +123,7 @@ export function ContributeSection() {
       className="grid scroll-mt-24 gap-x-16 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
     >
       <SteppedHeading
+        as={heading}
         id="contribute-heading"
         size="large"
         lines={["Missing something?", "Build it."]}

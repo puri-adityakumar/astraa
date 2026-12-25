@@ -4,8 +4,6 @@ import { socialImage, twitterCard } from "@/lib/social-preview";
 
 /**
  * Shared SEO metadata for the legacy site pages and the terminal flavour.
- * Values are copied verbatim from the original app/(site) pages so <title>,
- * description and canonical stay identical across both flavours.
  */
 
 export const homeMetadata: Metadata = {
@@ -16,6 +14,7 @@ export const homeMetadata: Metadata = {
     "Astraa offers free browser tools for calculations, passwords, hashing, Markdown, and images. "
     + "Play arcade games and puzzles in Web. Currency conversion uses online rates.",
   openGraph: {
+    siteName: "Astraa",
     images: [socialImage],
     title: "Astraa - Free Online Utility Tools",
     description:
@@ -47,7 +46,8 @@ export const base64Metadata: Metadata = createPageMetadata({
   path: "/tools/base64",
   title: "Base64 Encoder & Decoder",
   description:
-    "Encode text or files to Base64 and decode Base64 back. URL-safe variant support, drag-and-drop, image preview — all in your browser.",
+    "Encode and decode Base64 in your browser using text or files up to 25 MiB. "
+    + "Choose URL-safe output without padding or wrap lines at 76 characters.",
   keywords: [
     "base64 encoder",
     "base64 decoder",
@@ -66,7 +66,8 @@ export const calculatorMetadata: Metadata = createPageMetadata({
   path: "/tools/calculator",
   title: "Scientific Calculator",
   description:
-    "Perform complex math calculations with our free Google-style scientific calculator. Supports trigonometry, logarithms, and advanced operations in your browser.",
+    "Evaluate expressions with logarithms, powers and trigonometry in your browser. "
+    + "Choose degrees, radians or gradians for angles.",
   keywords: [
     "scientific calculator",
     "online calculator",
@@ -105,7 +106,8 @@ export const hashMetadata: Metadata = createPageMetadata({
   path: "/tools/hash",
   title: "Hash Generator",
   description:
-    "Generate secure hash outputs including MD5, SHA-1, SHA-256, and SHA-512. Free online hashing tool for developers with instant client-side processing.",
+    "Calculate an MD5, SHA-1, SHA-256 or SHA-512 checksum for text or a file in your browser. "
+    + "Copy the result to compare without uploading the file.",
   keywords: [
     "hash generator",
     "MD5 hash",
@@ -122,9 +124,10 @@ export const hashMetadata: Metadata = createPageMetadata({
 
 export const imageMetadata: Metadata = createPageMetadata({
   path: "/tools/image",
-  title: "Image Resizer",
+  title: "Image Resizer and Format Converter",
   description:
-    "Upload and resize your images with multiple format options. Support for JPEG, PNG, and WebP formats with quality control. Free browser-based image tool.",
+    "Resize images and convert between JPEG, PNG and WebP without uploading your files. "
+    + "Adjust dimensions and see the estimated file size before downloading.",
   keywords: [
     "image resizer",
     "image converter",
@@ -135,15 +138,14 @@ export const imageMetadata: Metadata = createPageMetadata({
     "image tools",
     "resize image online",
   ],
-  openGraphDescription:
-    "Resize and convert images to JPEG, PNG, or WebP with quality control. Free and private.",
 });
 
 export const jsonMetadata: Metadata = createPageMetadata({
   path: "/tools/json",
   title: "JSON Editor",
   description:
-    "Edit, format, validate, repair and convert JSON in your browser. Tree view, YAML/CSV/Markdown converters, TypeScript and Zod generators. Handles up to 50 MB. 100% local.",
+    "Format, validate and repair JSON in your browser. Explore the tree, convert JSON to YAML "
+    + "or CSV, and generate TypeScript types or Zod schemas.",
   keywords: [
     "json editor",
     "json formatter",
@@ -155,14 +157,14 @@ export const jsonMetadata: Metadata = createPageMetadata({
     "json schema",
     "developer tools",
   ],
-  openGraphDescription: "Edit, format, convert and generate types from JSON. 100% local, up to 50 MB.",
 });
 
 export const markdownMetadata: Metadata = createPageMetadata({
   path: "/tools/markdown",
-  title: "Markdown Editor",
+  title: "Markdown Editor with Live Preview",
   description:
-    "Write Markdown with live preview. Local-only file storage, math and diagram rendering, drag-drop images, and PDF export. Free browser-based tool.",
+    "Write Markdown with live previews of math and diagrams. Save drafts on this device, "
+    + "drop in images and export your document as a PDF.",
   keywords: [
     "markdown editor",
     "markdown preview",
@@ -173,7 +175,6 @@ export const markdownMetadata: Metadata = createPageMetadata({
   ],
   openGraphDescription:
     "Write and preview Markdown in your browser, with math, diagrams, and PDF export.",
-  twitterDescription: "Write Markdown with live preview. Free, local, browser-based.",
 });
 
 export const musicMetadata: Metadata = createPageMetadata({
@@ -199,7 +200,8 @@ export const passwordMetadata: Metadata = createPageMetadata({
   path: "/tools/password",
   title: "Password Generator",
   description:
-    "Create strong, secure passwords with customizable length and character options. Generate random passwords with uppercase, lowercase, numbers, and symbols instantly.",
+    "Generate a random password, a memorable passphrase or a PIN on your device. "
+    + "Choose the length and which characters to include.",
   keywords: [
     "password generator",
     "strong password",
@@ -210,15 +212,14 @@ export const passwordMetadata: Metadata = createPageMetadata({
     "custom password",
     "password tool",
   ],
-  openGraphDescription:
-    "Generate strong, secure passwords with customizable options. Free and private.",
 });
 
 export const regexMetadata: Metadata = createPageMetadata({
   path: "/tools/regex",
   title: "Regex Tester",
   description:
-    "Test and validate JavaScript regular expressions live in your browser. Capture-group highlights, replace mode, starter library, click-to-insert cheatsheet, and shareable URLs.",
+    "Test JavaScript regular expressions in your browser. Inspect matches and capture groups, "
+    + "preview replacements and share a pattern with its test text.",
   keywords: [
     "regex tester",
     "regular expression",
@@ -229,17 +230,14 @@ export const regexMetadata: Metadata = createPageMetadata({
     "online regex tool",
     "regex builder",
   ],
-  openGraphDescription:
-    "Live JavaScript regex playground with capture-group highlights, replace mode, and shareable URLs.",
 });
 
 export const snippetGeneratorMetadata: Metadata = createPageMetadata({
   path: "/tools/snippet-generator",
-  title: "Code Snippet Generator",
+  title: "Code Snippet Generator for PNG Images",
   description:
-    "Create beautiful, social-ready images from code snippets or screenshots. " +
-    "Choose gradients, themes, fonts, and aspect ratios. " +
-    "All processing happens locally in your browser.",
+    "Turn code or a screenshot into a PNG in your browser. Choose a theme, font, background "
+    + "and aspect ratio, then copy or download the image.",
   keywords: [
     "code snippet generator",
     "code to image",
@@ -248,7 +246,6 @@ export const snippetGeneratorMetadata: Metadata = createPageMetadata({
     "carbon alternative",
     "ray.so alternative",
   ],
-  openGraphDescription: "Generate shareable code and screenshot images with gradient backgrounds.",
 });
 
 export const sqlMetadata: Metadata = createPageMetadata({
@@ -291,7 +288,8 @@ export const unitsMetadata: Metadata = createPageMetadata({
   path: "/tools/units",
   title: "Unit Converter",
   description:
-    "Convert between different units of measurement including length, weight, temperature, and more. Free online unit conversion tool with metric and imperial support.",
+    "Convert length, mass, temperature, time and more in your browser. "
+    + "Choose the units, enter a value and swap directions to convert back.",
   keywords: [
     "unit converter",
     "measurement converter",
@@ -304,8 +302,6 @@ export const unitsMetadata: Metadata = createPageMetadata({
     "unit conversion calculator",
     "measurement tool",
   ],
-  openGraphDescription:
-    "Convert length, weight, temperature, and more. Free online unit conversion tool.",
 });
 
 /** Tool metadata keyed by the public /tools/<slug> folder name (14 slugs). */
