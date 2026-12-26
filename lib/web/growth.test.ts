@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { growthSeries, HOUR, REFRESH_MS, visitorSnapshot } from "./growth";
+import { growthSeries, HOUR, REFRESH_MS, visitorSnapshot, visitorTotal } from "./growth";
 
 const checkedAt = "2025-12-31T23:45:00.000Z";
 const checked = Date.parse(checkedAt);
@@ -51,6 +51,55 @@ describe("Web Growth", () => {
   });
 });
 
+describe("overall visitors", () => {
+  const checkedAt = "2027-01-31T23:45:00.000Z";
+  const now = Date.parse(checkedAt);
+  const row = {
+    checkedAt,
+    days: { "2027-01-04": 8, "2027-01-29": 5, "2027-01-31": 3 },
+    totals: { "2027-01-29": 601, "2027-01-31": 643 },
+    hours: { "20": 2, "23": 2 },
+  };
+
+  it("uses the checked total independently of window size and missing observations", () => {
+    const snapshot = visitorSnapshot(row, now)!;
+    expect(visitorTotal(snapshot)).toBe(643);
+    expect(growthSeries(snapshot, "totals").map((p) => p.count)).toEqual([601, undefined, 643]);
+    expect(visitorSnapshot(snapshot, now)).toEqual(snapshot);
+    expect(visitorSnapshot(snapshot, now + 24 * HOUR)).toBeNull();
+  });
+
+  it("keeps the total across UTC midnight and accepts corrections instead of adding them", () => {
+    const midnight = Date.parse("2027-02-01T00:00:00.000Z");
+    expect(visitorTotal(visitorSnapshot(row, midnight)!)).toBe(643);
+    const next = {
+      checkedAt: new Date(midnight).toISOString(),
+      days: { "2027-01-31": 4, "2027-02-01": 0 },
+      totals: { "2027-01-31": 644, "2027-02-01": 644 },
+    };
+    expect(visitorTotal(visitorSnapshot(next, midnight)!)).toBe(644);
+    const revised = { ...next, totals: { "2027-01-31": 641, "2027-02-01": 641 } };
+    expect(visitorTotal(visitorSnapshot(revised, midnight)!)).toBe(641);
+    const empty = { "2026-12-22": 0 };
+    const first = { checkedAt: "2026-12-22T21:00:00.000Z", days: empty, totals: empty };
+    expect(visitorTotal(visitorSnapshot(first, Date.parse(first.checkedAt))!)).toBe(0);
+  });
+
+  it("keeps breakdowns but never promotes them or an older total to the headline", () => {
+    for (const totals of [
+      undefined, null, [], {}, { "2027-01-29": 601 }, { ...row.totals, "2027-01-03": 10 },
+      { ...row.totals, "2027-02-01": 651 }, { "2027-01-31": 3 },
+      ...[null, -1, 1.5, "19", 2, Number.MAX_SAFE_INTEGER + 1].map((n) => ({ "2027-01-31": n })),
+    ]) {
+      const snapshot = visitorSnapshot({ ...row, totals }, now)!;
+      expect(visitorTotal(snapshot)).toBeUndefined();
+      expect(growthSeries(snapshot, "totals")).toEqual([]);
+      expect(snapshot.days).toEqual(row.days);
+      expect(snapshot.hours).toEqual(row.hours);
+    }
+  });
+});
+
 const { sql, get, set } = vi.hoisted(() => ({ sql: vi.fn(), get: vi.fn(), set: vi.fn() }));
 vi.mock("@/lib/games/score-store", () => ({ scoreStore: () => sql }));
 vi.mock("@vercel/functions", () => ({ getCache: () => ({ get, set }) }));
@@ -73,6 +122,23 @@ describe("aggregate reader", () => {
     expect((await GET(request)).status).toBe(204);
     expect(get).not.toHaveBeenCalled();
     expect(sql).not.toHaveBeenCalled();
+  });
+
+  it("passes through cumulative observations but no publisher state", async () => {
+    const checkedAt = "2026-12-25T18:00:00.000Z";
+    vi.useFakeTimers().setSystemTime(Date.parse(checkedAt));
+    vi.stubEnv("ARCADE_DATABASE_URL", "test");
+    vi.stubEnv("VERCEL_ENV", "production");
+    const { GET } = await import("@/app/api/growth/route");
+    const totals = { "2026-12-24": 12, "2026-12-25": 15 };
+    const days = { "2026-12-25": 3 };
+    get.mockResolvedValue(undefined);
+    set.mockResolvedValue(undefined);
+    sql.mockResolvedValueOnce([{ payload: { checkedAt, totals, days, internal: 12 } }]);
+    const response = await GET(new Request("https://example.org/api/growth"));
+    expect(await response.json()).toEqual({
+      checkedAt, totals, days, hours: {}, stars: {}, contributors: {},
+    });
   });
 
   it("shares a read per window, caches failures and revalidates shared hits", async () => {

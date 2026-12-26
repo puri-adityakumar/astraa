@@ -66,11 +66,22 @@ skips the PostgreSQL cases.
 **Web Growth** is optional. [db/growth.sql](db/growth.sql) grants `arcade_runtime` read-only
 access to one aggregate snapshot in a separate schema via `ARCADE_DATABASE_URL`. Apply it
 as the owner after creating the runtime role. An external publisher supplies a UTC ISO
-`checkedAt` timestamp with milliseconds, `days` (up to 28 dates ending on the check date,
-`YYYY-MM-DD` to estimated visitors), optional `hours` (`00`–`23` on that date), and optional
-`stars` and `contributors` (dates to observed GitHub totals). Omit missing observations.
-Use provider counts, not sums of shorter periods. The app never writes the snapshot or
-needs an analytics token. Previews, missing data and snapshots 24 hours old hide Growth.
+`checkedAt` timestamp with milliseconds and these aggregate maps. Date keys are `YYYY-MM-DD`
+in the 28 UTC dates ending on the check date. Omit missing observations.
+
+- `totals`: estimated production visitors since tracking began on Dec 22, 2026, through
+  each date. The check date's value is the headline, even at midnight. Use Vercel's
+  [count endpoint](https://vercel.com/docs/analytics/web-analytics-api) over the full range,
+  not a sum of days or hours. If a reporting limit applies, carry only a verified total
+  before the query range and refresh the entire non-overlapping remainder. Never use an
+  incomplete range. The graph window limits points, not the coverage of a point.
+  [Visitor IDs reset daily](https://vercel.com/docs/analytics#how-visitors-are-determined).
+- `days`: daily estimates including the check date. Optional `hours`: observed `00`–`23`
+  estimates on that date. Neither substitutes for missing totals in older snapshots.
+- Optional `stars` and `contributors`: observed GitHub totals by date.
+
+The app never writes the snapshot or needs an analytics token. Previews, missing data and
+snapshots 24 hours old hide Growth.
 
 ## Find the code
 

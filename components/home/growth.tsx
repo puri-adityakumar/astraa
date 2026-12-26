@@ -6,29 +6,47 @@ import { useEffect, useState, type CSSProperties, type ReactElement } from "reac
 import { useSiteStats } from "@/hooks/use-site-stats";
 import { cn } from "@/lib/utils";
 import { formatCount } from "@/lib/web/format-count";
-import { dateLabel, growthSeries, type Series, type VisitorSnapshot } from "@/lib/web/growth";
+import {
+  compactCount, dateLabel, growthSeries, trackingLabel, visitorTotal,
+  type Series, type VisitorSnapshot,
+} from "@/lib/web/growth";
 import { useGrowth } from "./growth-provider";
 import { GUTTER } from "./styles";
 
 const metrics = [
   { name: "Stars", key: "stars", icon: Star },
   { name: "Contributors", key: "contributors", icon: Users },
-  { name: "Visitors", key: "days", icon: ChartNoAxesColumn },
+  { name: "Visitors", key: "totals", icon: ChartNoAxesColumn },
 ] as const;
 
-function Trend({ snapshot, series }: { snapshot: VisitorSnapshot; series: Series }) {
+const ranges = [
+  { key: "totals", name: "Total" },
+  { key: "days", name: "Days" },
+  { key: "hours", name: "Hours" },
+] as const;
+
+function Trend({ snapshot, series }: { snapshot: VisitorSnapshot; series: Series }): ReactElement {
   const points = growthSeries(snapshot, series);
   const [selected, inspect] = useState<string>();
+  if (!points.length) {
+    return (
+      <p className="my-6 text-sm text-muted-foreground">Total visitor estimate unavailable.</p>
+    );
+  }
   const index = points.findIndex(({ key }) => key === selected);
   const current = index < 0 ? points.length - 1 : index;
   const point = points[current]!;
   const hourly = series === "hours";
-  const visitors = hourly || series === "days";
+  const overall = series === "totals";
+  const visitors = overall || hourly || series === "days";
   const unit = visitors ? "visitors" : series;
+  const title = overall ? `Estimated visitors since ${trackingLabel}`
+    : visitors ? `Estimated ${hourly ? "hourly" : "daily"} visitors` : `GitHub ${series}`;
   const label = (p: typeof point) => hourly ? `${p.key}:00` : dateLabel.format(p.date);
   const count = point.count == null ? "Unavailable"
     : `${point.count.toLocaleString("en-US")} ${point.count === 1 ? unit.slice(0, -1) : unit}`;
-  const detail = `${label(point)}${point.partial && visitors ? " (partial)" : ""} · ${count}`;
+  const partial = point.partial && (hourly || series === "days");
+  const detail = `${label(point)}${partial ? " (partial)" : ""} · ${count}`;
   const peak = Math.max(1, ...points.map((p) => p.count ?? 0));
   const width = Math.max(2, Math.round(115 / points.length)) * 2;
   const ticks = new Set(Array.from({ length: 5 }, (_, i) =>
@@ -40,9 +58,7 @@ function Trend({ snapshot, series }: { snapshot: VisitorSnapshot; series: Series
       <div className={cn(
         "my-6 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground sm:text-sm",
       )}>
-        <span>
-          {visitors ? `Estimated ${hourly ? "hourly" : "daily"} visitors` : `GitHub ${series}`}
-        </span>
+        <span>{title}</span>
         <output className="font-mono text-foreground">{detail}</output>
       </div>
       <div className="relative h-48 focus-within:outline focus-within:outline-offset-4 sm:h-64">
@@ -85,7 +101,9 @@ function Trend({ snapshot, series }: { snapshot: VisitorSnapshot; series: Series
         </svg>
         {points.length > 1 && (
           <input
-            aria-label={`Inspect ${unit} by ${hourly ? "hour" : "day"} in UTC`}
+            aria-label={`Inspect ${overall ? "total visitors" : unit} by ${
+              hourly ? "hour" : "day"
+            } in UTC`}
             aria-valuetext={detail}
             aria-describedby="growth-note"
             type="range"
@@ -113,9 +131,11 @@ function Trend({ snapshot, series }: { snapshot: VisitorSnapshot; series: Series
         {[...ticks].map((i) => <span key={i}>{label(points[i]!)}</span>)}
       </div>
       <p id="growth-note" className="mt-6 text-sm text-muted-foreground">
-        {visitors
-          ? "Visitors are estimated per UTC day. Returning visitors can count in multiple periods."
-          : "Recorded GitHub totals. Gaps indicate missing observations."}
+        {overall
+          ? "Vercel estimates visitors across Astraa. Visitors can count again on another day."
+          : visitors
+            ? "Estimates are per UTC period. The same visitor can appear in multiple periods."
+            : "Recorded GitHub totals. Gaps indicate missing observations."}
         {" "}Checked {dateLabel.format(new Date(snapshot.checkedAt))} at{" "}
         {snapshot.checkedAt.slice(11, 16)} UTC.
       </p>
@@ -124,23 +144,22 @@ function Trend({ snapshot, series }: { snapshot: VisitorSnapshot; series: Series
 }
 
 export function Growth(): ReactElement | null {
-  const snapshot = useGrowth();
+  const { snapshot, choice, select } = useGrowth();
   const stats = useSiteStats();
-  const [choice, select] = useState<Series>();
   const ready = snapshot != null;
   useEffect(() => {
     if (ready && location.hash === "#growth") document.getElementById("growth")?.scrollIntoView();
   }, [ready]);
   if (!snapshot) return null;
-  const hasHistory = (key: Series) => Object.keys(snapshot[key]).length > 1;
-  const fallback = !hasHistory("days") && hasHistory("hours") ? "hours" : "days";
-  const series = choice && hasHistory(choice) ? choice : fallback;
-  const visitors = series === "days" || series === "hours";
+  const available = (key: Series) => key === "totals"
+    || Object.keys(snapshot[key]).length >= (key === "days" || key === "hours" ? 1 : 2);
+  const series = available(choice) ? choice : "totals";
+  const visitors = series !== "stars" && series !== "contributors";
   const day = snapshot.checkedAt.slice(0, 10);
   const counts = {
     stars: snapshot.stars[day] ?? (stats?.stars || undefined),
     contributors: snapshot.contributors[day] ?? (stats?.contributors || undefined),
-    days: snapshot.days[day],
+    totals: visitorTotal(snapshot),
   };
   return (
     <section
@@ -149,21 +168,21 @@ export function Growth(): ReactElement | null {
       className={cn(GUTTER, "mt-32 scroll-mt-24 sm:mt-48")}
     >
       <div className="mx-auto max-w-5xl">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
           <h2 id="growth-title" className="text-5xl font-semibold tracking-[-0.055em] sm:text-7xl">
             Growth
           </h2>
-          {visitors && hasHistory("days") && hasHistory("hours") ? (
+          {visitors ? (
             <div className="flex text-xs">
-              {(["days", "hours"] as const).map((key) => (
+              {ranges.filter(({ key }) => available(key)).map(({ key, name }) => (
                 <button
                   key={key}
                   type="button"
                   aria-pressed={series === key}
-                  className="min-h-touch px-3 capitalize aria-pressed:underline"
+                  className="min-h-touch min-w-touch px-2 aria-pressed:underline sm:px-3"
                   onClick={() => select(key)}
                 >
-                  {key}
+                  {name}
                 </button>
               ))}
             </div>
@@ -175,16 +194,16 @@ export function Growth(): ReactElement | null {
         </div>
         <div className="mt-8 grid grid-cols-3 border-b border-border">
           {metrics.map(({ name, key, icon: Icon }) => {
-            const active = key === "days" ? visitors : key === series;
+            const active = key === "totals" ? visitors : key === series;
             const count = counts[key];
-            const Tag = key === "days" || hasHistory(key) ? "button" : "div";
+            const Tag = available(key) ? "button" : "div";
             return (
               <Tag
                 key={key}
                 {...(Tag === "button" && {
                   type: "button" as const,
                   "aria-pressed": active,
-                  onClick: () => select(key === "days" ? fallback : key),
+                  onClick: () => select(key),
                 })}
                 className={cn(
                   "flex flex-col items-start gap-2 border-b-2 border-transparent py-4",
@@ -197,10 +216,12 @@ export function Growth(): ReactElement | null {
                   {name}
                 </span>
                 <span className="font-pixel text-3xl sm:text-5xl">
-                  {count == null ? "—" : formatCount(count)}
+                  {count == null ? "—" : key === "totals"
+                    ? compactCount.format(count) : formatCount(count)}
                 </span>
                 <span className="sr-only">
-                  {key === "days" ? `Estimated for ${day} UTC, partial`
+                  {key === "totals"
+                    ? count == null ? "Total unavailable" : `Estimated total since ${trackingLabel}`
                     : snapshot[key][day] != null ? `Recorded ${day} UTC`
                     : count == null ? "Unavailable" : "Current GitHub total"}
                 </span>

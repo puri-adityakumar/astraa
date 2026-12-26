@@ -9,7 +9,7 @@ const headers = { "Cache-Control": "no-store" };
 let local: { slot: number; result: Promise<VisitorSnapshot | null> } | undefined;
 
 async function load(url: string, slot: number): Promise<VisitorSnapshot | null> {
-  const key = `growth:v1:${slot}`;
+  const key = `growth:v2:${slot}`;
   const cache = getCache();
   const hit = await cache.get(key).catch(() => undefined);
   if (hit != null) return visitorSnapshot(hit, Date.now());
