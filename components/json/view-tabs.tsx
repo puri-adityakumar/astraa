@@ -1,6 +1,6 @@
 "use client";
 
-import { FileCode, Network, ArrowLeftRight, Wand2, ChevronDown } from "lucide-react";
+import { FileCode, Network, ArrowLeftRight, Wand2, ChevronDown, GitCompare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useJsonEditor } from "@/lib/stores/json-editor";
 import type { View } from "@/lib/json/types";
@@ -14,6 +14,7 @@ export const VIEWS: {
   { id: "tree", label: "Tree", Icon: Network },
   { id: "convert", label: "Convert", Icon: ArrowLeftRight },
   { id: "generate", label: "Generate", Icon: Wand2 },
+  { id: "compare", label: "Compare", Icon: GitCompare },
 ];
 
 export function ViewPicker({ panel }: { panel: boolean }) {

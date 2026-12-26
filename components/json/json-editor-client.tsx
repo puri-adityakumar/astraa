@@ -12,6 +12,7 @@ import { TextView } from "./text-view";
 import { TreeView } from "./tree-view";
 import { ConvertView } from "./convert-view";
 import { GenerateView } from "./generate-view";
+import { CompareView } from "./compare-view";
 import { DropzoneOverlay } from "./dropzone-overlay";
 import {
   JsonTerminalProvider,
@@ -47,7 +48,8 @@ function FrameShell({ variant }: { variant: JsonEditorVariant }) {
   const panel = variant === "panel";
   const invalid = useJsonEditor((s) => !panel && documentState(s) === "invalid");
   const { panesOpen } = useJsonTerminal();
-  const line = useJsonCommandLine({ variant, hasSide: view !== "tree" });
+  const hasSide = view !== "tree" && view !== "compare";
+  const line = useJsonCommandLine({ variant, hasSide });
   const commandBar = <JsonCommandBar variant={variant} line={line} />;
 
   return (
@@ -63,6 +65,7 @@ function FrameShell({ variant }: { variant: JsonEditorVariant }) {
             showPanes={!line.panesUnavailable}
             panesOpen={panesOpen}
             textView={view === "text"}
+            comparing={view === "compare"}
             invalid={invalid}
             desktop={line.isLg}
           />
@@ -115,15 +118,16 @@ function FrameShell({ variant }: { variant: JsonEditorVariant }) {
               } : {}),
               ...(view === "convert" ? { convert: <ConvertView panel={panel} /> } : {}),
               ...(view === "generate" ? { generate: <GenerateView panel={panel} /> } : {}),
+              ...(view === "compare" ? { compare: <CompareView /> } : {}),
             }}
-            {...(!panel ? { command: commandBar } : {})}
-            {...(view !== "tree" ? {
+            {...(!panel && view !== "compare" ? { command: commandBar } : {})}
+            {...(hasSide ? {
               side: panel ? <TreeView /> : (
                 <TreeView className="min-h-0 flex-1 rounded-none border-0" />
               ),
             } : {})}
           />
-          {panel && commandBar}
+          {(panel || view === "compare") && commandBar}
         </div>
       }
       status={<StatusBar />}

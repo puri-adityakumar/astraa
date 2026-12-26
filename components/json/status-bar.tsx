@@ -26,6 +26,7 @@ function documentSize(text: string) {
  * aria-live region in the tool.
  */
 export function StatusBar() {
+  const comparing = useJsonEditor((s) => s.view === "compare");
   const draftReady = useJsonEditor((s) => s.draftReady);
   const text = useJsonEditor((s) => s.draftReady ? s.text : "");
   const diagnostics = useJsonEditor((s) => s.diagnostics);
@@ -41,12 +42,12 @@ export function StatusBar() {
     >
       {!draftReady ? (
         <span>Loading draft…</span>
-      ) : state === "valid" ? (
+      ) : comparing || state === "valid" ? (
         <span
           className="shrink-0 text-success"
           style={{ color: "color-mix(in srgb, hsl(var(--success)) 70%, hsl(var(--foreground)))" }}
         >
-          ● Valid
+          ● {comparing ? "Draft unchanged" : "Valid"}
         </span>
       ) : state === "empty" ? (
         <span>Empty</span>
@@ -76,14 +77,14 @@ export function StatusBar() {
           !lastMessage && "ml-auto",
         )}
       >
-        <span>{formatBytes(bytes)}</span>
-        <span aria-hidden className="text-muted-foreground/40">
-          ·
-        </span>
-        <span>{lines} ln</span>
-        <span aria-hidden className="text-muted-foreground/40">
-          ·
-        </span>
+        {!comparing && (
+          <>
+            <span>{formatBytes(bytes)}</span>
+            <span aria-hidden className="text-muted-foreground/40">·</span>
+            <span>{lines} ln</span>
+            <span aria-hidden className="text-muted-foreground/40">·</span>
+          </>
+        )}
         <span>100% local</span>
       </span>
       {text.length > MAX_PERSIST_BYTES && (

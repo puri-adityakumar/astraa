@@ -52,7 +52,7 @@ export function DropzoneOverlay() {
       }
       try {
         const content = await readFileAsText(file);
-        setText(content, "file");
+        if (!setText(content, "file")) return;
         toast({ title: "Loaded", description: file.name });
       } catch (err) {
         logError(err, { context: "json-editor/dropzone" });
