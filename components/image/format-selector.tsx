@@ -1,23 +1,54 @@
-"use client"
+"use client";
 
-import { useId } from "react";
+import { useId, type ReactElement } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type { ImageFormat } from "@/lib/image/types";
 
-const FORMATS = [
-  { value: "image/jpeg", label: "JPEG" },
-  { value: "image/png", label: "PNG" },
-  { value: "image/webp", label: "WebP" },
-] as const;
+export const FORMAT_NAMES = {
+  "image/png": "PNG",
+  "image/jpeg": "JPEG",
+  "image/webp": "WebP",
+} as const;
+
+export function ExportChoices<T extends string>({
+  label, choices, value, onChange,
+}: {
+  label: string;
+  choices: Record<T, string>;
+  value: T;
+  onChange: (choice: T) => void;
+}): ReactElement {
+  const name = useId();
+  return (
+    <div role="radiogroup" aria-label={label}
+      className="inline-flex rounded-lg border bg-muted p-0.5 !text-sm font-medium sm:!text-base"
+    >
+      {(Object.keys(choices) as T[]).map((choice) => (
+        <label key={choice} className="relative cursor-pointer">
+          <input
+            type="radio"
+            name={name}
+            value={choice}
+            checked={value === choice}
+            onChange={() => onChange(choice)}
+            className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
+          <span className={cn(
+            "flex min-h-touch min-w-touch items-center justify-center rounded-md px-3",
+            "text-muted-foreground peer-hover:text-foreground peer-checked:bg-card",
+            "dark:peer-checked:bg-background",
+            "peer-checked:text-primary peer-checked:shadow-sm peer-focus-visible:ring-2",
+            "peer-focus-visible:ring-ring",
+          )}>
+            {choices[choice]}
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
 
 interface FormatSelectorProps {
   format: ImageFormat;
@@ -25,7 +56,9 @@ interface FormatSelectorProps {
   panel: boolean;
 }
 
-export function FormatSelector({ format, onFormatChange, panel }: FormatSelectorProps) {
+export function FormatSelector({
+  format, onFormatChange, panel,
+}: FormatSelectorProps): ReactElement {
   const id = useId();
 
   if (panel) {
@@ -44,7 +77,9 @@ export function FormatSelector({ format, onFormatChange, panel }: FormatSelector
               "focus-visible:outline-[var(--term-strong)]",
             )}
           >
-            {FORMATS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            {Object.entries(FORMAT_NAMES).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
           </select>
           <ChevronDown
             aria-hidden="true"
@@ -57,21 +92,11 @@ export function FormatSelector({ format, onFormatChange, panel }: FormatSelector
   }
 
   return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>Format</Label>
-      <Select
-        value={format}
-        onValueChange={(value) => onFormatChange(value as ImageFormat)}
-      >
-        <SelectTrigger id={id} className="min-h-touch">
-          <SelectValue placeholder="Select format" />
-        </SelectTrigger>
-        <SelectContent>
-          {FORMATS.map(({ value, label }) => (
-            <SelectItem className="min-h-touch" key={value} value={value}>{label}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+    <div className="flex flex-wrap items-center justify-between gap-1">
+      <span className="text-base font-semibold">Format</span>
+      <ExportChoices
+        label="Format" choices={FORMAT_NAMES} value={format} onChange={onFormatChange}
+      />
     </div>
   );
 }
