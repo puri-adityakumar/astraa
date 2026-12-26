@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, FileInput, FileOutput } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
 import { documentState, useJsonEditor } from "@/lib/stores/json-editor";
@@ -12,6 +12,7 @@ import { jsonToCsv, isCsvCompatible } from "@/lib/json/convert/csv";
 import { jsonToMarkdown } from "@/lib/json/convert/markdown";
 import { logError } from "@/lib/error-handler";
 import { copyToClipboard } from "@/lib/clipboard";
+import { CsvImport } from "./csv-import";
 import { ResultActions } from "./result-actions";
 import type { ConvertFormat } from "@/lib/json/types";
 
@@ -30,6 +31,8 @@ export function ConvertView({ panel }: { panel: boolean }) {
   const { toast } = useToast();
   const [output, setOutput] = useState("");
   const [yamlInput, setYamlInput] = useState("");
+  const [exportCsv, setExportCsv] = useState(false);
+  const importing = convertFormat === "csv" && !exportCsv;
   const [error, setError] = useState<string | null>(null);
   const yamlInputId = useId();
   const formatLabel =
@@ -39,6 +42,7 @@ export function ConvertView({ panel }: { panel: boolean }) {
     let cancelled = false;
     (async () => {
       setOutput("");
+      if (importing) return;
       if (state !== "valid") {
         setError(state === "invalid" ? "Fix the JSON in Text before converting." : null);
         return;
@@ -70,7 +74,7 @@ export function ConvertView({ panel }: { panel: boolean }) {
     return () => {
       cancelled = true;
     };
-  }, [parsedValue, state, convertFormat]);
+  }, [parsedValue, state, convertFormat, importing]);
 
   const ext = FORMATS.find((f) => f.id === convertFormat)?.ext ?? "txt";
 
@@ -95,27 +99,50 @@ export function ConvertView({ panel }: { panel: boolean }) {
   };
 
   return (
-    <div className={panel ? "space-y-3" : "space-y-2"}>
-      <div className="inline-flex max-w-full flex-wrap rounded-md border bg-muted p-0.5">
-        {FORMATS.map((f) => (
-          <button
-            key={f.id}
-            onClick={() => setConvertFormat(f.id)}
-            aria-pressed={convertFormat === f.id}
-            className={cn(
-              "px-3 py-1.5 text-sm rounded-sm min-h-touch",
-              "transition-colors duration-100 ease-out",
-              convertFormat === f.id
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
+    <div className={cn(panel ? "space-y-3" : "space-y-2", importing && "max-sm:space-y-1")}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex max-w-full flex-wrap rounded-md border bg-muted p-0.5">
+          {FORMATS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => {
+                setConvertFormat(f.id);
+                setExportCsv(false);
+              }}
+              aria-pressed={convertFormat === f.id}
+              className={cn(
+                "min-h-touch rounded-sm px-2 py-1.5 text-sm sm:px-3",
+                "focus-visible:ring-2 focus-visible:ring-ring",
+                "motion-safe:transition-colors motion-safe:duration-100",
+                convertFormat === f.id
+                  ? "bg-background text-primary shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        {convertFormat === "csv" && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-touch min-w-touch px-2 font-normal sm:px-3"
+            onClick={() => setExportCsv(!exportCsv)}
           >
-            {f.label}
-          </button>
-        ))}
+            {importing ? <FileOutput aria-hidden /> : <FileInput aria-hidden />}
+            <span className="max-[379px]:sr-only">{importing ? "Export CSV" : "Import CSV"}</span>
+          </Button>
+        )}
       </div>
 
-      {error ? (
+      {convertFormat === "csv" && (
+        <CsvImport hidden={exportCsv} onOpen={() => setExportCsv(false)} />
+      )}
+
+      {!importing && (error ? (
         <div
           className={cn(
             "flex items-start gap-2 p-3 rounded-md border",
@@ -142,15 +169,17 @@ export function ConvertView({ panel }: { panel: boolean }) {
                 + " max-sm:whitespace-pre-wrap max-sm:break-words",
           )}
         />
-      )}
+      ))}
 
-      <ResultActions
-        panel={panel}
-        label={formatLabel}
-        disabled={!output}
-        onCopy={onCopy}
-        onDownload={onDownload}
-      />
+      {!importing && (
+        <ResultActions
+          panel={panel}
+          label={formatLabel}
+          disabled={!output}
+          onCopy={onCopy}
+          onDownload={onDownload}
+        />
+      )}
 
       {convertFormat === "yaml" && (
         <div className="space-y-2 pt-2 border-t">

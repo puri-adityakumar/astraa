@@ -30,6 +30,7 @@ export function StatusBar() {
   const text = useJsonEditor((s) => s.draftReady ? s.text : "");
   const diagnostics = useJsonEditor((s) => s.diagnostics);
   const state = useJsonEditor(documentState);
+  const csv = useJsonEditor((s) => s.view === "convert" && s.convertFormat === "csv");
   const { lastMessage } = useJsonTerminal();
   const { lines, bytes } = useMemo(() => documentSize(text), [text]);
 
@@ -39,6 +40,7 @@ export function StatusBar() {
       aria-live="polite"
       className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 rounded-b-md bg-muted px-3 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] font-mono text-xs text-muted-foreground"
     >
+      {csv && <span>JSON</span>}
       {!draftReady ? (
         <span>Loading draft…</span>
       ) : state === "valid" ? (
