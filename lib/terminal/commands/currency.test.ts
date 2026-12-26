@@ -97,7 +97,8 @@ describe("runCurrency (injected fetcher)", () => {
       type: "answer",
       output: [{
         type: "error",
-        text: "For crypto-to-fiat, run /currency --open, select Cryptocurrency, then set XNO and USD.",
+        text:
+          "For crypto-to-fiat, run /currency --open, select Cryptocurrency, then set XNO and USD.",
       }],
     });
     await expect(run("100 usd to xno")).resolves.toMatchObject({
