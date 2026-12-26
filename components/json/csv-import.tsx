@@ -116,7 +116,7 @@ export function CsvImport({ hidden, onOpen }: CsvImportProps): ReactElement {
 
   return (
     <>
-      <FileDropzone title="Drop to preview" hint=".csv file · up to 5 MiB" onFiles={openFiles} />
+      <FileDropzone onCsvFiles={openFiles} />
       <div
         hidden={hidden}
         data-csv-import={hidden ? undefined : ""}
