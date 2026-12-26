@@ -18,6 +18,7 @@ export interface GameShot {
 const TOOL_NOTES: Record<string, { name: string; note: string }> = {
   "/tools/password": { name: "Password", note: "not Password123" },
   "/tools/hash": { name: "Hash", note: "sha-256 and friends" },
+  "/tools/epoch": { name: "Unix time", note: "0 = Jan 1970" },
   "/tools/text": { name: "Lorem Ipsum", note: "words for later" },
   "/tools/currency": { name: "Currency", note: "online rates" },
   "/tools/image": { name: "Image Resizer", note: "make it fit" },

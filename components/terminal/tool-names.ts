@@ -33,6 +33,7 @@ const SHORT_NAMES: Record<ToolSlug, string> = {
   "snippet-generator": "Snippet",
   music: "Lofi",
   sql: "SQL",
+  epoch: "Unix time",
 };
 
 /** Short rail name for a tool slug; exhaustive over the terminal slugs. */

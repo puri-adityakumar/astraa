@@ -17,6 +17,7 @@ import { passwordCommand } from "./commands/password";
 import { currencyCommand } from "./commands/currency";
 import { textCommand } from "./commands/text";
 import { sqlReadyCommand } from "./commands/sql";
+import { epochCommand } from "./commands/epoch";
 import { browserCommand } from "./commands/browser";
 import type { CommandContext, CommandResult, OutputBlock, TerminalCommand, ToolSlug } from "./types";
 
@@ -32,6 +33,7 @@ const commands: TerminalCommand[] = [
   currencyCommand,
   textCommand,
   sqlReadyCommand,
+  epochCommand,
   browserCommand,
 ];
 

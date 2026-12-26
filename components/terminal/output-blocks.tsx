@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { copyToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
+import { CopyButton } from "@/components/regex-tester/copy-button";
 import type { OutputBlock } from "@/lib/terminal/types";
 
 /** How long the Copy button shows "Copied" after a successful copy. */
@@ -133,7 +134,25 @@ function SingleBlock({ block, onRun }: { block: OutputBlock; onRun: RunExample }
             "font-mono text-sm leading-6 sm:grid-cols-[13rem_minmax(0,1fr)]",
           )}
         >
-          {block.entries.map((entry, index) => (
+          {block.entries.map((entry, index) => entry.copyText !== undefined ? (
+            <div
+              key={index}
+              className="col-span-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2
+                sm:grid-cols-[13rem_minmax(0,1fr)_auto] sm:gap-x-4"
+            >
+              <span className="text-term-accent [overflow-wrap:anywhere]">{entry.key}</span>
+              <span className="select-all text-term-fg [overflow-wrap:anywhere]">
+                {entry.value}
+              </span>
+              <CopyButton
+                label={entry.key}
+                text={entry.copyText}
+                className="col-start-2 row-span-2 row-start-1 border-none bg-transparent
+                  text-term-muted hover:bg-term-surface2 hover:text-term-fg
+                  focus-visible:ring-term-accent sm:col-start-3 sm:row-span-1"
+              />
+            </div>
+          ) : (
             <div key={index} className="contents">
               <span className={cn(
                 "text-term-accent [overflow-wrap:anywhere]",

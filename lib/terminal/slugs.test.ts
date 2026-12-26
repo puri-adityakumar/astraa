@@ -14,6 +14,7 @@ describe("terminal tool slugs", () => {
       "currency",
       "text",
       "sql",
+      "epoch",
     ]);
   });
 
@@ -28,6 +29,7 @@ describe("terminal tool slugs", () => {
     expect(isTerminalToolSlug("currency")).toBe(true);
     expect(isTerminalToolSlug("text")).toBe(true);
     expect(isTerminalToolSlug("sql")).toBe(true);
+    expect(isTerminalToolSlug("epoch")).toBe(true);
   });
 
   it.each(["image", "markdown", "snippet-generator", "music"])(

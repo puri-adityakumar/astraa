@@ -8,7 +8,7 @@
 
 # Astraa (अस्त्र)
 
-Astraa is a free, open-source browser toolkit with **14 tools and 6 games**.
+Astraa is a free, open-source browser toolkit with **15 tools and 6 games**.
 Check an API response, resize a screenshot for a pull request or start a focus
 session without switching sites. Most tools process your input on your device.
 No account required.
@@ -44,6 +44,10 @@ Open [localhost:3000](http://localhost:3000). No API keys needed to get started.
 **Inspect an API response.** Paste JSON into the editor and expand nested fields
 in **Tree**. To make a spreadsheet, try `[{"item":"pencil","qty":3}]` and choose
 **Convert → CSV**. Each object becomes a row.
+
+**Read a timestamp.** Open [Unix time](http://localhost:3000/tools/epoch) locally or try
+`/epoch 1700000000123 --ms` in Terminal. Both show `2023-11-14T22:13:20.123Z` in UTC.
+Use `--s` for seconds. ISO dates need `Z` or an offset such as `+05:30`.
 
 **Illustrate a bug report.** Turn a code sample into an image with the Snippet
 Generator. For a screenshot, lock the aspect ratio in Image Resizer, change the

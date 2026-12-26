@@ -5,6 +5,7 @@ const EXPECTED_SLUGS = [
   "base64",
   "calculator",
   "currency",
+  "epoch",
   "hash",
   "image",
   "json",

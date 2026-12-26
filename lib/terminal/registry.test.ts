@@ -50,6 +50,7 @@ describe("registry list", () => {
       "currency",
       "text",
       "sql",
+      "epoch",
       "browser",
     ]);
   });
