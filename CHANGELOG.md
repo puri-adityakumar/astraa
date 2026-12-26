@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-26
+
+### Fixed
+
+- The Web home page now shows the estimated visitor total since tracking began, not just
+  today’s count. The Growth chart opens on Total. Choose Days or Hours for a breakdown.
+
 ## [2.0.0] - 2026-12-24
 
 ### Added
