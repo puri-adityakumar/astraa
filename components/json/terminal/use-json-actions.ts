@@ -101,8 +101,7 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
       const result = await repair(text);
       if (useJsonEditor.getState().text !== text) return;
       if (result.ok) {
-        setText(result.text);
-        setLastMessage("repaired");
+        if (setText(result.text)) setLastMessage("repaired");
       } else {
         toast({
           title: "Could not repair",
@@ -173,8 +172,7 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
         }
         try {
           const content = await readFileAsText(file);
-          setText(content, "file");
-          setLastMessage(`loaded ${file.name}`);
+          if (setText(content, "file")) setLastMessage(`loaded ${file.name}`);
         } catch (e) {
           logError(e, { context: "json-editor/upload" });
           toast({ title: "Upload failed", variant: "destructive" });

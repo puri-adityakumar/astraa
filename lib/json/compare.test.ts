@@ -116,9 +116,10 @@ describe("JSON comparison", () => {
 describe("comparison input", () => {
   it("ignores late file reads and keeps the original draft when leaving Compare", () => {
     const { setText, setView } = useJsonEditor.getState();
-    setText('{"current":9007199254740993}');
+    expect(setText('{"current":9007199254740993}')).toBe(true);
     setView("compare");
-    setText("null", "file");
+    expect(setText("null", "file")).toBe(false);
+    expect(setText("{}")).toBe(false);
     setView("text");
     const draft = useJsonEditor.persist.getOptions().partialize?.(useJsonEditor.getState());
     expect(draft).toMatchObject({ text: '{"current":9007199254740993}', view: "text" });
