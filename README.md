@@ -8,7 +8,7 @@
 
 # Astraa (अस्त्र)
 
-Astraa is a free, open-source browser toolkit with **15 tools and 6 games**.
+Astraa is a free, open-source collection of browser tools and six arcade games.
 Check an API response, resize a screenshot for a pull request or start a focus
 session without switching sites. Most tools process your input on your device.
 No account required.

@@ -20,7 +20,7 @@ const EXPECTED_SLUGS = [
 ];
 
 describe("site-metadata", () => {
-  it("exposes exactly the 14 tool slugs", () => {
+  it("exposes exactly the expected tool slugs", () => {
     expect(Object.keys(toolMetadataBySlug).sort()).toEqual([...EXPECTED_SLUGS].sort());
   });
 

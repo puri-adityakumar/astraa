@@ -1,7 +1,6 @@
-import {
-  Key, Hash, Type, DollarSign, Music, Image as ImageIcon, Ruler, Calculator, Code,
-  FileJson, Database, Terminal, Binary, FileText, Clock3, type LucideIcon,
-} from "lucide-react";
+import { Key, Hash, Type, DollarSign, Music, Image as ImageIcon, Ruler, Calculator, Code, FileJson, Database, Terminal, Binary, FileText, type LucideIcon } from "lucide-react"
+
+import { epochTool } from "./epoch/tool";
 
 export type ToolCategory = {
   name: string
@@ -33,13 +32,7 @@ export const toolCategories: ToolCategory[] = [
         path: '/tools/hash',
         icon: Hash
       },
-      {
-        name: "Unix Time Converter",
-        description:
-          "Convert Unix timestamps (seconds or milliseconds) to ISO 8601 and back. Try /epoch.",
-        path: "/tools/epoch",
-        icon: Clock3,
-      },
+      epochTool,
       {
         name: 'Lorem Ipsum Generator',
         description: 'Generate lorem ipsum placeholder text locally',
