@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { JSON_COMMANDS, parseJsonCommand } from "@/lib/json/commands";
+import { useJsonEditor } from "@/lib/stores/json-editor";
 import { useJsonActions, useJsonShortcuts, isJsonToolTarget } from "./use-json-actions";
 import { useJsonTerminal } from "./json-terminal-context";
 import type { JsonTerminalFrameVariant } from "./json-terminal-frame";
@@ -32,6 +33,10 @@ const FKEY_COMMANDS: Readonly<Record<string, string>> = {
 };
 
 const HISTORY_LIMIT = 50;
+const EDIT_COMMANDS = new Set(["fmt", "min", "sort", "repair", "clear", "upload"]);
+const COMPARE_COMMANDS = JSON_COMMANDS.filter(
+  ({ name }) => !EDIT_COMMANDS.has(name) && name !== "panes",
+);
 
 type Response = { kind: "help" } | { kind: "message"; text: string };
 
@@ -57,7 +62,7 @@ export function useJsonCommandLine({
   const isMd = useMinWidth(768);
   const isLg = useMinWidth(1024);
   const panesUnavailable = !hasSide
-    ? "Tree is the main view. Switch to another view to use a side pane."
+    ? "Switch to Text, Convert or Generate to use the tree pane."
     : !isMd
       ? "This screen shows one view at a time. Use tree to see the document."
       : isLg && variant === "page"
@@ -100,6 +105,11 @@ export function useJsonCommandLine({
       setDraft("");
       setValue("");
       const parsed = parseJsonCommand(trimmed);
+      if (useJsonEditor.getState().view === "compare" && parsed.kind === "ok"
+        && EDIT_COMMANDS.has(parsed.command.name)) {
+        setResponse({ kind: "message", text: "Read only in Compare. Switch to Text to edit." });
+        return;
+      }
       if (parsed.kind === "ok" && parsed.command.name === "upload") {
         setResponse(null);
         fileInput.current?.click();
@@ -143,6 +153,9 @@ export function useJsonCommandLine({
     if (event.key === "Enter" && desktop) {
       event.preventDefault();
       run(value);
+      if (useJsonEditor.getState().view === "compare") {
+        document.getElementById("json-tab-compare")?.focus();
+      }
       return;
     }
     if (event.key === "Escape" && desktop) {
@@ -208,6 +221,7 @@ export function JsonCommandBar({
   } = line;
   const dialogInput = useRef<HTMLInputElement>(null);
   const panel = variant === "panel";
+  const comparing = useJsonEditor((s) => s.view === "compare");
   const input = {
     "data-testid": "json-command-input",
     "aria-label": "JSON command line",
@@ -222,7 +236,7 @@ export function JsonCommandBar({
 
   return (
     <>
-      {!panel && (
+      {!panel && !comparing && (
         <form
           id="json-commands"
           aria-label="JSON commands"
@@ -258,13 +272,15 @@ export function JsonCommandBar({
           </div>
         </form>
       )}
-      <input
-        ref={fileInput}
-        type="file"
-        accept="application/json,.json,text/plain"
-        className="hidden"
-        onChange={onFileChange}
-      />
+      {!comparing && (
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/json,.json,text/plain"
+          className="hidden"
+          onChange={onFileChange}
+        />
+      )}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent
           className={cn(
@@ -287,7 +303,8 @@ export function JsonCommandBar({
         >
           <DialogTitle className="pr-11">JSON commands</DialogTitle>
           <DialogDescription>
-            {panel ? "Commands act on this document, not the terminal scrollback." :
+            {comparing ? "Commands use the read-only current JSON, not the comparison." :
+              panel ? "Commands act on this document, not the terminal scrollback." :
               "Run a command on the open document."}
           </DialogDescription>
           <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-2 font-mono">
@@ -301,7 +318,7 @@ export function JsonCommandBar({
               <input
                 {...input}
                 ref={dialogInput}
-                placeholder="fmt, copy, gen ts…"
+                placeholder={comparing ? "text, copy, gen ts…" : "fmt, copy, gen ts…"}
                 className={cn(
                   "min-h-touch w-full min-w-0 bg-transparent text-base",
                   "placeholder:text-muted-foreground focus-visible:outline-none sm:text-sm",
@@ -342,6 +359,7 @@ function CommandResponse({
   className: string;
   fkeys: boolean;
 }) {
+  const comparing = useJsonEditor((s) => s.view === "compare");
   return (
     <div
       role="region"
@@ -357,14 +375,14 @@ function CommandResponse({
       {response.kind === "message" ? response.text : (
         <>
           <dl className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-x-3 gap-y-1.5">
-            {JSON_COMMANDS.map(({ name, usage, summary }) => (
+            {(comparing ? COMPARE_COMMANDS : JSON_COMMANDS).map(({ name, usage, summary }) => (
               <div key={name} className="contents">
                 <dt className="break-words text-primary">{usage}</dt>
                 <dd>{summary}</dd>
               </div>
             ))}
           </dl>
-          <div className="mt-3 space-y-1 border-t pt-2 text-muted-foreground">
+          <div hidden={comparing} className="mt-3 space-y-1 border-t pt-2 text-muted-foreground">
             <p>↑ / ↓ recall commands. Ctrl/⌘ + S / M / K: format / minify / sort.</p>
             {fkeys && <p>F1 / F2 / F3 / F4 / F8 / F9: fmt / min / validate / tree / gen ts / conv yaml.</p>}
           </div>

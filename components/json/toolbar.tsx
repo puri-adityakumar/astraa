@@ -29,6 +29,7 @@ const DOCUMENT_ACTIONS = [
 
 const VIEW_ACTIONS = [
   { command: "tree", label: "Show tree", key: "F4" },
+  { command: "compare", label: "Compare JSON" },
   { command: "gen ts", label: "Generate TypeScript", key: "F8" },
   { command: "conv yaml", label: "Convert to YAML", key: "F9" },
   { command: "conv md", label: "Convert to Markdown" },
@@ -40,6 +41,7 @@ export function Toolbar({
   showPanes,
   panesOpen,
   textView,
+  comparing,
   invalid,
   desktop,
 }: {
@@ -48,6 +50,7 @@ export function Toolbar({
   showPanes: boolean;
   panesOpen: boolean;
   textView: boolean;
+  comparing: boolean;
   invalid: boolean;
   desktop: boolean;
 }) {
@@ -55,6 +58,43 @@ export function Toolbar({
   const openAfterMenu = useRef(false);
   const formatShortcut = desktop ? "Ctrl/⌘ + S or F1" : "Ctrl/⌘ + S";
   const suggestRepair = textView && invalid;
+  if (comparing) {
+    return (
+      <div role="group" aria-label="JSON document actions" className="ml-auto flex gap-1.5">
+        <Button
+          id="json-command-input"
+          type="button"
+          variant="outline"
+          className="min-h-touch px-2.5"
+          aria-haspopup="dialog"
+          onClick={(event) => openCommands(event.currentTarget)}
+        >
+          Commands
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="More JSON actions"
+              className="min-h-touch min-w-touch"
+            >
+              <Ellipsis aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="motion-reduce:animate-none">
+            <DropdownMenuItem className="min-h-touch" onSelect={() => run("copy")}>
+              Copy current JSON
+            </DropdownMenuItem>
+            <DropdownMenuItem className="min-h-touch" onSelect={() => run("download")}>
+              Download current JSON
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    );
+  }
   const upload = (
     <span className="flex flex-col">
       <span>Upload JSON</span>

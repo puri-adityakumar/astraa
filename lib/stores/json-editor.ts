@@ -118,6 +118,7 @@ export const useJsonEditor = create<JsonEditorStore>()(
       parsedText: null,
       setText: (text, source) => {
         const state = get();
+        if (state.view === "compare") return;
         if (!state.draftReady || text !== state.text || source === "file") {
           set({ ...replaceText(state, text), draftReady: true });
         }

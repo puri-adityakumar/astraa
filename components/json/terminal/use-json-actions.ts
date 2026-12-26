@@ -270,10 +270,9 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
           setLastMessage("upload: choose a JSON file");
           return null;
         case "tree":
-          setView("tree");
-          return null;
         case "text":
-          setView("text");
+        case "compare":
+          setView(name);
           return null;
         case "gen": {
           const arg = args[0];
@@ -381,6 +380,10 @@ export function useJsonShortcuts(actions: {
       const mod = e.metaKey || e.ctrlKey;
       if (!mod || e.shiftKey || e.altKey) return;
       const key = e.key.toLowerCase();
+      if (useJsonEditor.getState().view === "compare") {
+        if (key === "s" || key === "m" || key === "k") e.preventDefault();
+        return;
+      }
       if (key === "s") {
         e.preventDefault();
         format();

@@ -19,7 +19,7 @@ export type ParseResult = {
   parseMs: number;
 };
 
-export type View = "text" | "tree" | "convert" | "generate";
+export type View = "text" | "tree" | "convert" | "generate" | "compare";
 export type IndentOption = 2 | 4 | "tab";
 export type ConvertFormat = "yaml" | "csv" | "markdown";
 export type GenerateFormat = "typescript" | "zod" | "json-schema";
