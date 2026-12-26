@@ -4,6 +4,7 @@ import type { ValidationResult } from "./types";
 export { MAX_DOCUMENT_BYTES, ALLOWED_MIME };
 
 export function validateFile(file: File): ValidationResult {
+  if (file.name.toLowerCase().endsWith(".csv")) return { ok: false, reason: "type" };
   const isAllowedMime =
     ALLOWED_MIME.includes(file.type as (typeof ALLOWED_MIME)[number]) ||
     file.name.toLowerCase().endsWith(".json");

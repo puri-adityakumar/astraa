@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState, type ReactElement } from "react";
 import { Upload } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { useJsonEditor } from "@/lib/stores/json-editor";
@@ -8,10 +8,47 @@ import { validateFile, readFileAsText, MAX_DOCUMENT_BYTES } from "@/lib/json/val
 import { logError } from "@/lib/error-handler";
 import { cn } from "@/lib/utils";
 
-export function DropzoneOverlay() {
+export function DropzoneOverlay(): ReactElement | null {
+  const importingCsv = useJsonEditor((s) => s.view === "convert" && s.convertFormat === "csv");
   const setText = useJsonEditor((s) => s.setText);
   const { toast } = useToast();
+  if (importingCsv) return null;
+
+  const openJson = async (files: FileList) => {
+    const file = files[0];
+    if (!file) return;
+    const check = validateFile(file);
+    if (!check.ok) {
+      toast({
+        title: "File rejected",
+        description:
+          check.reason === "size"
+            ? `Max ${Math.round(MAX_DOCUMENT_BYTES / 1024 / 1024)} MB.`
+            : "Open a .json file here. For CSV, use Convert → CSV.",
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      const content = await readFileAsText(file);
+      setText(content, "file");
+      toast({ title: "Loaded", description: file.name });
+    } catch (err) {
+      logError(err, { context: "json-editor/dropzone" });
+      toast({ title: "Drop failed", variant: "destructive" });
+    }
+  };
+
+  return <FileDropzone title="Drop to open" hint=".json file · up to 50 MB" onFiles={openJson} />;
+}
+
+export function FileDropzone({ title, hint, onFiles }: {
+  title: string;
+  hint: string;
+  onFiles: (files: FileList) => void;
+}): ReactElement | null {
   const [over, setOver] = useState(false);
+  const receive = useEffectEvent(onFiles);
 
   useEffect(() => {
     let depth = 0;
@@ -31,33 +68,12 @@ export function DropzoneOverlay() {
     const onOver = (e: DragEvent) => {
       if (isFile(e)) e.preventDefault();
     };
-    const onDrop = async (e: DragEvent) => {
+    const onDrop = (e: DragEvent) => {
       if (!isFile(e)) return;
       e.preventDefault();
       depth = 0;
       setOver(false);
-      const file = e.dataTransfer?.files[0];
-      if (!file) return;
-      const check = validateFile(file);
-      if (!check.ok) {
-        toast({
-          title: "File rejected",
-          description:
-            check.reason === "size"
-              ? `Max ${Math.round(MAX_DOCUMENT_BYTES / 1024 / 1024)} MB.`
-              : "Only .json files supported.",
-          variant: "destructive",
-        });
-        return;
-      }
-      try {
-        const content = await readFileAsText(file);
-        setText(content, "file");
-        toast({ title: "Loaded", description: file.name });
-      } catch (err) {
-        logError(err, { context: "json-editor/dropzone" });
-        toast({ title: "Drop failed", variant: "destructive" });
-      }
+      if (e.dataTransfer) receive(e.dataTransfer.files);
     };
 
     window.addEventListener("dragenter", onEnter);
@@ -70,7 +86,7 @@ export function DropzoneOverlay() {
       window.removeEventListener("dragover", onOver);
       window.removeEventListener("drop", onDrop);
     };
-  }, [setText, toast]);
+  }, []);
 
   if (!over) return null;
   return (
@@ -88,8 +104,8 @@ export function DropzoneOverlay() {
         )}
       >
         <Upload className="h-8 w-8 mx-auto mb-2 text-primary" />
-        <p className="text-sm font-medium">Drop to open</p>
-        <p className="text-xs text-muted-foreground">.json file · up to 50 MB</p>
+        <p className="text-sm font-medium">{title}</p>
+        <p className="text-xs text-muted-foreground">{hint}</p>
       </div>
     </div>
   );
