@@ -4,9 +4,21 @@ import {
   createContext, useContext, useEffect, useState, type ReactElement, type ReactNode,
 } from "react";
 
-import { HOUR, REFRESH_MS, visitorSnapshot, type VisitorSnapshot } from "@/lib/web/growth";
+import {
+  HOUR, REFRESH_MS, visitorSnapshot, type Series, type VisitorSnapshot,
+} from "@/lib/web/growth";
 
-const GrowthContext = createContext<VisitorSnapshot | null>(null);
+interface GrowthState {
+  snapshot: VisitorSnapshot | null;
+  choice: Series;
+  select: (series: Series) => void;
+}
+
+const GrowthContext = createContext<GrowthState>({
+  snapshot: null,
+  choice: "totals",
+  select: () => {},
+});
 let pending: Promise<VisitorSnapshot | null | undefined> | undefined;
 
 function readSnapshot() {
@@ -22,12 +34,13 @@ function readSnapshot() {
   return pending;
 }
 
-export function useGrowth(): VisitorSnapshot | null {
+export function useGrowth(): GrowthState {
   return useContext(GrowthContext);
 }
 
 export function GrowthProvider({ children }: { children: ReactNode }): ReactElement {
   const [data, setData] = useState<VisitorSnapshot | null>(null);
+  const [choice, select] = useState<Series>("totals");
 
   useEffect(() => {
     let snapshot: VisitorSnapshot | null = null;
@@ -76,5 +89,9 @@ export function GrowthProvider({ children }: { children: ReactNode }): ReactElem
     return stop;
   }, []);
 
-  return <GrowthContext.Provider value={data}>{children}</GrowthContext.Provider>;
+  return (
+    <GrowthContext.Provider value={{ snapshot: data, choice, select }}>
+      {children}
+    </GrowthContext.Provider>
+  );
 }
