@@ -101,6 +101,15 @@ export const currencyMetadata: Metadata = createPageMetadata({
     "Convert currencies with online exchange rates and look up crypto prices when available.",
 });
 
+export const epochMetadata: Metadata = createPageMetadata({
+  path: "/tools/epoch",
+  title: "Unix Time Converter",
+  description:
+    "Convert Unix seconds, milliseconds and ISO 8601 dates in your browser. "
+    + "Check UTC and local time, then copy the result with millisecond precision.",
+  keywords: ["Unix timestamp", "epoch converter", "ISO 8601", "UTC", "milliseconds"],
+});
+
 export const hashMetadata: Metadata = createPageMetadata({
   path: "/tools/hash",
   title: "Hash Generator",
@@ -308,11 +317,12 @@ export const unitsMetadata: Metadata = createPageMetadata({
     "Convert length, weight, temperature, and more. Free online unit conversion tool.",
 });
 
-/** Tool metadata keyed by the public /tools/<slug> folder name (14 slugs). */
+/** Tool metadata keyed by the public /tools/<slug> folder name. */
 export const toolMetadataBySlug: Record<string, Metadata> = {
   "base64": base64Metadata,
   "calculator": calculatorMetadata,
   "currency": currencyMetadata,
+  "epoch": epochMetadata,
   "hash": hashMetadata,
   "image": imageMetadata,
   "json": jsonMetadata,
