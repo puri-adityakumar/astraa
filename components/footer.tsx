@@ -2,7 +2,7 @@ import { Github } from "lucide-react";
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
-import type { FooterVariant } from "@/lib/web/footer";
+import { relatedTool, type FooterVariant } from "@/lib/web/footer";
 import { GITHUB_REPO_URL } from "@/lib/web/github";
 import { Logo } from "@/components/logo";
 
@@ -49,10 +49,12 @@ const TEXT_LINK = cn(
 
 interface FooterProps {
   variant?: FooterVariant;
+  pathname?: string;
 }
 
-export function Footer({ variant = "full" }: FooterProps): React.JSX.Element {
+export function Footer({ variant = "full", pathname = "/" }: FooterProps): React.JSX.Element {
   const isCompact = variant === "compact";
+  const related = relatedTool(pathname);
 
   return (
     <footer className="relative w-full">
@@ -101,11 +103,23 @@ export function Footer({ variant = "full" }: FooterProps): React.JSX.Element {
             "sm:flex-row sm:items-center sm:justify-between",
           )}
         >
-          <span className="inline-flex min-h-touch items-center text-muted-foreground">
-            &copy; {new Date().getFullYear()} Astraa
-          </span>
+          <div className="flex flex-wrap items-center justify-between gap-x-2 sm:gap-x-4">
+            <span className="inline-flex min-h-touch items-center text-muted-foreground">
+              &copy; {new Date().getFullYear()} Astraa
+            </span>
+            {related && (
+              <Link href={related.path} className={TEXT_LINK} prefetch={false}>
+                Related: {related.name}
+              </Link>
+            )}
+          </div>
           <nav aria-label="Footer">
             <ul className="flex flex-wrap items-center gap-x-6">
+              {pathname !== "/tools" && (
+                <li>
+                  <Link href="/tools" className={TEXT_LINK}>all tools</Link>
+                </li>
+              )}
               {FOOTER_LINKS.map(({ href, label }) => (
                 <li key={href}>
                   <Link href={href} className={TEXT_LINK}>

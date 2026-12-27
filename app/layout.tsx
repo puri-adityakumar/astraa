@@ -2,6 +2,7 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
+import { SITE_URL } from "@/lib/page-metadata";
 import { socialImage, twitterCard } from "@/lib/social-preview";
 import { Toaster } from "@/components/ui/toaster";
 import { ToolsProvider } from '@/lib/tools-context';
@@ -12,7 +13,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { ReplayGuard } from "@/components/replay-guard";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.astraa.tech"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Astraa - Free Online Utility Tools for Developers & Creators",
     template: "%s | Astraa",
@@ -51,7 +52,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://www.astraa.tech",
+    url: SITE_URL,
     siteName: "Astraa",
     title: "Astraa - Free Online Utility Tools",
     description:
@@ -65,7 +66,7 @@ export const metadata: Metadata = {
     description: "Free browser tools, arcade games and puzzles.",
   },
   alternates: {
-    canonical: "https://www.astraa.tech",
+    canonical: SITE_URL,
   },
   verification: {
     google: "K3dnShfyPnbR7ZmBYsPTffM4BNv8F3IFSfQ2Mp1_UGs",
@@ -84,53 +85,6 @@ export default function RootLayout({
         className={`${GeistSans.variable} ${GeistMono.variable} font-sans`}
         suppressHydrationWarning
       >
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify([
-              {
-                "@context": "https://schema.org",
-                "@type": "Organization",
-                "name": "Astraa",
-                "url": "https://www.astraa.tech",
-                "logo": "https://www.astraa.tech/assets/astraa_icon_512.png",
-                "sameAs": [
-                  "https://github.com/puri-adityakumar/astraa",
-                  "https://x.com/adityawaslost",
-                ],
-              },
-              {
-                "@context": "https://schema.org",
-                "@type": "WebApplication",
-                "name": "Astraa",
-                "description":
-                  "Browser-based utility toolkit for developers and creators",
-                "url": "https://www.astraa.tech",
-                "applicationCategory": "UtilityApplication",
-                "operatingSystem": "Web",
-                "datePublished": "2025-01-01",
-                "dateModified": new Date().toISOString().split("T")[0],
-                "offers": {
-                  "@type": "Offer",
-                  "price": "0",
-                  "priceCurrency": "USD",
-                },
-              },
-              {
-                "@context": "https://schema.org",
-                "@type": "WebSite",
-                "name": "Astraa",
-                "url": "https://www.astraa.tech",
-                "potentialAction": {
-                  "@type": "SearchAction",
-                  "target":
-                    "https://www.astraa.tech/explore?q={search_term_string}",
-                  "query-input": "required name=search_term_string",
-                },
-              },
-            ]),
-          }}
-        />
         <TooltipProvider>
           <ToolsProvider>
             <ActivityProvider>

@@ -95,6 +95,7 @@ export function HeroVisual() {
           >
             <Image
               src="/assets/landing/json-light.webp"
+              fetchPriority="high"
               alt="The JSON editor with a live tree preview"
               width={1600}
               height={1025}
@@ -103,6 +104,7 @@ export function HeroVisual() {
             />
             <Image
               src="/assets/landing/json-dark.webp"
+              fetchPriority="high"
               alt="The JSON editor with a live tree preview"
               width={1600}
               height={1025}

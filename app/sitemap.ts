@@ -1,78 +1,27 @@
-import { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
 
-import { toolCategories } from "@/lib/tools";
 import { indexableGames } from "@/lib/games";
+import { SITE_URL } from "@/lib/page-metadata";
 import { toolMetadataBySlug } from "@/lib/site-metadata";
-
-const BASE_URL = "https://www.astraa.tech";
+import { tools } from "@/lib/tools";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const toolEntries: MetadataRoute.Sitemap = toolCategories
-    .flatMap((category) => category.items)
+  const toolPaths = tools
     .filter((tool) => {
       const robots = toolMetadataBySlug[tool.path.split("/").at(-1) ?? ""]?.robots;
       return !tool.comingSoon && !(typeof robots === "object" && robots?.index === false);
     })
-    .map((tool) => ({
-      url: `${BASE_URL}${tool.path}`,
-      lastModified: new Date(),
-      changeFrequency: "weekly" as const,
-      priority: 0.8,
-    }));
-
-  const gameEntries: MetadataRoute.Sitemap = indexableGames()
-    .map((game) => ({
-      url: `${BASE_URL}${game.path}`,
-      lastModified: new Date(),
-      changeFrequency: "weekly" as const,
-      priority: 0.7,
-    }));
-
-  // The catalogue earns a spot once a playable game is also indexable.
-  const catalogueEntry: MetadataRoute.Sitemap = gameEntries.length
-    ? [
-        {
-          url: `${BASE_URL}/arcade`,
-          lastModified: new Date(),
-          changeFrequency: "weekly",
-          priority: 0.8,
-        },
-      ]
-    : [];
+    .map((tool) => tool.path);
+  const gamePaths = indexableGames().map((game) => game.path);
 
   return [
-    {
-      url: BASE_URL,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 1.0,
-    },
-    {
-      url: `${BASE_URL}/tools`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    ...catalogueEntry,
-    {
-      url: `${BASE_URL}/explore`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
-    {
-      url: `${BASE_URL}/changelog`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.5,
-    },
-    {
-      url: `${BASE_URL}/privacy`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.3,
-    },
-    ...toolEntries,
-    ...gameEntries,
-  ];
+    "",
+    "/tools",
+    ...(gamePaths.length ? ["/arcade"] : []),
+    "/explore",
+    "/changelog",
+    "/privacy",
+    ...toolPaths,
+    ...gamePaths,
+  ].map((path) => ({ url: `${SITE_URL}${path}` }));
 }
