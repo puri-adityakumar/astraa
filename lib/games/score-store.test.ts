@@ -3,8 +3,13 @@ import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { POST } from "@/app/api/games/[game]/route";
 import { GAME_IDS } from "./leaderboard";
+import { deal } from "./memory/run";
+import * as store from "./score-store";
 import { getLeaders, postScore } from "./score-store";
+import { issueTicket } from "./tickets";
+import * as photos from "./x-photo";
 
 const url = process.env.ARCADE_TEST_DATABASE_URL;
 
@@ -62,7 +67,7 @@ describe.skipIf(!url)("PostgreSQL arcade rankings", () => {
     try {
       expect(await burst()).toEqual(Array(40).fill([]));
       expect(statements).toHaveLength(1);
-      expect(statements[0]).toMatch(/SELECT name, score FROM arcade_scores/);
+      expect(statements[0]).toMatch(/SELECT name, score, .* AS social\s+FROM arcade_scores/);
       await burst();
       expect(statements).toHaveLength(1);
 
@@ -114,5 +119,99 @@ describe.skipIf(!url)("PostgreSQL arcade rankings", () => {
     expect(await sql`SELECT run_id FROM arcade_redemptions WHERE run_id = ${collision.uuid}`)
       .toHaveLength(1);
     expect(await sql`SELECT name FROM arcade_scores WHERE game = ${game}`).toHaveLength(9);
+  });
+});
+
+describe.skipIf(!url)("Arcade score attribution", () => {
+  const rankings = arcadeSchema(url!);
+  const x = { platform: "x", handle: "player" } as const;
+  const instagram = { platform: "instagram", handle: "my.game" } as const;
+
+  it("only looks up accepted X runs and never reuses a previous score's social", async () => {
+    const { sql } = rankings;
+    const entry = { name: "PLAYER", score: 20, social: x };
+    const lookup = vi.spyOn(photos, "xPhoto").mockResolvedValue("YWJj");
+    try {
+      const run = receipt();
+      expect((await postScore(sql, "snake", entry, run))?.accepted).toBe(true);
+      const board = [{ ...entry, social: { ...x, photo: "YWJj" } }];
+      expect(await getLeaders(sql, "snake")).toEqual(board);
+      expect(await postScore(sql, "snake", entry, run)).toBeNull();
+      const retry = receipt();
+      const tied = await postScore(sql, "snake", { ...entry, social: instagram }, retry);
+      expect(tied).toEqual({ accepted: false, leaders: board });
+      expect((await postScore(sql, "snake", entry, receipt()))?.accepted).toBe(false);
+      const better = { ...entry, social: instagram, score: 21 };
+      expect((await postScore(sql, "snake", better, retry))?.leaders).toEqual([better]);
+      const plain = { name: entry.name, score: 22 };
+      expect((await postScore(sql, "snake", plain, receipt()))?.leaders).toEqual([plain]);
+      expect(await getLeaders(sql, "snake")).toEqual([plain]);
+      expect(lookup).toHaveBeenCalledExactlyOnceWith("player");
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
+  it("cannot attach a late X photo to a newer run or a legacy update", async () => {
+    const { sql } = rankings;
+    const entry = { name: "PLAYER", score: 1, social: x };
+    let complete!: (photo: string) => void;
+    const lookup = vi.spyOn(photos, "xPhoto").mockImplementationOnce(
+      () => new Promise((resolve) => { complete = resolve; }),
+    );
+    try {
+      const first = postScore(sql, "dino", entry, receipt());
+      await vi.waitFor(() => expect(lookup).toHaveBeenCalledOnce());
+      const better = { ...entry, score: 2, social: instagram };
+      expect((await postScore(sql, "dino", better, receipt()))?.accepted).toBe(true);
+      complete("YWJj");
+      await first;
+      expect(await getLeaders(sql, "dino")).toEqual([better]);
+      await sql`UPDATE arcade_scores SET score = 3 WHERE game = 'dino'`;
+      const legacy = { name: "PLAYER", score: 3 };
+      expect((await postScore(sql, "dino", legacy, receipt()))?.leaders).toEqual([legacy]);
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
+  it("accepts old clients and verifies the ticket and replay before any lookup", async () => {
+    const secret = randomUUID();
+    vi.stubEnv("ARCADE_DATABASE_URL", url);
+    vi.stubEnv("ARCADE_TICKET_SECRET", secret);
+    vi.stubEnv("VERCEL", undefined);
+    vi.stubEnv("VERCEL_ENV", undefined);
+    const pool = vi.spyOn(store, "scoreStore").mockReturnValue(rankings.sql);
+    const lookup = vi.spyOn(photos, "xPhoto").mockResolvedValue(null);
+    const submit = (data: unknown) => POST(new Request("https://example.org/api/games/memory", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }), { params: Promise.resolve({ game: "memory" }) });
+    function validRun() {
+      const { id, seed } = issueTicket("memory", secret, Date.now() - 5000);
+      const moves = deal(seed).cards.sort((a, b) => a.value.localeCompare(b.value))
+        .map((card) => card.id.toString(16)).join("");
+      return { id, moves };
+    }
+    try {
+      const first = { ...validRun(), name: "One" };
+      expect((await submit({ ...first, social: { ...x, photo: "fake" } })).status).toBe(400);
+      expect((await submit({ ...first, id: "bad", social: x })).status).toBe(409);
+      expect((await submit({ ...first, moves: "abc", social: x })).status).toBe(422);
+      expect(await (await submit(first)).json()).toEqual({
+        accepted: true, leaders: [{ name: "ONE", score: 1000 }],
+      });
+      expect((await submit({ ...first, social: x })).status).toBe(409);
+      expect(lookup).not.toHaveBeenCalled();
+      const next = { ...validRun(), name: "Two", social: { ...x, handle: "@Player" } };
+      const result = await submit(next);
+      expect((await result.json()).leaders[1]).toEqual({ name: "TWO", score: 1000, social: x });
+      expect(lookup).toHaveBeenCalledExactlyOnceWith("player");
+    } finally {
+      pool.mockRestore();
+      lookup.mockRestore();
+      vi.unstubAllEnvs();
+    }
   });
 });

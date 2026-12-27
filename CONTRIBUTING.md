@@ -54,6 +54,23 @@ PostgreSQL database. Give the app a separate login with schema usage and only `S
 `ARCADE_DATABASE_URL` to that login's connection string and `ARCADE_TICKET_SECRET` to
 an independent random secret (at least 32 characters). Restart the dev server.
 
+**Upgrading existing rankings:** before rolling out the social form, reapply
+`db/arcade.sql` as the owner. It adds a nullable `social` column to `arcade_scores`
+without changing existing rows, keys or grants. No backfill is needed. Keep the column
+if rolling back the app. The score inside it prevents an older writer’s improvement
+from inheriting a previous run’s handle or photo. Old clients can omit `social`.
+
+Only a verified, accepted X submission can trigger a server-side request to
+[Unavatar](https://unavatar.io/docs). No key or paid plan is used. Its free quota
+is 25 requests per day per IP, shared across callers using the same egress address.
+Vercel uses [dynamic outbound IPs](https://vercel.com/docs/networking) by default.
+The local limiter and lookup cache are per instance, not a global cap or a reservation
+of 25 photos per deployment. Unavatar enforces its own limit; HTTP 429 uses a pixel
+avatar. Keep the public attribution link. A missing image or failed lookup leaves the score
+intact. The saved thumbnail is served with the board; views, Instagram submissions
+and name-only posts never trigger lookups. Test using an isolated local database
+and stub photo requests rather than sending anyone’s handle to the provider.
+
 Use a local database for development. On Neon, use a direct owner connection for setup
 and a pooled connection for the app. On Vercel, scope the pair above to Production only.
 For Preview, use a separate database and secret with `ARCADE_PREVIEW_DATABASE_URL` and

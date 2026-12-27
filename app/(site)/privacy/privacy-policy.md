@@ -15,13 +15,25 @@ the tab. Use the editor instead if you do not want the SQL echoed in the prompt.
 ## Online requests
 
 - **Arcade games.** Starting a ranked round requests a random seed and a signed ticket
-  valid for one hour. Only choosing **Post score** sends a nickname and moves for
-  verification. We don't store moves. PostgreSQL stores each game's top nine qualifying
-  nicknames, scores and achievement times until displaced. For accepted scores, a random
+  valid for one hour. Only choosing **Post score** sends your display name, moves and
+  any optional X or Instagram handle to Astraa for verification. We verify the run, not
+  your identity or ownership of the handle. Use a nickname and only your own public handle.
+  We don't store moves. PostgreSQL stores each game's top nine qualifying names, scores,
+  achievement times and any supplied handle and photo until replaced or displaced.
+  Names, scores, handles and avatars are public. For accepted scores, a random
   ticket identifier prevents repeat use; expired identifiers are cleared on the next
-  accepted submission. Nicknames are public, not accounts. Use a pseudonym.
+  accepted submission. Names are not reserved. A better score under the same name
+  replaces the previous entry, including its social details.
   The personal best stays in local storage. Leaderboard requests are rate-limited by IP
   when available.
+- **Arcade avatars.** On an accepted score with an X handle, Astraa’s server sends that
+  handle to [Unavatar](https://unavatar.io) for a public profile picture unless cached.
+  We don’t forward your IP address, name, score or moves. Unavatar may log server request
+  metadata and cache images. See its [privacy policy](https://unavatar.io/privacy).
+  Astraa caches lookups for up to a day and saves a small thumbnail with the score, so
+  later profile changes may not appear. Viewing scores never loads photos from Unavatar.
+  Instagram handles are not sent for lookup. With Instagram, no handle or no available
+  photo, your browser draws a pixel avatar instead.
 - **Currency Converter.** Your browser requests fiat rates from the Currency API via jsDelivr,
   with ExchangeRate-API as a fallback. Those requests include the base currency code; the browser
   selects the target rate from the response. For crypto, the browser sends the coin and quote

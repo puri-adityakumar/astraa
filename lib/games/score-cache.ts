@@ -3,6 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 
 import { NAME_PATTERN, TOP, type GameId, type Leader } from "./leaderboard";
+import { storedSocial } from "./social";
 import type { getCache } from "@vercel/functions";
 
 const BOARD_SECONDS = 300;
@@ -15,6 +16,7 @@ const generation = z.object({ id: z.uuid(), createdAt: z.int() });
 const board = z.array(z.object({
   name: z.string().regex(NAME_PATTERN),
   score: z.int().positive(),
+  social: storedSocial.optional(),
 })).max(TOP);
 
 type SharedCache = Pick<ReturnType<typeof getCache>, "get" | "set" | "delete" | "expireTag">;

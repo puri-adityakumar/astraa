@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS arcade_scores (
   PRIMARY KEY (game, name)
 );
 
+ALTER TABLE arcade_scores ADD COLUMN IF NOT EXISTS social jsonb;
+
 CREATE TABLE IF NOT EXISTS arcade_redemptions (
   run_id uuid PRIMARY KEY,
   expires_at timestamptz NOT NULL

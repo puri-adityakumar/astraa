@@ -5,6 +5,7 @@ import { GAME_IDS, MAX_MOVES, NAME_PATTERN } from "@/lib/games/leaderboard";
 import { verifyRun as memory } from "@/lib/games/memory/run";
 import { getLeaders, postScore, scoreStore } from "@/lib/games/score-store";
 import { verifyRun as snake } from "@/lib/games/snake/run";
+import { socialSchema } from "@/lib/games/social";
 import { verifyRun as sudoku } from "@/lib/games/sudoku/run";
 import { issueTicket, readTicket } from "@/lib/games/tickets";
 import { verifyRun as wayfinder } from "@/lib/games/wayfinder/run";
@@ -17,6 +18,7 @@ const limit = new MemoryFixedWindow(60, 60_000, 10_000);
 const submission = z.object({
   id: z.string().max(256),
   name: z.string().trim().regex(NAME_PATTERN).toUpperCase(),
+  social: socialSchema.optional(),
   moves: z.string().min(1).max(MAX_MOVES),
 }).strict();
 
@@ -71,13 +73,13 @@ async function handle(
     const data = await body(request);
     if (data === "start") return reply(issueTicket(game, secret));
     const input = submission.safeParse(data);
-    if (!input.success) return reply({ error: "Invalid run or nickname" }, 400);
-    const { name, id, moves } = input.data;
+    if (!input.success) return reply({ error: "Invalid run, name or social handle" }, 400);
+    const { name, social, id, moves } = input.data;
     const run = readTicket(game, id, secret);
     if (!run) return reply({ error: "Run expired or already posted" }, 409);
     const score = verifiers[game](run.seed, moves, run.elapsed);
     if (!score) return reply({ error: "Could not verify run" }, 422);
-    const result = await postScore(scoreStore(url), game, { name, score }, run);
+    const result = await postScore(scoreStore(url), game, { name, score, social }, run);
     return result ? reply(result) : reply({ error: "Run expired or already posted" }, 409);
   } catch {
     return reply({ error: "Leaderboard offline" }, 503);

@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight, Trophy, X } from "lucide-react";
 
 import {
-  MAX_MOVES, NAME_PATTERN, qualifies, TOP, type GameId, type Leader, type Ticket,
+  MAX_MOVES, NAME_PATTERN, normalizeHandle, PLATFORMS, qualifies, TOP,
+  type GameId, type Leader, type Platform, type Ticket,
 } from "@/lib/games/leaderboard";
+import { ArcadeAvatar } from "./arcade-avatar";
 import styles from "./arcade.module.css";
 
 async function request<T>(game: GameId, data?: unknown): Promise<T> {
@@ -14,7 +16,7 @@ async function request<T>(game: GameId, data?: unknown): Promise<T> {
       body: JSON.stringify(data),
     }),
     cache: "no-store",
-    signal: AbortSignal.timeout(data === "start" ? 1800 : 6000),
+    signal: AbortSignal.timeout(data === "start" ? 1800 : data ? 12000 : 6000),
   });
   if (!response.ok) throw new Error(`Leaderboard ${response.status}`);
   return response.json();
@@ -83,12 +85,26 @@ function Standings({ ranking }: { ranking: Ranking }) {
             return (
               <li key={i} aria-hidden={!player}>
                 <span>#{i + 1}</span>
-                <strong>{player?.name ?? "—"}</strong>
+                {player && <ArcadeAvatar player={player} />}
+                <span className={styles.player}>
+                  <strong>{player?.name ?? "—"}</strong>
+                  {player?.social && (
+                    <small>
+                      {player.social.platform === "x" ? "X" : "IG"} @{player.social.handle}
+                    </small>
+                  )}
+                </span>
                 <b>{player?.score}</b>
               </li>
             );
           })}
         </ol>
+      )}
+      {leaders?.some((player) => player.social?.photo) && (
+        <a href="https://unavatar.io" target="_blank" rel="noopener noreferrer"
+          className={styles.credit}>
+          X photos by Unavatar
+        </a>
       )}
     </>
   );
@@ -118,9 +134,9 @@ export function TopNine({ ranking, pause, score, best }: {
         <Trophy size={18} aria-hidden />
         <strong className={styles.expanded}>Global top 9</strong>
         <span className={styles.leader}>
-          {first
-            ? <><b>#1</b> <strong>{first.name}</strong> {first.score}</>
-            : <strong>{offline ? "Offline" : "Top 9"}</strong>}
+          {first ? (
+            <><b>#1</b><ArcadeAvatar player={first} /><strong>{first.name}</strong>{first.score}</>
+          ) : <strong>{offline ? "Offline" : "Top 9"}</strong>}
         </span>
         <ChevronRight size={16} aria-hidden />
       </button>
@@ -134,7 +150,7 @@ export function TopNine({ ranking, pause, score, best }: {
             onClick={() => dialog.current?.close()}><X size={20} /></button>
         </div>
         <Standings ranking={ranking} />
-        <p>Best score per nickname. Names are public and not reserved.</p>
+        <p>Best score per name. Names and social handles are public and unverified.</p>
       </dialog>
     </aside>
   );
@@ -148,8 +164,11 @@ export function PostScore({ ticket, moves, ranking, score }: {
 }) {
   const [status, setStatus] = useState("");
   const [sending, setSending] = useState(false);
-  const [posted, setPosted] = useState(false);
+  const [posted, setPosted] = useState<Leader | "miss" | null>(null);
+  const [platform, setPlatform] = useState<Platform>("x");
+  const [handle, setHandle] = useState("");
   const nickname = useRef<HTMLInputElement>(null);
+  const socialInput = useRef<HTMLInputElement>(null);
   if (!ticket?.id || !moves || moves.length > MAX_MOVES) {
     return <p>Practice run · not eligible for ranking</p>;
   }
@@ -158,47 +177,91 @@ export function PostScore({ ticket, moves, ranking, score }: {
   }
 
   return (
-    <form onSubmit={async (event) => {
-      event.preventDefault();
-      if (sending || posted) return;
-      const name = String(new FormData(event.currentTarget).get("name")).trim().toUpperCase();
-      if (!NAME_PATTERN.test(name)) {
-        setStatus("Use 1–12 letters (A–Z), digits or underscores.");
-        return;
-      }
-      setSending(true);
-      try {
-        const { leaders, accepted } = await request<{ leaders: Leader[]; accepted: boolean }>(
-          ranking.game, { name, id: ticket.id, moves },
-        );
-        ranking.update(leaders);
-        if (accepted) {
-          const index = leaders.findIndex((item) => item.name === name);
-          setStatus(`${name} ranks #${index + 1}`);
-          setPosted(true);
-        } else if (qualifies(leaders, score)) {
-          setStatus("That name has an equal or better score. Try another nickname.");
-          nickname.current?.select();
-        } else {
-          setStatus("Outside the top 9 this time.");
-          setPosted(true);
+    <>
+      <form id="arcade-post" className={styles.submission} onSubmit={async (event) => {
+        event.preventDefault();
+        if (sending || posted) return;
+        const name = String(new FormData(event.currentTarget).get("name")).trim();
+        if (!NAME_PATTERN.test(name)) {
+          setStatus("Use 1–12 letters (A–Z), digits or underscores.");
+          nickname.current?.focus();
+          return;
         }
-      } catch {
-        setStatus("Couldn’t post. Runs expire after one hour.");
-      } finally {
-        setSending(false);
-      }
-    }}>
+        const normalized = normalizeHandle(platform, handle);
+        if (handle.trim() && !normalized) {
+          setStatus(platform === "x"
+            ? "Use 1–15 letters, digits or underscores for X."
+            : "Use 1–30 letters, digits, underscores or single dots between characters.");
+          socialInput.current?.focus();
+          return;
+        }
+        setSending(true);
+        try {
+          const { leaders, accepted } = await request<{ leaders: Leader[]; accepted: boolean }>(
+            ranking.game, {
+              name, id: ticket.id, moves,
+              social: normalized ? { platform, handle: normalized } : undefined,
+            },
+          );
+          ranking.update(leaders);
+          if (accepted) {
+            const index = leaders.findIndex((item) => item.name === name.toUpperCase());
+            setStatus(`${name.toUpperCase()} ranks #${index + 1}`);
+            setPosted(leaders[index] ?? "miss");
+          } else if (qualifies(leaders, score)) {
+            setStatus("That name has an equal or better score. Try another name.");
+            nickname.current?.select();
+          } else {
+            setStatus("Outside the top 9 this time.");
+            setPosted("miss");
+          }
+        } catch {
+          setStatus("Couldn’t post. Runs expire after one hour.");
+        } finally {
+          setSending(false);
+        }
+      }}>
+        {!posted && (
+          <>
+            <label htmlFor="arcade-name">Name <span>Public nickname</span></label>
+            <input id="arcade-name" ref={nickname} name="name" maxLength={12} required
+              autoComplete="off" placeholder="Your name" spellCheck={false} readOnly={sending}
+              onChange={() => setStatus("")} />
+            <label htmlFor="arcade-social">Social <span>Optional</span></label>
+            <div className={styles.social}>
+              <div role="radiogroup" aria-label="Social platform">
+                {PLATFORMS.map((option) => (
+                  <label key={option}>
+                    <input type="radio" name="platform" value={option}
+                      aria-label={option === "x" ? "X" : "Instagram"}
+                      checked={platform === option} disabled={sending}
+                      onChange={() => { setPlatform(option); setStatus(""); }} />
+                    {option === "x" ? "X" : "IG"}
+                  </label>
+                ))}
+              </div>
+              <input id="arcade-social" ref={socialInput} name="handle" placeholder="@handle"
+                autoComplete="off" autoCapitalize="none" spellCheck={false} readOnly={sending}
+                aria-describedby="social-note" value={handle} maxLength={64}
+                onChange={(event) => { setHandle(event.target.value); setStatus(""); }} />
+            </div>
+            <p id="social-note" aria-live="polite">
+              {platform === "x"
+                ? "With X, we send your handle to Unavatar. Your handle and photo are public."
+                : "Your Instagram handle will be public. We’ll use a pixel avatar, not your photo."}
+            </p>
+          </>
+        )}
+        <p role="status">
+          {posted && posted !== "miss" && <ArcadeAvatar player={posted} />}
+          {status}
+        </p>
+      </form>
       {!posted && (
-        <div className="flex gap-2">
-          <input ref={nickname} name="name" maxLength={12} placeholder="Nickname" required
-            aria-label="Public nickname" autoComplete="off" spellCheck={false} />
-          <button className={styles.secondary} disabled={sending}>
-            {sending ? "Posting…" : "Post score"}
-          </button>
-        </div>
+        <button form="arcade-post" className={styles.secondary} disabled={sending}>
+          {sending ? "Posting…" : "Post score"}
+        </button>
       )}
-      <p role="status">{status || "Public nickname · best score per name"}</p>
-    </form>
+    </>
   );
 }
