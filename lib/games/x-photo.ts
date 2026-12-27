@@ -4,7 +4,7 @@ import { MAX_PHOTO_LENGTH } from "./social";
 
 const MAX_BYTES = 512 * 1024;
 const DAY = 86_400_000;
-const limit = new MemoryFixedWindow(25, DAY, 1);
+const instanceLimit = new MemoryFixedWindow(25, DAY, 1);
 const photos = new Map<string, { until: number; value: Promise<string | null> }>();
 
 async function download(handle: string): Promise<string | null> {
@@ -59,7 +59,7 @@ export async function xPhoto(input: string): Promise<string | null> {
   }
   const hit = photos.get(handle);
   if (hit) return hit.value;
-  if (!limit.check("unavatar")) return null;
+  if (!instanceLimit.check("unavatar")) return null;
   const entry = { until: now + DAY, value: download(handle).catch(() => null) };
   photos.set(handle, entry);
   const photo = await entry.value;

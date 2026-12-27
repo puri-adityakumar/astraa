@@ -63,7 +63,10 @@ from inheriting a previous run’s handle or photo. Old clients can omit `social
 Only a verified, accepted X submission can trigger a server-side request to
 [Unavatar](https://unavatar.io/docs). No key or paid plan is used. Its free quota
 is 25 requests per day per IP, shared across callers using the same egress address.
-Keep the public attribution link. A missing image or failed lookup leaves the score
+Vercel uses [dynamic outbound IPs](https://vercel.com/docs/networking) by default.
+The local limiter and lookup cache are per instance, not a global cap or a reservation
+of 25 photos per deployment. Unavatar enforces its own limit; HTTP 429 uses a pixel
+avatar. Keep the public attribution link. A missing image or failed lookup leaves the score
 intact. The saved thumbnail is served with the board; views, Instagram submissions
 and name-only posts never trigger lookups. Test using an isolated local database
 and stub photo requests rather than sending anyone’s handle to the provider.

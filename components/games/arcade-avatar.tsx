@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 
 import styles from "./arcade.module.css";
 import type { Leader } from "@/lib/games/leaderboard";
@@ -42,7 +42,7 @@ const pets = [
 ];
 const skies = ["#414c97", "#247561", "#7b3060", "#7845b2", "#22659b", "#95433a"];
 
-export function ArcadeAvatar({ player }: { player: Leader }) {
+export function ArcadeAvatar({ player }: { player: Leader }): ReactElement {
   const [failed, setFailed] = useState<string>();
   const photo = player.social?.platform === "x" && player.social.photo;
   if (photo && failed !== photo) {
