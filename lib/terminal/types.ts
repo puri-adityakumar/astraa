@@ -8,17 +8,20 @@ import type { TermTheme } from "./cookies";
 
 /** Folder slug under /tools — the routing gate lives in lib/terminal/slugs.ts. */
 export type ToolSlug = TerminalToolSlug | (typeof WEB_ONLY_TOOLS)[number]["slug"];
-export type CommandOnlySlug = "calculator" | "password";
+export type CommandOnlySlug = "calculator" | "password" | "epoch";
 export type PanelSlug = Exclude<TerminalToolSlug, CommandOnlySlug>;
 
 export function isCommandOnly(slug: ToolSlug | null): slug is CommandOnlySlug {
-  return slug === "calculator" || slug === "password";
+  return slug === "calculator" || slug === "password" || slug === "epoch";
 }
 
 /** One renderable chunk of command output. */
 export type OutputBlock =
   | { type: "text"; text: string }
-  | { type: "kv"; entries: { key: string; value: string; href?: `https://${string}` }[] }
+  | {
+      type: "kv";
+      entries: { key: string; value: string; href?: `https://${string}`; copyText?: string }[];
+    }
   | { type: "code"; code: string; language?: string }
   | { type: "error"; text: string }
   | { type: "secret"; secret: string }

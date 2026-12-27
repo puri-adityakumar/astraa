@@ -1,5 +1,7 @@
 import { Key, Hash, Type, DollarSign, Music, Image as ImageIcon, Ruler, Calculator, Code, FileJson, Database, Terminal, Binary, FileText, type LucideIcon } from "lucide-react"
 
+import { epochTool } from "./epoch/tool";
+
 export type ToolCategory = {
   name: string
   items: Tool[]
@@ -30,6 +32,7 @@ export const toolCategories: ToolCategory[] = [
         path: '/tools/hash',
         icon: Hash
       },
+      epochTool,
       {
         name: 'Lorem Ipsum Generator',
         description: 'Generate lorem ipsum placeholder text locally',

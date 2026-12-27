@@ -28,6 +28,16 @@
       <circle cx="13.5" cy="30.5" r="3.6" fill="#fff9d5"/>
     </g>
   </symbol>
+  <symbol id="epoch" viewBox="0 0 72 64">
+    <g transform="rotate(-10 36 32)">
+      <circle cx="38" cy="34" r="25" fill="#4163c9"/>
+      <circle cx="35" cy="30" r="25" fill="#ffda4b"/>
+      <circle cx="35" cy="30" r="19" fill="#f4f6ff"/>
+      <path d="M35 12v3m0 30v3m-18-18h3m30 0h3"/>
+      <path d="M35 20v10l11 6" stroke-width="3.5"/>
+      <circle cx="35" cy="30" r="2.5" fill="#87aaff"/>
+    </g>
+  </symbol>
   <symbol id="calculator" viewBox="0 0 72 64">
     <g transform="rotate(-11 36 32)">
       <rect x="15" y="8" width="42" height="52" rx="5" fill="#192976"/>

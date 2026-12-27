@@ -15,6 +15,7 @@ export const TERMINAL_TOOL_SLUGS = [
   "currency",
   "text",
   "sql",
+  "epoch",
 ] as const;
 
 export const WEB_ONLY_TOOLS = [

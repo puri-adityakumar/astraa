@@ -29,7 +29,7 @@ export function ToolsSection() {
         solid
       />
       <div data-tile-floor className="mt-8 border-t border-border sm:mt-10" />
-      <ul className="grid grid-cols-3 gap-x-3 gap-y-10 pt-14 sm:grid-cols-5 lg:grid-cols-7">
+      <ul className="grid grid-cols-3 gap-x-3 gap-y-10 pt-14 sm:grid-cols-5">
         {tiles.map(({ name, path, note }, index) => {
           const { drop, size, tilt } = SCATTER[(index + Math.floor(index / 7) * 3) % 7]!;
           return (
