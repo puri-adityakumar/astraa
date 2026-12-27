@@ -4,6 +4,8 @@ import postgres from "postgres";
 
 import { qualifies, TOP, type GameId, type Leader } from "./leaderboard";
 import { ScoreCache } from "./score-cache";
+import { storedSocial } from "./social";
+import { xPhoto } from "./x-photo";
 
 let pool: postgres.Sql | undefined;
 const caches = new WeakMap<postgres.Sql, ScoreCache>();
@@ -14,7 +16,7 @@ function cacheFor(sql: postgres.Sql): ScoreCache {
   const { host, port, database } = sql.options;
   const scope = createHash("sha256").update(JSON.stringify([host, port, database])).digest("hex");
   const cache = new ScoreCache(
-    `arcade:v1:${process.env.VERCEL_ENV}:${scope}`,
+    `arcade:v2:${process.env.VERCEL_ENV}:${scope}`,
     process.env.VERCEL === "1" ? getCache({ keyHashFunction: (key) => key }) : undefined,
   );
   caches.set(sql, cache);
@@ -42,11 +44,17 @@ export function scoreStore(url: string): postgres.Sql {
 async function standings(
   sql: postgres.Sql | postgres.TransactionSql, game: GameId,
 ): Promise<Leader[]> {
-  return sql<Leader[]>`
-    SELECT name, score FROM arcade_scores
+  const rows = await sql<{ name: string; score: number; social: unknown }[]>`
+    SELECT name, score, CASE WHEN social->>'score' = score::text THEN social - 'score' END AS social
+    FROM arcade_scores
     WHERE game = ${game}
     ORDER BY score DESC, achieved_at, name LIMIT ${TOP}
   `;
+  return rows.map(({ name, score, social }) => {
+    if (!social) return { name, score };
+    const profile = storedSocial.safeParse(social);
+    return profile.success ? { name, score, social: profile.data } : { name, score };
+  });
 }
 
 export async function getLeaders(sql: postgres.Sql, game: GameId): Promise<Leader[]> {
@@ -61,7 +69,7 @@ export async function postScore(
     const leaders = await standings(tx, game);
     const used = await tx`SELECT 1 FROM arcade_redemptions WHERE run_id = ${run.uuid}`;
     if (used.length || run.expires.getTime() <= Date.now()) return null;
-    const { name, score } = entry;
+    const { name, score, social } = entry;
     if (!qualifies(leaders, score, name)) return { leaders, accepted: false };
 
     await tx`DELETE FROM arcade_redemptions WHERE expires_at <= NOW()`;
@@ -73,13 +81,28 @@ export async function postScore(
       await tx`DELETE FROM arcade_scores WHERE game = ${game} AND name = ${last.name}`;
     }
     await tx`
-      INSERT INTO arcade_scores (game, name, score)
-      VALUES (${game}, ${name}, ${score})
+      INSERT INTO arcade_scores (game, name, score, social)
+      VALUES (${game}, ${name}, ${score}, ${social
+        ? tx.json({ platform: social.platform, handle: social.handle, score }) : null})
       ON CONFLICT (game, name) DO UPDATE
-      SET score = EXCLUDED.score, achieved_at = EXCLUDED.achieved_at
+      SET score = EXCLUDED.score, achieved_at = EXCLUDED.achieved_at, social = EXCLUDED.social
     `;
     return { leaders: await standings(tx, game), accepted: true };
   });
-  if (result?.accepted) await cacheFor(sql).invalidate(game);
+  if (result?.accepted) {
+    const posted = result.leaders.find((leader) => leader.name === entry.name);
+    if (posted?.social?.platform === "x") {
+      const photo = await xPhoto(posted.social.handle);
+      if (photo) {
+        const saved = await sql`
+          UPDATE arcade_scores SET social = social || jsonb_build_object('photo', ${photo}::text)
+          WHERE game = ${game} AND name = ${posted.name} AND score = ${posted.score}
+            AND social->>'platform' = 'x' AND social->>'handle' = ${posted.social.handle}
+        `.catch(() => null);
+        if (saved?.count) posted.social.photo = photo;
+      }
+    }
+    await cacheFor(sql).invalidate(game);
+  }
   return result;
 }

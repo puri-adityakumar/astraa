@@ -16,6 +16,20 @@ afterEach(() => {
 });
 
 describe("Arcade read cache", () => {
+  it("preserves score-specific handles and thumbnails across workers", async () => {
+    const namespace = randomUUID();
+    const entries = [
+      { name: "X", score: 3, social: { platform: "x", handle: "sample", photo: "YWJj" } },
+      { name: "IG", score: 2, social: { platform: "instagram", handle: "my.game" } },
+      { name: "OLD", score: 1 },
+    ] as const;
+    const query = vi.fn(async () => [...entries]);
+    const worker = () => new ScoreCache(namespace, getCache());
+    expect(await worker().read("snake", query)).toEqual(entries);
+    expect(await worker().read("snake", query)).toEqual(entries);
+    expect(query).toHaveBeenCalledOnce();
+  });
+
   it("shares empty boards and collapses concurrent cold reads", async () => {
     const namespace = randomUUID();
     const query = vi.fn(async () => []);
