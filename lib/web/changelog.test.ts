@@ -113,8 +113,8 @@ describe("parseChangelog", () => {
     expect(releases.length).toBeGreaterThanOrEqual(8);
 
     const latest = latestReleasedVersion(releases);
-    expect(latest?.version).toBe("2.0.1");
-    expect(latest?.date).toBe("2026-12-26");
+    expect(latest?.version).toBe("2.1.0");
+    expect(latest?.date).toBe("2026-12-27");
 
     for (const release of releases) {
       expect(release.sections.length).toBeGreaterThan(0);
@@ -212,9 +212,13 @@ describe("ChangelogPage", () => {
     const html = renderToStaticMarkup(createElement(ChangelogPage));
     expect(html).toContain("<h1");
     expect(html).toContain("Changelog");
-    expect(html).toContain("Latest release: v2.0.1");
-    expect(html).toContain("estimated visitor total since tracking began");
+    expect(html).toContain("Latest release: v2.1.0");
+    expect(html).toContain("six Arcade leaderboards");
+    expect(html).toContain("A public X or Instagram handle is optional");
+    expect(html).toContain("custom pixel characters");
+    expect(html).not.toContain("estimated visitor total since tracking began");
     expect(html).toContain("Version 2");
+    expect(html).toContain('href="#v2-1-0"');
     expect(html).toContain('href="#v2-0-1"');
     expect(html).toContain('href="#v2-0-0"');
     expect(html).toContain("Version 1");
