@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-27
+
+### Added
+
+- Post a qualifying score on any of the six Arcade leaderboards with a public nickname
+  in the Name field. A public X or Instagram handle is optional. No login required.
+- X profile photos appear when available. Instagram entries, older scores and other
+  scores without a photo get custom pixel characters.
+
 ## [2.0.1] - 2026-12-26
 
 ### Fixed
