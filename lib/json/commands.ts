@@ -16,6 +16,7 @@ export type JsonCommandName =
   | "upload"
   | "tree"
   | "text"
+  | "compare"
   | "gen"
   | "conv"
   | "panes"
@@ -51,6 +52,7 @@ export const JSON_COMMANDS: readonly JsonCommandSpec[] = [
   { name: "upload", aliases: ["open"], usage: "upload", summary: "load a .json file" },
   { name: "tree", aliases: [], usage: "tree", summary: "show the tree view" },
   { name: "text", aliases: [], usage: "text", summary: "show the text view" },
+  { name: "compare", aliases: [], usage: "compare", summary: "compare with another JSON document" },
   { name: "gen", aliases: ["generate"], usage: "gen ts|zod|json-schema", summary: "generate types" },
   { name: "conv", aliases: ["convert"], usage: "conv yaml|csv|md", summary: "convert the document" },
   { name: "panes", aliases: [], usage: "panes", summary: "toggle the tree pane" },

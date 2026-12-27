@@ -101,8 +101,7 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
       const result = await repair(text);
       if (useJsonEditor.getState().text !== text) return;
       if (result.ok) {
-        setText(result.text);
-        setLastMessage("repaired");
+        if (setText(result.text)) setLastMessage("repaired");
       } else {
         toast({
           title: "Could not repair",
@@ -173,8 +172,7 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
         }
         try {
           const content = await readFileAsText(file);
-          setText(content, "file");
-          setLastMessage(`loaded ${file.name}`);
+          if (setText(content, "file")) setLastMessage(`loaded ${file.name}`);
         } catch (e) {
           logError(e, { context: "json-editor/upload" });
           toast({ title: "Upload failed", variant: "destructive" });
@@ -270,10 +268,9 @@ export function useJsonActions(panesUnavailable: string | null): JsonActions {
           setLastMessage("upload: choose a JSON file");
           return null;
         case "tree":
-          setView("tree");
-          return null;
         case "text":
-          setView("text");
+        case "compare":
+          setView(name);
           return null;
         case "gen": {
           const arg = args[0];
@@ -381,6 +378,10 @@ export function useJsonShortcuts(actions: {
       const mod = e.metaKey || e.ctrlKey;
       if (!mod || e.shiftKey || e.altKey) return;
       const key = e.key.toLowerCase();
+      if (useJsonEditor.getState().view === "compare") {
+        if (key === "s" || key === "m" || key === "k") e.preventDefault();
+        return;
+      }
       if (key === "s") {
         e.preventDefault();
         format();

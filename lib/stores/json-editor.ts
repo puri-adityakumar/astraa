@@ -31,7 +31,7 @@ export type JsonEditorState = {
 };
 
 type Actions = {
-  setText: (text: string, source?: "file") => void;
+  setText: (text: string, source?: "file") => boolean;
   setView: (view: View) => void;
   setIndent: (indent: IndentOption) => void;
   setSortKeys: (on: boolean) => void;
@@ -118,9 +118,11 @@ export const useJsonEditor = create<JsonEditorStore>()(
       parsedText: null,
       setText: (text, source) => {
         const state = get();
+        if (state.view === "compare") return false;
         if (!state.draftReady || text !== state.text || source === "file") {
           set({ ...replaceText(state, text), draftReady: true });
         }
+        return true;
       },
       setView: (view) => set({ view }),
       setIndent: (indent) => set({ indent }),
