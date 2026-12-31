@@ -30,6 +30,7 @@ export const cryptocurrencies = [
   // Other notable cryptocurrencies
   { id: 'litecoin', symbol: 'LTC', name: 'Litecoin' },
   { id: 'monero', symbol: 'XMR', name: 'Monero' },
+  { id: "nano", symbol: "XNO", name: "Nano" },
   { id: 'cosmos', symbol: 'ATOM', name: 'Cosmos' },
   { id: 'near', symbol: 'NEAR', name: 'NEAR Protocol' },
   { id: 'fantom', symbol: 'FTM', name: 'Fantom' }

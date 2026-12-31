@@ -13,6 +13,12 @@ describe("resolveCryptoPricePair", () => {
     );
   });
 
+  it("accepts Nano (XNO) by its CoinGecko id", () => {
+    expect(resolveCryptoPricePair(params("crypto=nano&currency=USD"))).toEqual(
+      { cryptoId: "nano", currency: "USD" },
+    );
+  });
+
   it("rejects a crypto id outside the catalog", () => {
     expect(
       resolveCryptoPricePair(params("crypto=not-a-coin&currency=USD")),

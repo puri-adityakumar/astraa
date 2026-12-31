@@ -92,6 +92,22 @@ describe("runCurrency (injected fetcher)", () => {
     expect(fetchRate).not.toHaveBeenCalled();
   });
 
+  it("recognises XNO as a crypto code in both directions without fetching", async () => {
+    await expect(run("1 xno to usd")).resolves.toEqual({
+      type: "answer",
+      output: [{
+        type: "error",
+        text:
+          "For crypto-to-fiat, run /currency --open, select Cryptocurrency, then set XNO and USD.",
+      }],
+    });
+    await expect(run("100 usd to xno")).resolves.toMatchObject({
+      type: "answer",
+      output: [{ type: "error", text: expect.stringContaining("only quotes crypto into fiat") }],
+    });
+    expect(fetchRate).not.toHaveBeenCalled();
+  });
+
   it.each(["100 usd to eth", "1 btc to eth"])("explains the supported direction for %j", async (input) => {
     await expect(run(input)).resolves.toMatchObject({
       type: "answer",
