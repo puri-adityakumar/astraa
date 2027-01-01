@@ -97,6 +97,15 @@
       <path d="M49 21h7v10h5L52 41l-9-10h6Z" fill="#ffda4b"/>
     </g>
   </symbol>
+  <symbol id="latex" viewBox="0 0 72 64">
+    <g transform="rotate(-8 36 32)">
+      <path d="M12 9h40l7 9v40H12Z" fill="#4163c9"/>
+      <path d="M17 5h32l13 13v36H17Z" fill="#f4f6ff"/>
+      <path d="M49 5v13h13" fill="#87aaff"/>
+      <path d="M43 24v-8H24l10 13-10 13h20v-8h-4v3h-7l7-8-7-8h6v3Z" fill="#ffda4b"/>
+      <path d="M25 48h28m-5-20h8m-8 6h8"/>
+    </g>
+  </symbol>
   <symbol id="snippet-generator" viewBox="0 0 72 64">
     <g transform="rotate(7 36 32)">
       <rect x="7" y="13" width="58" height="46" rx="5" fill="#4163c9"/>

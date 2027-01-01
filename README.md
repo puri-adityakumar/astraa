@@ -34,7 +34,7 @@ Open [localhost:3000](http://localhost:3000). No API keys needed to get started.
       <source media="(max-width: 600px)" srcset="public/assets/readme-features-mobile.png">
       <img src="public/assets/readme-features.png" width="100%"
         alt="Explore Astraa. Code: JSON, Regex, SQL, Base64 and Hash.
-        Create: Image Resizer, Snippets, Markdown and Lorem Ipsum.
+        Create: Image Resizer, Snippets, Markdown, LaTeX and Lorem Ipsum.
         Everyday: Calculator, Units, Currency, Passwords and Lofi Focus Studio.
         Arcade: Snake, Dino Jump, Wayfinder, Memory, Sudoku and Word Search.">
     </picture>
@@ -65,6 +65,22 @@ in the five-minute break.
   rankings. Games work without a database in practice mode.
 - **Keep your work:** some editors save drafts in your browser. Export your work before
   clearing site data. See [privacy notes](app/%28site%29/privacy/privacy-policy.md).
+
+### Local LaTeX
+
+Open `/tools/latex` in Web. Start with the physics notes, or use **File** to open a UTF-8
+`.tex` file, a blank document or a résumé. Type to recompile or press Ctrl/⌘ + Enter.
+Download PDF saves the compiled bytes, including the last good preview if marked out of date.
+One draft with its local images is saved in this browser; **File → Clear draft** removes it.
+Keep the originals: downloading source saves only the `.tex` file.
+
+The editor loads a standalone pdfTeX worker and a 5.5 MiB starter only on this route.
+Use `article`, `book` or `letter`, Computer Modern and AMS symbols with `amsmath`, `amssymb`,
+`graphicx`, `geometry`, `booktabs`, `xcolor`, `float` and `fancyhdr`. Missing packages are not
+fetched. Source is limited to 256 KiB; up to 12 local PNG/JPEG images (5 MiB total, 12 MP each),
+15 seconds per compilation and 16 MiB per PDF. No shell, project imports or cloud fallback.
+On HTTPS or localhost in production, wait for **Ready offline** before disconnecting.
+Offline reload depends on browser storage. See [runtime licenses and sources](public/tools/latex/NOTICE.txt).
 
 [![Contribute](public/assets/readme-contribute.png)](CONTRIBUTING.md)
 

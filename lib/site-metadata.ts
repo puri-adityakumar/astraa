@@ -158,6 +158,15 @@ export const jsonMetadata: Metadata = createPageMetadata({
   openGraphDescription: "Edit, format, convert and generate types from JSON. 100% local, up to 50 MB.",
 });
 
+export const latexMetadata: Metadata = createPageMetadata({
+  path: "/tools/latex",
+  title: "LaTeX Editor",
+  description:
+    "Write LaTeX, preview the compiled PDF and download it locally. Start from a template " +
+    "or open a .tex file. No uploads or sign-in.",
+  keywords: ["latex editor", "latex to pdf", "offline latex", "pdflatex"],
+});
+
 export const markdownMetadata: Metadata = createPageMetadata({
   path: "/tools/markdown",
   title: "Markdown Editor",
@@ -308,7 +317,7 @@ export const unitsMetadata: Metadata = createPageMetadata({
     "Convert length, weight, temperature, and more. Free online unit conversion tool.",
 });
 
-/** Tool metadata keyed by the public /tools/<slug> folder name (14 slugs). */
+/** Tool metadata keyed by the public /tools/<slug> folder name. */
 export const toolMetadataBySlug: Record<string, Metadata> = {
   "base64": base64Metadata,
   "calculator": calculatorMetadata,
@@ -316,6 +325,7 @@ export const toolMetadataBySlug: Record<string, Metadata> = {
   "hash": hashMetadata,
   "image": imageMetadata,
   "json": jsonMetadata,
+  "latex": latexMetadata,
   "markdown": markdownMetadata,
   "music": musicMetadata,
   "password": passwordMetadata,

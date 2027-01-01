@@ -1,4 +1,4 @@
-import { Key, Hash, Type, DollarSign, Music, Image as ImageIcon, Ruler, Calculator, Code, FileJson, Database, Terminal, Binary, FileText, type LucideIcon } from "lucide-react"
+import { Key, Hash, Type, DollarSign, Music, Image as ImageIcon, Ruler, Calculator, Code, FileJson, Database, Terminal, Binary, FileText, Sigma, type LucideIcon } from "lucide-react"
 
 export type ToolCategory = {
   name: string
@@ -65,6 +65,12 @@ export const toolCategories: ToolCategory[] = [
         description: 'Drop a markdown file to view, edit, and export',
         path: '/tools/markdown',
         icon: FileText
+      },
+      {
+        name: "LaTeX Editor",
+        description: "Write LaTeX and compile a PDF on your device",
+        path: "/tools/latex",
+        icon: Sigma,
       },
       {
         name: "Lofi Focus Studio",

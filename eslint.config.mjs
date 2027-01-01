@@ -5,5 +5,5 @@ export default [
   ...nextConfig,
   ...coreWebVitals,
   {
-    ignores: ["**/*.test.ts", "**/.next/**", "node_modules/**"],
+    ignores: ["**/*.test.ts", "**/.next/**", "node_modules/**", "public/tools/latex/runtime/**"],
   },];

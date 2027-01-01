@@ -24,6 +24,7 @@ const TOOL_NOTES: Record<string, { name: string; note: string }> = {
   "/tools/units": { name: "Units", note: "10 km = 6.21 mi" },
   "/tools/calculator": { name: "Calculator", note: "2 + 2 = 4" },
   "/tools/markdown": { name: "Markdown", note: "drop in a .md" },
+  "/tools/latex": { name: "LaTeX", note: "from .tex to PDF" },
   "/tools/music": { name: "Lofi Studio", note: "timer + beats" },
   "/tools/base64": { name: "Base64", note: "aGVsbG8=" },
   "/tools/snippet-generator": { name: "Snippets", note: "code, dressed up" },

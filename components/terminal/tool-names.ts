@@ -30,6 +30,7 @@ const SHORT_NAMES: Record<ToolSlug, string> = {
   text: "Lorem",
   image: "Image",
   markdown: "Markdown",
+  latex: "LaTeX",
   "snippet-generator": "Snippet",
   music: "Lofi",
   sql: "SQL",

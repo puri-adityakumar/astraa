@@ -170,7 +170,7 @@ describe("Terminal and Web availability", () => {
       type: "list",
       items: [
         "Arcade", "Image Resizer", "Code Snippet Generator", "Markdown Viewer",
-        "Music (Lofi Focus Studio)",
+        "LaTeX Editor", "Music (Lofi Focus Studio)",
       ],
     });
     const keys = result.output.flatMap((block) =>
@@ -181,7 +181,7 @@ describe("Terminal and Web availability", () => {
 
   it.each([
     "arcade", "games", "image", "img", "snippet", "snippets", "snippet-generator",
-    "markdown", "md", "music", "lofi",
+    "markdown", "md", "latex", "music", "lofi",
   ])("gives Web guidance for %s without offering it in autocomplete", async (name) => {
     expect(resolveCommand(name)).toBeUndefined();
     expect(promptSuggestions(`/${name}`)).toEqual([]);
