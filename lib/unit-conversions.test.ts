@@ -76,6 +76,23 @@ describe("convertUnit", () => {
     expect(convertUnit(1000, byte, kb, "Bits & Bytes")).toBeCloseTo(1);
   });
 
+  it.each([
+    ["KiB", 1024],
+    ["MiB", 1048576],
+    ["GiB", 1073741824],
+    ["TiB", 1099511627776],
+    ["KB", 1000],
+    ["MB", 1000000],
+    ["GB", 1000000000],
+    ["TB", 1000000000000],
+  ])("converts %s to and from the exact byte count %d", (symbol, count) => {
+    const category = unitCategories.find((c) => c.name === "Bits & Bytes")!;
+    const unit = category.units.find((u) => u.symbol === symbol)!;
+    const byte = category.units.find((u) => u.symbol === "B")!;
+    expect(convertUnit(1, unit, byte, category.name)).toBe(count);
+    expect(convertUnit(count, byte, unit, category.name)).toBe(1);
+  });
+
   it.each(unitCategories)("round-trips every unit pair in $name", ({ name, units }) => {
     for (const from of units) {
       for (const to of units) {
