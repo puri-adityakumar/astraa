@@ -87,6 +87,20 @@ describe("units command", () => {
     expect(await answerText("2 lb to oz")).toBe("2 lb = 32 oz");
   });
 
+  it.each([
+    ["KiB", 1024],
+    ["MiB", 1048576],
+    ["GiB", 1073741824],
+    ["TiB", 1099511627776],
+    ["KB", 1000],
+    ["MB", 1000000],
+    ["GB", 1000000000],
+    ["TB", 1000000000000],
+  ])("reports exact %s byte counts in both directions", async (symbol, count) => {
+    expect(await answerText(`1 ${symbol} to B`)).toBe(`1 ${symbol} = ${count} B`);
+    expect(await answerText(`${count} B to ${symbol}`)).toBe(`${count} B = 1 ${symbol}`);
+  });
+
   it("answers a same-unit request", async () => {
     expect(await answerText("3 km to km")).toBe("3 km = 3 km");
   });

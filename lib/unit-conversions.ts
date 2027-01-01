@@ -42,13 +42,13 @@ export const unitCategories: UnitCategory[] = [
       { name: "Kibibyte", symbol: "KiB", ratio: 8192 },
       { name: "Megabit", symbol: "Mb", ratio: 1e6 },
       { name: "Megabyte", symbol: "MB", ratio: 8e6 },
-      { name: "Mebibyte", symbol: "MiB", ratio: 8.389e6 },
+      { name: "Mebibyte", symbol: "MiB", ratio: 8 * 1024 ** 2 },
       { name: "Gigabit", symbol: "Gb", ratio: 1e9 },
       { name: "Gigabyte", symbol: "GB", ratio: 8e9 },
-      { name: "Gibibyte", symbol: "GiB", ratio: 8.59e9 },
+      { name: "Gibibyte", symbol: "GiB", ratio: 8 * 1024 ** 3 },
       { name: "Terabit", symbol: "Tb", ratio: 1e12 },
       { name: "Terabyte", symbol: "TB", ratio: 8e12 },
-      { name: "Tebibyte", symbol: "TiB", ratio: 8.796e12 }
+      { name: "Tebibyte", symbol: "TiB", ratio: 8 * 1024 ** 4 }
     ]
   },
   {
