@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from "react";
 import { Upload } from "lucide-react";
 import { logError } from "@/lib/error-handler";
 import {
@@ -9,15 +9,20 @@ import {
   downloadImage,
   editDimensions,
   encodeImage,
+  encodeToLimit,
   isImageClipboardSupported,
   MAX_IMAGE_EDGE,
   MAX_IMAGE_PIXELS,
+  UnsupportedImageFormat,
   validateDimensions,
 } from "@/lib/image/image-utils";
+import { formatFileSize, parseLimitBytes, type FileSizeLimit } from "@/lib/image/size-limit";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
+import { ToolWorkspaceHeading } from "@/components/ui/tool-workspace-heading";
 import { ImageControls, type ExportStatus } from "./image-controls";
 import { ImagePreview } from "./image-preview";
+import { SizeLimitControl, type LimitResult } from "./size-limit-control";
 import type { ImageDimensions, ImageOptions } from "@/lib/image/types";
 
 export type ImageResizerVariant = "page" | "panel";
@@ -42,7 +47,7 @@ const COPIED_RESET_MS = 2000;
 const EDGE_LIMIT = MAX_IMAGE_EDGE.toLocaleString("en-US");
 const PIXEL_LIMIT = MAX_IMAGE_PIXELS.toLocaleString("en-US");
 
-export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps) {
+export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps): ReactElement {
   const panel = variant === "panel";
   const [upload, setUpload] = useState<UploadState>({ status: "empty" });
   const [draft, setDraft] = useState(EMPTY_DIMENSIONS);
@@ -50,11 +55,15 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
   const [isLocked, setIsLocked] = useState(true);
   const [options, setOptions] = useState<ImageOptions>({ format: "image/jpeg", quality: 80 });
   const [exportStatus, setExportStatus] = useState<ExportStatus>("idle");
+  const [limitEnabled, setLimitEnabled] = useState(false);
+  const [limit, setLimit] = useState<FileSizeLimit>({ value: "200", unit: "KB" });
+  const [result, setResult] = useState<LimitResult | null>(null);
 
   const uploadUrl = useRef<string | null>(null);
   const outputRevision = useRef(0);
   const copiedTimer = useRef<number | null>(null);
   const source = upload.status === "ready" ? upload : null;
+  const activeLimit = !panel && limitEnabled && options.format !== "image/png" ? limit : null;
   const { dimensions, invalidWidth, invalidHeight, tooManyPixels } = useMemo(
     () => validateDimensions(draft),
     [draft],
@@ -76,23 +85,42 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
 
   useEffect(() => {
     if (!source || !dimensions) return;
+    const limitBytes = activeLimit && parseLimitBytes(activeLimit);
+    if (activeLimit && !limitBytes) return;
 
     const revision = outputRevision.current;
+    const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const blob = await encodeImage(source.image, dimensions, options);
-        if (revision === outputRevision.current) setEstimatedSize(blob.size);
-      } catch {
-        if (revision === outputRevision.current) setEstimatedSize("unavailable");
+        if (limitBytes) {
+          const output = await encodeToLimit(
+            source.image, dimensions, options, limitBytes, controller.signal,
+          );
+          if (revision === outputRevision.current) setResult(output);
+        } else {
+          const blob = await encodeImage(source.image, dimensions, options);
+          if (revision === outputRevision.current) setEstimatedSize(blob.size);
+        }
+      } catch (error) {
+        if (revision !== outputRevision.current || controller.signal.aborted) return;
+        if (activeLimit) {
+          setResult({ status: error instanceof UnsupportedImageFormat ? "unsupported" : "error" });
+        } else {
+          setEstimatedSize("unavailable");
+        }
       }
-    }, 500);
-    return () => window.clearTimeout(timer);
-  }, [source, dimensions, options]);
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [source, dimensions, options, activeLimit]);
 
   function invalidateOutput(): void {
     outputRevision.current += 1;
     clearCopiedTimer();
     setEstimatedSize(null);
+    setResult(null);
     setExportStatus("idle");
   }
 
@@ -102,6 +130,7 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
 
   async function loadFile(file: File): Promise<void> {
     invalidateOutput();
+    setOptions((current) => ({ ...current, centerCrop: false }));
     if (uploadUrl.current) URL.revokeObjectURL(uploadUrl.current);
     uploadUrl.current = null;
     setDraft(EMPTY_DIMENSIONS);
@@ -145,17 +174,22 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
 
     clearCopiedTimer();
     const revision = outputRevision.current;
-    setExportStatus("encoding");
     try {
-      const blob = await encodeImage(source.image, dimensions, options);
-      if (revision !== outputRevision.current) return;
-
-      downloadImage(blob, options);
+      if (activeLimit) {
+        const limitBytes = parseLimitBytes(activeLimit);
+        if (result?.status !== "fits" || !limitBytes || result.blob.size > limitBytes) return;
+        downloadImage(result.blob, options);
+      } else {
+        setExportStatus("encoding");
+        const blob = await encodeImage(source.image, dimensions, options);
+        if (revision !== outputRevision.current) return;
+        downloadImage(blob, options);
+      }
       setExportStatus("requested");
-    } catch (error) {
+    } catch {
       if (revision !== outputRevision.current) return;
       setExportStatus("error");
-      logError(error, { context: "Image Resizer export" });
+      logError(new Error("Image export failed"), { context: "Image Resizer export" });
     }
   }
 
@@ -174,7 +208,9 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
     setExportStatus("copying");
     try {
       await copyImageToClipboard(() =>
-        encodeImage(source.image, dimensions, { format: CLIPBOARD_IMAGE_FORMAT, quality: 100 }),
+        encodeImage(source.image, dimensions, {
+          ...options, format: CLIPBOARD_IMAGE_FORMAT, quality: 100,
+        }),
       );
       if (revision !== outputRevision.current) return;
 
@@ -185,10 +221,10 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
           setExportStatus((current) => (current === "copied" ? "idle" : current));
         }
       }, COPIED_RESET_MS);
-    } catch (error) {
+    } catch {
       if (revision !== outputRevision.current) return;
       setExportStatus("copy-error");
-      logError(error, { context: "Image Resizer clipboard copy" });
+      logError(new Error("Clipboard write failed"), { context: "Image Resizer clipboard copy" });
     }
   }
 
@@ -205,7 +241,7 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
       "focus-within:ring-2 focus-within:ring-offset-2",
       panel
         ? "px-3 border-term-surface2 bg-term-surface hover:bg-term-surface2"
-        : "px-4 py-3 border-dashed border-input bg-background hover:bg-muted",
+        : cn("border-input bg-background px-3 hover:bg-muted", !source && "border-dashed"),
       panel
         ? "focus-within:ring-[var(--term-strong)] focus-within:ring-offset-term-bg"
         : "focus-within:ring-ring focus-within:ring-offset-background",
@@ -221,14 +257,19 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
         }}
         className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
       />
-      <Upload aria-hidden="true" className={cn(
-        "size-4 shrink-0",
-        panel ? "text-[var(--term-strong)]" : "text-primary",
-      )} />
-      <span className={cn("min-w-0 text-sm", !panel && "font-medium")}>
+      {(!source || panel) && (
+        <Upload aria-hidden="true" className={cn(
+          "size-4 shrink-0",
+          panel ? "text-[var(--term-strong)]" : "text-primary",
+        )} />
+      )}
+      <span className={cn("min-w-0 text-sm", !panel && "!text-sm font-medium sm:!text-base")}>
         {source ? "Replace image" : "Choose image"}
         {" "}
-        <span className={cn("text-xs", panel ? "text-term-muted" : "text-muted-foreground")}>
+        <span className={cn(
+          "text-xs", panel ? "text-term-muted" : "text-muted-foreground",
+          source && !panel && "sr-only",
+        )}>
           or drag and drop
         </span>
       </span>
@@ -241,7 +282,7 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
       aria-atomic="true"
       className={cn(
         "min-w-0 break-words text-xs",
-        panel ? "text-term-muted" : "text-muted-foreground",
+        panel ? "text-term-muted" : "font-mono text-muted-foreground",
         upload.status === "error" && (panel ? "text-term-red" : "text-destructive"),
       )}
     >
@@ -251,6 +292,7 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
             {upload.name}
           </span>
           <span> · {upload.size.width} × {upload.size.height} px</span>
+          {!panel && <span> · {formatFileSize(upload.bytes)}</span>}
         </>
       ) : upload.status === "error" ? upload.message
         : upload.status === "loading" ? "Reading selected file…"
@@ -263,6 +305,8 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
       image={source?.image.src ?? null}
       loading={upload.status === "loading"}
       panel={panel}
+      dimensions={dimensions}
+      centerCrop={!!options.centerCrop}
     />
   );
 
@@ -278,8 +322,28 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
       invalidWidth={!!source && (invalidWidth || tooManyPixels)}
       invalidHeight={!!source && (invalidHeight || tooManyPixels)}
       hasImage={!!source}
-      canDownload={!!source && !!dimensions}
+      canDownload={!!source && !!dimensions && (!activeLimit || result?.status === "fits")}
       exportStatus={exportStatus}
+      onLimitToggle={(enabled) => {
+        invalidateOutput();
+        setLimitEnabled(enabled);
+      }}
+      limitControl={activeLimit && (
+        <SizeLimitControl
+          limit={activeLimit}
+          result={result}
+          dimensions={dimensions}
+          format={options.format}
+          onChange={(next) => {
+            invalidateOutput();
+            setLimit(next);
+          }}
+          onResize={(size) => {
+            invalidateOutput();
+            resetDimensions(size);
+          }}
+        />
+      )}
       onDimensionChange={(axis, value) => {
         if (!source) return;
         invalidateOutput();
@@ -294,6 +358,7 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
       onReset={() => {
         if (!source) return;
         invalidateOutput();
+        setOptions((current) => ({ ...current, centerCrop: false }));
         resetDimensions(source.size);
       }}
     />
@@ -329,35 +394,42 @@ export function ImageResizerClient({ variant = "page" }: ImageResizerClientProps
     );
   }
 
+  const outputBytes = result?.status === "fits" ? result.blob.size : estimatedSize;
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-4 pt-[4.75rem] sm:space-y-8 lg:pt-20">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
-          Image Resizer
-        </h1>
-        <p className="text-base text-muted-foreground">
-          Upload and resize your images with format options.
-        </p>
-      </header>
-      <Card className="min-w-0 border-border bg-card p-4 sm:p-6">
+    <div className="mx-auto max-w-5xl space-y-3 pb-4 pt-[4.75rem] sm:space-y-4 lg:pt-20
+      [@media(orientation:landscape)_and_(max-height:480px)]:pt-12"
+    >
+      <ToolWorkspaceHeading title="Image Resizer">
+        Resize images and limit file size.
+      </ToolWorkspaceHeading>
+      <Card className="min-w-0">
         <form
           noValidate
           onSubmit={handleDownload}
-          className="grid min-w-0 gap-6 md:grid-cols-[minmax(0,1fr)_minmax(16rem,1fr)]
-            lg:grid-cols-[minmax(0,1.6fr)_minmax(18rem,1fr)] lg:gap-8"
+          className="grid min-w-0 gap-2 p-3 xs:p-4 sm:gap-5 sm:p-5 md:grid-cols-2 lg:gap-6"
         >
-          <section className="min-w-0 space-y-3">
-            <h2 className="!text-base !font-semibold !leading-6">Preview</h2>
-            {uploadControl}
-            {sourceInfo}
+          <section className="min-w-0 space-y-2 sm:space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="!text-base !font-semibold !leading-6">Preview</h2>
+              {uploadControl}
+            </div>
             {preview}
+            {sourceInfo}
           </section>
-          <section className="min-w-0 border-t border-border pt-4
-            md:border-l md:border-t-0 md:pl-6 md:pt-0"
-          >
-            {controls}
-          </section>
+          {controls}
         </form>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-lg border-t
+          bg-muted px-3 py-3 font-mono text-xs text-muted-foreground sm:px-5"
+        >
+          <span className={cn(
+            result?.status === "fits" && "text-emerald-700 dark:text-emerald-300",
+          )}>
+            {typeof outputBytes === "number" ? (
+              <>● {outputBytes.toLocaleString("en-US")} bytes</>
+            ) : "No output yet"}
+          </span>
+          <span>100% local</span>
+        </div>
       </Card>
     </div>
   );

@@ -1,4 +1,4 @@
-export type ImageFormat = 'image/jpeg' | 'image/png' | 'image/webp';
+export type ImageFormat = "image/jpeg" | "image/png" | "image/webp";
 
 export interface ImageDimensions {
   width: number;
@@ -15,4 +15,5 @@ export interface CropArea {
 export interface ImageOptions {
   format: ImageFormat;
   quality: number;
+  centerCrop?: boolean;
 }

@@ -1,30 +1,38 @@
-"use client"
+"use client";
 
 import Image from "next/image";
 import { ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { ImageDimensions } from "@/lib/image/types";
+import type { ReactElement } from "react";
 
 interface ImagePreviewProps {
   image: string | null;
   loading: boolean;
   panel: boolean;
+  dimensions: ImageDimensions | null;
+  centerCrop: boolean;
 }
 
-export function ImagePreview({ image, loading, panel }: ImagePreviewProps) {
+export function ImagePreview({
+  image, loading, panel, dimensions, centerCrop,
+}: ImagePreviewProps): ReactElement {
+  const ratio = !panel && dimensions ? dimensions.width / dimensions.height : null;
   return (
-    <div className={cn(
-      "relative overflow-hidden rounded-md",
-      panel
-        ? "h-14 bg-term-surface sm:h-44"
-        : "aspect-[16/10] max-h-96 bg-muted",
-    )}>
+    <div
+      className={cn(
+        "relative mx-auto overflow-hidden rounded-md",
+        panel ? "h-14 bg-term-surface sm:h-44" : "aspect-[3/2] bg-muted",
+      )}
+      style={ratio ? { aspectRatio: ratio, maxWidth: `${24 * ratio}rem` } : undefined}
+    >
       {image ? (
         <Image
           src={image}
           alt="Preview"
           fill
           unoptimized
-          className="object-contain"
+          className={ratio ? (centerCrop ? "object-cover" : "object-fill") : "object-contain"}
         />
       ) : (
         <div className={cn(

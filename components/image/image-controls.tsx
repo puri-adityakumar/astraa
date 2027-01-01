@@ -1,15 +1,16 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactElement } from "react";
 import { Check, Copy, Download, Lock, RotateCcw, Unlock } from "lucide-react";
 import { MAX_IMAGE_EDGE } from "@/lib/image/image-utils";
+import { formatFileSize } from "@/lib/image/size-limit";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { FormatSelector } from "./format-selector";
+import { ExportChoices, FORMAT_NAMES, FormatSelector } from "./format-selector";
 import type { ImageOptions } from "@/lib/image/types";
 
 export type ExportStatus =
@@ -35,6 +36,8 @@ interface ImageControlsProps {
   hasImage: boolean;
   canDownload: boolean;
   exportStatus: ExportStatus;
+  limitControl: ReactElement | null;
+  onLimitToggle: (enabled: boolean) => void;
   onDimensionChange: (axis: "width" | "height", value: string) => void;
   onLockChange: (locked: boolean) => void;
   onOptionsChange: (options: Partial<ImageOptions>) => void;
@@ -49,14 +52,6 @@ const TERM_CONTROL = cn(
   TERM_FOCUS,
 );
 
-function formatBytes(bytes: number | null): string {
-  if (bytes === null) return "—";
-  if (bytes === 0) return "0 Bytes";
-  const units = ["Bytes", "KB", "MB", "GB", "TB"];
-  const unit = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
-  return `${Math.round(bytes / 1024 ** unit)} ${units[unit]}`;
-}
-
 export function ImageControls({
   panel,
   dimensions,
@@ -70,12 +65,14 @@ export function ImageControls({
   hasImage,
   canDownload,
   exportStatus,
+  limitControl,
+  onLimitToggle,
   onDimensionChange,
   onLockChange,
   onOptionsChange,
   onCopy,
   onReset,
-}: ImageControlsProps) {
+}: ImageControlsProps): ReactElement {
   const fieldsId = useId();
   const qualityId = useId();
   const errorId = useId();
@@ -88,7 +85,7 @@ export function ImageControls({
     && estimatedByteSize < originalByteSize;
   const newSize = estimatedByteSize === "unavailable" ? "Unavailable"
     : canDownload && estimatedByteSize === null ? "Estimating…"
-    : formatBytes(estimatedByteSize);
+    : estimatedByteSize === null ? "—" : formatFileSize(estimatedByteSize);
   const isBusy = exportStatus === "encoding" || exportStatus === "copying";
   const isCopied = exportStatus === "copied";
   const isStatusError =
@@ -96,19 +93,69 @@ export function ImageControls({
     || exportStatus === "copy-error"
     || exportStatus === "copy-unsupported";
 
+  const lock = (
+    <Button
+      type="button"
+      variant={panel ? "outline" : "ghost"}
+      onClick={() => onLockChange(!isLocked)}
+      disabled={!hasImage}
+      title={lockLabel}
+      aria-pressed={isLocked}
+      aria-label={lockLabel}
+      className={cn(
+        "min-h-touch min-w-touch px-2",
+        panel ? TERM_CONTROL : "font-mono text-xs font-normal text-muted-foreground",
+        panel && isLocked && "border-term-accent text-[var(--term-strong)]",
+      )}
+    >
+      {isLocked ? <Lock aria-hidden /> : <Unlock aria-hidden />}
+      {!panel && (
+        <span>
+          <span className="hidden min-[360px]:inline">Ratio </span>
+          {isLocked ? "locked" : "unlocked"}
+        </span>
+      )}
+    </Button>
+  );
+  const reset = (
+    <Button
+      type="button"
+      variant={panel ? "outline" : "ghost"}
+      onClick={onReset}
+      disabled={!hasImage}
+      title="Reset to original dimensions"
+      aria-label="Reset to original dimensions"
+      className={cn("min-h-touch min-w-touch px-2", panel ? TERM_CONTROL : "text-muted-foreground")}
+    >
+      <RotateCcw aria-hidden />
+      {panel && "Reset"}
+    </Button>
+  );
+
   return (
-    <div className={cn("min-w-0", panel ? "space-y-3" : "space-y-5")}>
-      <fieldset className="min-w-0 space-y-2">
-        <legend className={cn("mb-1", panel ? "text-xs text-term-muted" : "font-semibold")}>
-          Dimensions <span className={cn("text-xs font-normal", muted)}>(px)</span>
-        </legend>
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+    <div className={cn("min-w-0", panel ? "space-y-3" : "space-y-2 sm:space-y-4")}>
+      <fieldset className="min-w-0 space-y-1">
+        <legend className={panel ? "text-xs text-term-muted" : "sr-only"}>Dimensions (px)</legend>
+        {!panel && (
+          <div className="flex flex-wrap items-center justify-between">
+            <span className="text-base font-semibold">Dimensions</span>
+            <div className="flex">{lock}{reset}</div>
+          </div>
+        )}
+        <div className={cn(
+          "grid items-end gap-2",
+          panel
+            ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+            : "grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
+        )}>
           {(["width", "height"] as const).map((axis) => {
             const invalid = axis === "width" ? invalidWidth : invalidHeight;
             return (
-              <div key={axis} className="min-w-0 space-y-1">
+              <div key={axis} className={cn(
+                "relative min-w-0", panel ? "space-y-1" : axis === "height" && "col-start-3",
+              )}>
                 <Label htmlFor={`${fieldsId}-${axis}`} className={cn(
-                  "capitalize", muted, panel && "!text-xs !font-normal",
+                  "capitalize", muted, panel ? "!text-xs !font-normal" : "sr-only",
                 )}>
                   {axis}
                 </Label>
@@ -127,42 +174,37 @@ export function ImageControls({
                   aria-describedby={invalid ? errorId : undefined}
                   className={cn(
                     "min-h-touch min-w-0 px-2 tabular-nums",
-                    panel && TERM_CONTROL,
+                    panel ? TERM_CONTROL : "h-11 pr-8 font-mono text-base sm:h-12",
                     invalid && (panel ? "border-term-red" : "border-destructive"),
                   )}
                 />
+                {!panel && (
+                  <span aria-hidden className="pointer-events-none absolute right-3 top-1/2
+                    -translate-y-1/2 font-mono text-sm text-muted-foreground"
+                  >
+                    px
+                  </span>
+                )}
               </div>
             );
           })}
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={() => onLockChange(!isLocked)}
-            disabled={!hasImage}
-            title={lockLabel}
-            aria-pressed={isLocked}
-            aria-label={lockLabel}
-            className={cn(
-              "min-h-touch min-w-touch",
-              panel && TERM_CONTROL,
-              isLocked && (panel
-                ? "border-term-accent text-[var(--term-strong)]"
-                : "border-primary bg-secondary text-primary"),
-            )}
-          >
-            {isLocked ? <Lock aria-hidden="true" /> : <Unlock aria-hidden="true" />}
-          </Button>
+          {panel ? lock : (
+            <span aria-hidden className="col-start-2 row-start-1 self-center text-sm">×</span>
+          )}
         </div>
         <p id={errorId} aria-live="polite" className={cn("text-xs empty:sr-only", error)}>
           {dimensionError}
         </p>
-        {!panel && !dimensionError && (
-          <p className={cn("text-xs", muted)}>
-            {isLocked
-              ? "Editing either side keeps the original aspect ratio."
-              : "Width and height can be edited independently."}
-          </p>
+        {!panel && (!isLocked || options.centerCrop) && (
+          <label className="flex min-h-touch cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={!!options.centerCrop}
+              onChange={(event) => onOptionsChange({ centerCrop: event.currentTarget.checked })}
+              className="size-4 min-h-0 min-w-0 accent-primary"
+            />
+            Center crop instead of stretching
+          </label>
         )}
       </fieldset>
 
@@ -170,26 +212,21 @@ export function ImageControls({
         "grid min-w-0",
         panel
           ? "grid-cols-[minmax(5.5rem,1fr)_minmax(0,1.5fr)] items-end gap-3"
-          : "gap-3 border-t border-border pt-4",
+          : "gap-2 sm:gap-4",
       )}>
-        {!panel && <h2 className="!text-base !font-semibold !leading-6">Export settings</h2>}
         <FormatSelector
           format={options.format}
           onFormatChange={(format) => onOptionsChange({ format })}
           panel={panel}
         />
-        <div className="min-w-0">
-          <div className="flex items-center justify-between gap-1">
-            {panel ? (
+        {panel ? (
+          <div className="min-w-0">
+            <div className="flex items-center justify-between gap-1">
               <Label htmlFor={qualityId} className="!text-xs !font-normal text-term-muted">
                 Quality
               </Label>
-            ) : (
-              <span id={qualityId} className={cn("text-sm font-medium", muted)}>Quality</span>
-            )}
-            <span aria-hidden="true" className="text-xs tabular-nums">{options.quality}%</span>
-          </div>
-          {panel ? (
+              <span aria-hidden className="text-xs tabular-nums">{options.quality}%</span>
+            </div>
             <input
               id={qualityId}
               type="range"
@@ -205,98 +242,113 @@ export function ImageControls({
                 "focus-visible:outline-[var(--term-strong)]",
               )}
             />
-          ) : (
-            <Slider
-              thumbProps={{
-                "aria-labelledby": qualityId,
-                "aria-valuetext": `${options.quality}%`,
-              }}
-              value={[options.quality]}
-              onValueChange={([value]) => {
-                if (value !== undefined) onOptionsChange({ quality: value });
-              }}
-              min={1}
-              max={100}
-              step={1}
-              disabled={!hasImage}
-              className="min-h-touch"
-            />
-          )}
-          {!panel && options.format === "image/png" && (
-            <p className={cn("text-xs", muted)}>PNG is lossless; the quality setting is kept.</p>
-          )}
-        </div>
+          </div>
+        ) : options.format === "image/png" ? (
+          <p className="rounded-md border bg-muted p-3 text-sm text-muted-foreground">
+            PNG is lossless. Choose JPEG or WebP to adjust quality or set a file size limit.
+          </p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <ExportChoices
+                label="Export mode"
+                choices={{ quality: "Quality", limit: "File size limit" }}
+                value={limitControl ? "limit" : "quality"}
+                onChange={(mode) => onLimitToggle(mode === "limit")}
+              />
+              {!limitControl && (
+                <span aria-hidden className="font-mono text-sm">{options.quality}%</span>
+              )}
+            </div>
+            {limitControl ?? (
+              <Slider
+                thumbProps={{
+                  "aria-label": "Quality",
+                  "aria-valuetext": `${options.quality}%`,
+                }}
+                value={[options.quality]}
+                onValueChange={([value]) => {
+                  if (value !== undefined) onOptionsChange({ quality: value });
+                }}
+                min={1}
+                max={100}
+                step={1}
+                disabled={!hasImage}
+                className="min-h-touch"
+              />
+            )}
+          </>
+        )}
       </div>
 
       <div className={cn(
-        "space-y-2 border-t pt-3",
-        panel ? "border-term-surface2" : "border-border",
+        "space-y-2",
+        panel ? "border-t border-term-surface2 pt-3" : !limitControl && "border-t pt-3",
       )}>
-        <dl className={cn("flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs", muted)}>
-          <div className="flex gap-1">
-            <dt>Original size:</dt>
-            <dd className={panel ? "text-term-fg" : "text-foreground"}>
-              {formatBytes(originalByteSize)}
-            </dd>
-          </div>
-          <div className="flex gap-1">
-            <dt>New size:</dt>
-            <dd className={cn(
-              panel ? "text-term-fg" : "text-foreground",
-              sizeIncreased
-                && (panel ? "text-term-yellow" : "text-yellow-700 dark:text-yellow-400"),
-              sizeDecreased
-                && (panel ? "text-term-green" : "text-emerald-700 dark:text-emerald-400"),
-            )}>
-              {newSize}
-            </dd>
-          </div>
-        </dl>
-        <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onReset}
-            disabled={!hasImage}
-            title="Reset to original dimensions"
-            className={cn("min-h-touch px-3", panel && TERM_CONTROL)}
-          >
-            <RotateCcw aria-hidden="true" />
-            Reset
-          </Button>
-          <Tooltip delayDuration={150}>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onCopy}
-                disabled={!canDownload}
-                aria-disabled={isBusy || undefined}
-                aria-label={isCopied ? "Copied to clipboard" : "Copy to clipboard"}
-                className={cn(
-                  "min-h-touch min-w-touch px-2",
-                  panel && TERM_CONTROL,
-                  isCopied && (
-                    panel ? "text-term-green" : "text-emerald-600 dark:text-emerald-400"
-                  ),
-                )}
-              >
-                {isCopied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              {isCopied ? "Copied to clipboard" : "Copy to clipboard"}
-            </TooltipContent>
-          </Tooltip>
+        {!limitControl && (
+          <dl className={cn("flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs", muted)}>
+            <div className="flex gap-1">
+              <dt>Original size:</dt>
+              <dd className={panel ? "text-term-fg" : "text-foreground"}>
+                {originalByteSize === null ? "—" : formatFileSize(originalByteSize)}
+              </dd>
+            </div>
+            <div className="flex gap-1">
+              <dt>New size:</dt>
+              <dd className={cn(
+                panel ? "text-term-fg" : "text-foreground",
+                sizeIncreased
+                  && (panel ? "text-term-yellow" : "text-yellow-700 dark:text-yellow-400"),
+                sizeDecreased
+                  && (panel ? "text-term-green" : "text-emerald-700 dark:text-emerald-400"),
+              )}>
+                {newSize}
+              </dd>
+            </div>
+          </dl>
+        )}
+        <div className={cn(
+          "grid gap-2",
+          panel ? "grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]"
+            : !limitControl && "grid-cols-[auto_minmax(0,1fr)]",
+        )}>
+          {panel && reset}
+          {!limitControl && (
+            <Tooltip delayDuration={150}>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onCopy}
+                  disabled={!canDownload}
+                  aria-disabled={isBusy || undefined}
+                  aria-label={isCopied ? "Copied to clipboard" : "Copy to clipboard"}
+                  className={cn(
+                    "min-h-touch min-w-touch px-2",
+                    panel && TERM_CONTROL,
+                    isCopied && (
+                      panel ? "text-term-green" : "text-emerald-600 dark:text-emerald-400"
+                    ),
+                  )}
+                >
+                  {isCopied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {isCopied ? "Copied to clipboard" : "Copy to clipboard"}
+              </TooltipContent>
+            </Tooltip>
+          )}
           <Tooltip delayDuration={150}>
             <TooltipTrigger asChild>
               <Button
                 type="submit"
                 disabled={!canDownload}
                 aria-disabled={isBusy || undefined}
-                aria-label="Download image"
+                aria-label={panel ? "Download image" : undefined}
                 className={cn(
                   "min-h-touch min-w-touch px-2",
+                  !panel && "text-base font-semibold",
                   panel
                     && "border border-term-accent bg-[var(--term-soft)] text-[var(--term-strong)]",
                   panel && "hover:bg-term-surface2",
@@ -304,6 +356,7 @@ export function ImageControls({
                 )}
               >
                 <Download aria-hidden="true" />
+                {!panel && `Download ${FORMAT_NAMES[options.format]}`}
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">Download image</TooltipContent>
