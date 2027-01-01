@@ -38,7 +38,7 @@ export function StatsBar({ className }: { className?: string }): ReactElement {
       )}
     >
       {stars > 0 && (
-        <a href={`${GITHUB_REPO_URL}/stargazers`} className={link} target="_blank" rel="noreferrer">
+        <a href={GITHUB_REPO_URL} className={link} target="_blank" rel="noreferrer">
           <Star
             aria-hidden="true"
             className="size-5 fill-[#ffcf38] text-amber-700 dark:text-amber-300"
