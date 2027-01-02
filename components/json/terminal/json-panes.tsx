@@ -62,7 +62,10 @@ export function JsonPanes({
           aria-label={tabsVisible ? undefined : label}
           hidden={view !== id}
           data-testid={view === id ? "json-panes-main" : undefined}
-          className={cn("min-h-0 min-w-0 flex-1", split && "lg:col-start-1 lg:row-start-1")}
+          className={cn(
+            "min-h-0 min-w-0 flex-1",
+            split && "peer lg:col-start-1 lg:row-start-1 lg:has-[[data-csv-import]]:col-span-full",
+          )}
         >
           {content[id]}
         </div>
@@ -82,6 +85,7 @@ export function JsonPanes({
               "flex-col overflow-hidden rounded-md border bg-background",
               panesOpen && "md:flex md:h-[min(45dvh,22rem)]",
               split && "lg:col-start-2 lg:row-start-1 lg:flex lg:h-[var(--json-document-height)]",
+              split && "lg:peer-has-[[data-csv-import]]:hidden",
             ],
           )}
         >

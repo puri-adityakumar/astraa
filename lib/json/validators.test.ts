@@ -15,6 +15,10 @@ describe("validateFile", () => {
     expect(validateFile(makeFile("data.txt", "text/plain", 1024)).ok).toBe(true);
   });
 
+  it.each(["", "text/plain"])("keeps CSV with MIME '%s' out of direct JSON loads", (mime) => {
+    expect(validateFile(makeFile("data.CSV", mime, 20))).toEqual({ ok: false, reason: "type" });
+  });
+
   it("accepts unknown MIME with .json extension", () => {
     expect(validateFile(makeFile("data.json", "", 1024)).ok).toBe(true);
   });

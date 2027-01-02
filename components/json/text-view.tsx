@@ -81,6 +81,9 @@ export function TextView({ panel }: { panel: boolean }) {
   return (
     <div
       ref={containerRef}
+      onDropCapture={(event) => {
+        if (event.dataTransfer.files.length) event.preventDefault();
+      }}
       className={cn(
         "overflow-auto rounded-md border",
         panel
